@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### 🐛 Fixes
+- The messages above the input stay in place when the chat's height changes while the keyboard opens or closes, such as a header above the chat that collapses with the keyboard, and when a reply bar or a taller input resizes the list: no jump, and nothing left behind the input afterwards ([#37](https://github.com/kesha-antonov/react-native-chat/issues/37))
+
+### 📲 Example app
+- "Collapsing Header" demo: a title above the chat that collapses while the keyboard is open
+
 ## [7.2.0] - 2026-11-20
 
 No changes to the library code. This release updates the README shown on npm.

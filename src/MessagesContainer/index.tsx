@@ -1,10 +1,10 @@
 import React, { useContext, useMemo } from 'react'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { KeyboardAwareLegendList } from '@legendapp/list/keyboard'
 import { AnimatedLegendList } from '@legendapp/list/reanimated'
-import { useSharedValue } from 'react-native-reanimated'
+import Animated, { useAnimatedRef, useSharedValue } from 'react-native-reanimated'
 import { BubbleGradientContext, BubbleGradientStore } from '../components/BubbleBackground'
-import { KeyboardLiftClip, KeyboardLiftedOverlay, useKeyboardLiftContext } from '../components/keyboardLift'
+import { KeyboardLiftedOverlay, useKeyboardLiftContext } from '../components/keyboardLift'
 import { useIsKeyboardVisible } from '../hooks/useIsKeyboardVisible'
 import { useScrollIndicatorHiddenByKeyboard } from '../hooks/useScrollIndicatorHiddenByKeyboard'
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
@@ -13,6 +13,7 @@ import stylesCommon from '../styles'
 import { TypingIndicatorListAnimationContext } from '../TypingIndicator'
 import { DayAnimated } from './components/DayAnimated'
 import { ScrollToBottomButton } from './components/ScrollToBottomButton'
+import { ListFrame } from './ListFrame'
 import { useListState } from './listState'
 import { PageDownReturnContext } from './pageDownReturn'
 import { MessageRowConfigContext, RowTargetsContext } from './rowConfig'
@@ -84,12 +85,16 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     maintainScrollAtEnd,
   } = useListMetrics(listProps)
   const isScrollAdjusting = useSharedValue(false)
-  const handleLayoutList = useKeepBottomEdge({
+  // The rows at the bottom edge stay put when the list is resized: natively through `ListFrame`,
+  // and on the web, which has no such frame, with a scroll from the list's `onLayout`.
+  const keepBottomEdgeOnLayout = useKeepBottomEdge({
     forwardRef,
     isScrollAdjusting,
     listHeight,
     onLayoutList,
   })
+  const handleLayoutList = Platform.OS === 'web' ? keepBottomEdgeOnLayout : onLayoutList
+  const scrollRef = useAnimatedRef<Animated.ScrollView>()
   const listState = useListState(forwardRef)
   // In a chat the keyboard covers the list's bottom; the list lifts its own content natively, in
   // step with the keyboard, so the rows above the composer stay there (#36).
@@ -228,7 +233,8 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       // coming or going) slide to their new place instead of jumping there.
       itemLayoutAnimation={listCellTransition}
       sharedValues={sharedValues}
-      style={stylesCommon.fill}
+      refScrollView={scrollRef}
+      style={styles.list}
       ListEmptyComponent={renderChatEmpty}
       ListHeaderComponent={ListHeaderComponent}
       ListFooterComponent={ListFooterComponent}
@@ -251,7 +257,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       viewabilityConfigCallbackPairs={viewabilityPairs}
       onLayout={handleLayoutList}
     />
-  ), [ListComponent, keyboardProps, forwardRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, listCellTransition, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, handleLayoutList])
+  ), [ListComponent, keyboardProps, forwardRef, scrollRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, listCellTransition, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, handleLayoutList])
 
   const list = (
     <View
@@ -259,7 +265,9 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       onTouchStart={onListTouchStart}
       onTouchEnd={onListTouchEnd}
     >
-      <KeyboardLiftClip>{listEngine}</KeyboardLiftClip>
+      <ListFrame scrollRef={scrollRef} scrollOffset={scrollOffset} listHeight={listHeight} contentHeight={contentHeight} isScrollAdjusting={isScrollAdjusting}>
+        {listEngine}
+      </ListFrame>
       <KeyboardLiftedOverlay>
         <ScrollToBottomButton
           isEnabled={isScrollToBottomEnabled}

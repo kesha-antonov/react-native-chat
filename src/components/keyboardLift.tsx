@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from 'react'
 import { StyleSheet } from 'react-native'
-import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
+import { useKeyboardHandler, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
 import Animated, { SharedValue, useAnimatedReaction, useAnimatedStyle, useDerivedValue, useSharedValue } from 'react-native-reanimated'
 
 /**
@@ -33,6 +33,8 @@ export interface KeyboardLift {
   extra: SharedValue<number>
   /** Holds the list's keyboard padding and scroll while `held`. */
   freeze: SharedValue<boolean>
+  /** Whether the keyboard is on its way up or down, when it scrolls the list to offsets of its own. */
+  isMoving: SharedValue<boolean>
 }
 
 export const KeyboardLiftContext = createContext<KeyboardLift | null>(null)
@@ -61,7 +63,18 @@ export function useKeyboardLift (offset: number): KeyboardLift {
         held.set(-1)
     }
   )
-  return { offset, lift, panel, keyboardLift, held, extra, freeze }
+  const isMoving = useSharedValue(false)
+  useKeyboardHandler({
+    onStart: () => {
+      'worklet'
+      isMoving.set(true)
+    },
+    onEnd: () => {
+      'worklet'
+      isMoving.set(false)
+    },
+  })
+  return { offset, lift, panel, keyboardLift, held, extra, freeze, isMoving }
 }
 
 /**

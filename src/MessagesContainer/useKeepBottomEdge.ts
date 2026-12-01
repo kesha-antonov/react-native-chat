@@ -14,13 +14,12 @@ interface Options {
 }
 
 /**
- * Keeps the rows at the list's bottom edge in place when the list's height changes - a reply bar
- * opening over the composer, the composer growing a line, the emoji panel - as an inverted list
- * did: the list scrolls from the top, and a list that got shorter kept its top rows and hid the
- * ones above the composer. Returns the list's `onLayout`, wrapping the metrics' own.
+ * The web's way of keeping the rows at the list's bottom edge in place when the list's height
+ * changes - a reply bar opening over the composer, the composer growing a line - as an inverted
+ * list did: the list scrolls from the top, and a list that got shorter kept its top rows and hid
+ * the ones above the composer. Returns the list's `onLayout`, wrapping the metrics' own.
  *
- * The keyboard does not come through here: it lifts the list's content natively and leaves the
- * list's height alone (see `keyboardLift`).
+ * On iOS and Android `ListFrame` does this without a scroll from JS, which came a frame late.
  */
 export function useKeepBottomEdge ({ forwardRef, isScrollAdjusting, listHeight, onLayoutList }: Options) {
   const keepBottomEdge = useCallback((shrunkBy: number) => {

@@ -44,6 +44,12 @@ export default StyleSheet.create({
   messagesContainer: {
     paddingBottom: 10,
   },
+  // Rows above the list's top edge are drawn: `ListFrame` shows them when the list gets more
+  // room, before the list itself has grown into it.
+  list: {
+    flex: 1,
+    overflow: 'visible',
+  },
   // The scroll-to-bottom button: a 44pt glass circle about 7 from the screen edge and 10
   // above the composer island.
   scrollToBottom: {

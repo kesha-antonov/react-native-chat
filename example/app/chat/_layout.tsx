@@ -90,6 +90,10 @@ export default function ChatLayout () {
         options={{ title: 'App KeyboardProvider' }}
       />
       <Stack.Screen
+        name='collapsing-header'
+        options={{ title: 'Collapsing Header' }}
+      />
+      <Stack.Screen
         name='aligned-top'
         options={{ title: 'Top Aligned (short chat)' }}
       />

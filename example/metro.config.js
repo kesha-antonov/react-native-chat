@@ -35,7 +35,11 @@ module.exports = getBundleModeMetroConfig({
   // So we blocklist them at the root, and alias them to the versions in example's node_modules
   resolver: {
     ...resolver,
-    blockList: [new RegExp(`^${escape(path.join(root, 'node_modules'))}\\/.*$`)],
+    blockList: [
+      new RegExp(`^${escape(path.join(root, 'node_modules'))}\\/.*$`),
+      // Worktrees of this repo live under .claude/: edits there must not refresh the app.
+      new RegExp(`^${escape(path.join(root, '.claude'))}\\/.*$`),
+    ],
     extraNodeModules: modules.reduce((acc, name) => {
       acc[name] = path.join(__dirname, 'node_modules', name)
       return acc
