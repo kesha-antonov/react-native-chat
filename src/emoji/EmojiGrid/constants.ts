@@ -56,7 +56,7 @@ export const TAB_FALLBACK: Record<EmojiCategoryKey | 'recent', string> = {
   flags: '🏳️',
 }
 
-export const CATEGORY_LABEL = {
+export const CATEGORY_LABEL: Record<EmojiCategoryKey, keyof ChatLabels> = {
   smileys: 'emojiSmileys',
   animals: 'emojiAnimals',
   food: 'emojiFood',
@@ -65,4 +65,4 @@ export const CATEGORY_LABEL = {
   objects: 'emojiObjects',
   symbols: 'emojiSymbols',
   flags: 'emojiFlags',
-} satisfies Record<EmojiCategoryKey, keyof ChatLabels>
+}

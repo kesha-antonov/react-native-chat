@@ -152,7 +152,8 @@ export interface ChatLabels {
   attachChooseFile: string
   /** Attachment menu: shown when location access is denied. */
   attachLocationDenied: string
-  attachLocationUnavailable?: string
+  /** Attachment menu: shown when the position could not be found; a tap on the row tries again. */
+  attachLocationUnavailable: string
   /** Empty chat card: the title. */
   emptyChatTitle: string
   /** Empty chat card: the line above the greeting. */
