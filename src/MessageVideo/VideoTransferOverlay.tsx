@@ -13,7 +13,9 @@ import { IMessage } from '../Models'
 import { styles } from './styles'
 
 export interface VideoTransferOverlayProps {
+  /** The message whose `transfer` / `isDownloadRequired` the button shows. */
   message: IMessage
+  /** Replaces the button's built-in English label ("cancel upload", "cancel download", "download video"). */
   accessibilityLabel?: string
 }
 

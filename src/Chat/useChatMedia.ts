@@ -40,7 +40,9 @@ export function useChatMedia<TMessage extends IMessage> ({
     isFloatingRoundNoteEnabled: mediaPlayback?.isFloatingRoundNoteEnabled ?? true,
   })
 
-  const [mediaTransferController] = useState(createMediaTransferController)
+  // Media button handlers, read at press time, so rows never re-render for a new handler.
+  // Seeded with the first handlers so a button is not drawn disabled for its first frame.
+  const [mediaTransferController] = useState(() => createMediaTransferController(mediaTransfer))
   useLayoutEffect(() => {
     mediaTransferController.set(mediaTransfer)
   }, [mediaTransferController, mediaTransfer])
