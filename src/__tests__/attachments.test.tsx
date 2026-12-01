@@ -2,10 +2,12 @@ import React from 'react'
 import { Linking, View } from 'react-native'
 import { act, fireEvent, render } from '@testing-library/react-native'
 
-import { Chat, IMessage, MessageFile, buildAttachmentMessages, formatFileSize, getAttachmentTabs } from '..'
+import { Chat, CurrentLocation, IMessage, MessageFile, buildAttachmentMessages, formatFileSize, getAttachmentTabs } from '..'
 import { resolveAttachmentMessages } from '../attachments/buildMessages'
+import { MediaTransferContext, createMediaTransferController } from '../components/mediaTransfer'
 import { fileExtension } from '../MessageFile'
 import { resetOptionalModules } from '../optional'
+import { sanitizeMessages } from '../sanitizeMessage'
 import { waitForRows } from './waitForRows'
 
 const mockGetDocumentAsync = jest.fn()
@@ -173,6 +175,49 @@ describe('the paperclip', () => {
     expect(onSend.mock.calls[0][0][0]).toMatchObject({ location: { latitude: 51.5, longitude: -0.12 } })
   })
 
+  it('finds the position with the app\'s own location picker instead of expo-location', async () => {
+    mockCurrentPosition.mockClear()
+    const location = jest.fn(async () => ({ status: 'located' as const, latitude: 48.85, longitude: 2.35, accuracy: 5 }))
+    const onSend = jest.fn()
+    const utils = await mountChat(<Chat messages={messages} onSend={onSend} user={ME} attachments={{ pickers: { location } }} />)
+
+    await openMenu(utils.getByLabelText('Attach'))
+    await fireEvent.press(utils.getByLabelText('Location'))
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+    expect(location).toHaveBeenCalledTimes(1)
+    expect(mockCurrentPosition).not.toHaveBeenCalled()
+    expect(utils.getByText('Accurate to 5 m')).toBeTruthy()
+
+    await fireEvent.press(utils.getByLabelText('Send My Current Location'))
+    await new Promise(resolve => setTimeout(resolve, 0))
+    expect(onSend.mock.calls[0][0][0]).toMatchObject({ location: { latitude: 48.85, longitude: 2.35 } })
+  })
+
+  it('says when the position could not be found, and tries again on a tap', async () => {
+    const location = jest.fn<Promise<CurrentLocation>, []>()
+      .mockResolvedValueOnce({ status: 'failed' })
+      .mockResolvedValueOnce({ status: 'located', latitude: 1, longitude: 2, accuracy: 30 })
+    const onSend = jest.fn()
+    const utils = await mountChat(<Chat messages={messages} onSend={onSend} user={ME} attachments={{ pickers: { location } }} />)
+
+    await openMenu(utils.getByLabelText('Attach'))
+    await fireEvent.press(utils.getByLabelText('Location'))
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+    expect(utils.getByText('Could not find your location. Try again.')).toBeTruthy()
+
+    await fireEvent.press(utils.getByLabelText('Send My Current Location'))
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+    expect(location).toHaveBeenCalledTimes(2)
+    expect(onSend).not.toHaveBeenCalled()
+    expect(utils.getByText('Accurate to 30 m')).toBeTruthy()
+  })
+
   it('hides with attachments={false}, and legacy actions still win', async () => {
     const hidden = await mountChat(<Chat messages={messages} onSend={() => {}} user={ME} attachments={false} />)
     expect(hidden.queryByLabelText('Attach')).toBeNull()
@@ -226,6 +271,41 @@ describe('file bubble', () => {
     await fireEvent.press(getByRole('button'))
     expect(onPress).toHaveBeenCalledWith(PDF)
     expect(openURL).not.toHaveBeenCalled()
+  })
+
+  it('shows a file that has no uri yet, and does nothing on a tap', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL')
+    const pending: IMessage = { ...message, file: { name: PDF.name, size: PDF.size } }
+    const { getByText, getByLabelText, queryByRole } = await render(<MessageFile currentMessage={pending} position='left' />)
+    expect(getByText('Quarterly report.pdf')).toBeTruthy()
+    expect(getByText('13 KB')).toBeTruthy()
+    expect(queryByRole('button')).toBeNull()
+
+    await fireEvent.press(getByLabelText('Quarterly report.pdf, 13 KB'))
+    expect(mockShareAsync).not.toHaveBeenCalled()
+    expect(openURL).not.toHaveBeenCalled()
+  })
+
+  it('keeps a file without a uri a button while it waits for its download', async () => {
+    const onDownload = jest.fn()
+    const pending: IMessage = { ...message, isDownloadRequired: true, file: { name: PDF.name, size: PDF.size } }
+    const controller = createMediaTransferController({ onDownload })
+    const { getByRole } = await render(
+      <MediaTransferContext.Provider value={controller}>
+        <MessageFile currentMessage={pending} position='left' />
+      </MediaTransferContext.Provider>
+    )
+    await fireEvent.press(getByRole('button'))
+    expect(onDownload).toHaveBeenCalledWith(pending)
+  })
+
+  it('keeps a file without a uri through the message clean-up, and drops a uri that is not text', () => {
+    const [kept] = sanitizeMessages([{ ...message, file: { name: 'a.pdf', size: 10 } }])
+    expect(kept.file).toEqual({ name: 'a.pdf', size: 10 })
+
+    jest.spyOn(console, 'warn').mockImplementation(() => {})
+    const [cleaned] = sanitizeMessages([{ ...message, file: { name: 'a.pdf', uri: 42 } } as unknown as IMessage])
+    expect(cleaned.file).toMatchObject({ name: 'a.pdf', uri: undefined })
   })
 
   it('is drawn by the bubble for IMessage.file', async () => {

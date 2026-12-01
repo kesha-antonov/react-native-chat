@@ -15,6 +15,7 @@ interface MockRecorder {
 const mockAudio = {
   recorders: [] as MockRecorder[],
   modes: [] as boolean[],
+  prepared: [] as { fileName?: string }[],
   prepareGate: null as Promise<void> | null,
   stopGate: null as Promise<void> | null,
 }
@@ -35,7 +36,8 @@ jest.mock('expo-audio', () => {
       mockAudio.recorders.push(this)
     }
 
-    async prepareToRecordAsync () {
+    async prepareToRecordAsync (options: { fileName?: string }) {
+      mockAudio.prepared.push(options)
       await mockAudio.prepareGate
       this.uri = `file:///cache/take-${this.index}.m4a`
     }
@@ -85,7 +87,11 @@ jest.mock('expo-audio', () => {
 // eslint-disable-next-line import/first
 import { VoiceMessageInputHandle } from '../components/VoiceMessageInput'
 // eslint-disable-next-line import/first
+import { voiceMessageFields } from '../components/VoiceMessageInput/recorder'
+// eslint-disable-next-line import/first
 import { useVoiceTake } from '../components/VoiceMessageInput/useVoiceTake'
+// eslint-disable-next-line import/first
+import { AudioRecordingProps } from '../Models'
 
 /** Lets every promise chain in flight run to its next native call. */
 const settle = () => act(async () => {
@@ -102,13 +108,13 @@ const gate = () => {
 
 let now = 0
 
-const mount = async () => {
+const mount = async (extra: AudioRecordingProps = {}) => {
   const onSend = jest.fn()
   const onDiscardRecording = jest.fn()
   const onError = jest.fn()
   const onTooShort = jest.fn()
   const ref = React.createRef<VoiceMessageInputHandle>()
-  const config = { onDiscardRecording, onError, onTooShort }
+  const config = { onDiscardRecording, onError, onTooShort, ...extra }
   const hook = await renderHook(() => useVoiceTake({ config, onSend }, ref))
   return { ...hook, onSend, onDiscardRecording, onError, onTooShort, ref }
 }
@@ -128,6 +134,7 @@ describe('voice take lifecycle', () => {
   beforeEach(() => {
     mockAudio.recorders = []
     mockAudio.modes = []
+    mockAudio.prepared = []
     mockAudio.prepareGate = null
     mockAudio.stopGate = null
     now = 1000000
@@ -358,5 +365,121 @@ describe('voice take lifecycle', () => {
     expect(take.onSend).not.toHaveBeenCalled()
     expect(take.onDiscardRecording).toHaveBeenCalledWith('file:///cache/take-1.m4a')
     await take.unmount()
+  })
+
+  /** Lets the recorder's 100ms tick run a couple of times. */
+  const tick = () => act(async () => {
+    await new Promise<void>(resolve => setTimeout(resolve, 250))
+  })
+
+  it('sends the metered levels as the waveform, and the length in whole seconds', async () => {
+    const take = await mount()
+    await record(take, 2600)
+    await tick()
+
+    await act(async () => {
+      void take.result.current.stopTake('send')
+    })
+    await settle()
+
+    const [[message]] = take.onSend.mock.calls
+    expect(message.duration).toBe(3)
+    expect(message.waveform.length).toBeGreaterThan(0)
+    expect(message.waveform.every((level: number) => level > 0 && level <= 1)).toBe(true)
+    await take.unmount()
+  })
+
+  it('builds the sent message from the take: at most 100 levels, view-once only when set', () => {
+    const levels = Array.from({ length: 250 }, (_, i) => (i % 10) / 10)
+    const message = voiceMessageFields('file:///a.m4a', 1499, levels, true)
+    expect(message).toMatchObject({ audio: 'file:///a.m4a', duration: 1, isViewOnce: true })
+    expect(message.waveform).toHaveLength(100)
+    expect(voiceMessageFields('file:///a.m4a', 4000, [], false)).toEqual({ audio: 'file:///a.m4a', duration: 4 })
+  })
+
+  it('does not start a take while the app keeps the audio session', async () => {
+    const take = await mount({ canUseAudioSession: () => false })
+    await record(take)
+
+    expect(mockAudio.recorders).toHaveLength(0)
+    expect(mockAudio.modes).toEqual([])
+    expect(take.result.current.phase).toBe('idle')
+    await take.unmount()
+  })
+
+  it('drops the take in progress when the app takes the audio session back', async () => {
+    let isAllowed = true
+    const take = await mount({ canUseAudioSession: () => isAllowed })
+    await record(take)
+    expect(mockAudio.recorders[0].hasRecorded).toBe(true)
+
+    isAllowed = false
+    await tick()
+    await settle()
+
+    expect(mockAudio.recorders[0].isStopped).toBe(true)
+    expect(take.onSend).not.toHaveBeenCalled()
+    expect(take.onDiscardRecording).toHaveBeenCalledWith('file:///cache/take-1.m4a')
+    expect(take.result.current.phase).toBe('idle')
+    expect(mockAudio.modes).toEqual([true, false])
+    await take.unmount()
+  })
+
+  it('drops a released take the app vetoes while its file is being written', async () => {
+    let isAllowed = true
+    const take = await mount({ canUseAudioSession: () => isAllowed })
+    await record(take)
+
+    const stopping = gate()
+    mockAudio.stopGate = stopping.promise
+    await act(async () => {
+      void take.result.current.stopTake('send')
+    })
+    isAllowed = false
+    stopping.open()
+    await settle()
+
+    expect(take.onSend).not.toHaveBeenCalled()
+    expect(take.onDiscardRecording).toHaveBeenCalledWith('file:///cache/take-1.m4a')
+    await take.unmount()
+  })
+
+  it('stops into the paused preview at the limit with isPreviewAtLimitEnabled, and sends without it', async () => {
+    const previewed = await mount({ maxDurationMs: 5000, isPreviewAtLimitEnabled: true })
+    await record(previewed, 6000)
+    await tick()
+    await settle()
+
+    expect(previewed.onSend).not.toHaveBeenCalled()
+    expect(previewed.result.current.phase).toBe('preview')
+    expect(previewed.result.current.preview?.uri).toBe('file:///cache/take-1.m4a')
+    await previewed.unmount()
+
+    const sent = await mount({ maxDurationMs: 5000 })
+    await record(sent, 6000)
+    await tick()
+    await settle()
+
+    expect(sent.onSend).toHaveBeenCalledTimes(1)
+    expect(sent.result.current.phase).toBe('idle')
+    await sent.unmount()
+  })
+
+  it('records each clip to the file name the app gives', async () => {
+    let count = 0
+    const take = await mount({ recordingFileName: () => `note-${++count}` })
+    await record(take)
+    expect(mockAudio.prepared[0]).toMatchObject({ fileName: 'note-1' })
+
+    await act(async () => {
+      void take.result.current.stopTake('cancel')
+    })
+    await settle()
+
+    const plain = await mount()
+    await record(plain)
+    expect(mockAudio.prepared[1].fileName).toBeUndefined()
+    await take.unmount()
+    await plain.unmount()
   })
 })
