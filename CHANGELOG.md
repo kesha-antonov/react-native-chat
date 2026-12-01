@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Features
+- `onPressImage`: a tapped photo calls it with the message instead of opening the built-in viewer, on `Chat` and on `MessageImage` ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
+- `renderMediaViewerPage` on `Chat` (`renderPage` on `MediaViewer`) draws a page of the photo viewer; `MediaViewer` and `MediaViewerPage` are exported for a viewer over your own photos ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
+- `imageProps.resizeMode` is applied to message photos; the default stays `'cover'` ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
+
+### 🐛 Fixes
+- The photo viewer keeps the sizes of the 96 photos viewed last instead of every photo ever opened, and lets its pager scroll again when a zoomed photo is replaced ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
+
 ## [7.2.0] - 2026-11-20
 
 No changes to the library code. This release updates the README shown on npm.

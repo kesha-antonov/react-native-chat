@@ -689,6 +689,8 @@ If you do, sanity-check it on device: a toolbar behind the keyboard means the va
 - **`renderBubble`** _(Component | Function(`props: BubbleProps`))_ - Custom message bubble. Receives [BubbleProps](src/Bubble/types.ts) as parameter.
 - **`renderMessageText`** _(Component | Function)_ - Custom message text
 - **`renderMessageImage`** _(Component | Function)_ - Custom message image. The built-in one opens the photo viewer on tap: it pages through every photo in the chat, oldest first, with a "3 of 12" counter, the caption, sender and date; pinch or double-tap zooms, and a swipe up or down closes it
+- **`onPressImage`** _(Function(`message`))_ - Called when a message's photo is tapped, instead of opening the built-in photo viewer; the bubble keeps its built-in look. Not called while the tap belongs to the photo's download or cancel button
+- **`renderMediaViewerPage`** _(Function(`props: MediaViewerPageProps`))_ - Draws a page of the built-in photo viewer in place of the zoomable photo, in a box the size of the window; the viewer keeps its pager, counter, caption and drag to close. Receives `{ message, index, width, height, pageWidth, listRef, imageProps, onZoomStateChange }`: return `<MediaViewerPage {...props} />` for pages that stay as they are, and call `onZoomStateChange(index, true)` while your page zooms or scrolls on its own, so the viewer leaves the gestures to it. Memoize it
 - **`renderMessageVideo`** _(Component | Function)_ - Custom message video
 - **`renderMessageAudio`** _(Component | Function)_ - Custom message audio
 - **`renderMessageLocation`** _(Component | Function)_ - Custom renderer for `IMessage.location`; defaults to a map card that opens the system maps app on tap
@@ -713,7 +715,7 @@ If you do, sanity-check it on device: a toolbar behind the keyboard means the va
 - **`onPressMessage`** _(Function(`context`, `message`))_ - Callback when a message bubble is pressed
 - **`onLongPressMessage`** _(Function(`context`, `message`))_ - Callback when a message bubble is long-pressed; you can use this to show action sheets (e.g., copy, delete, reply). Setting it (without `messageActions`) turns the built-in long-press menu off
 - **`isMessageGestureEnabled`** _(Bool | Function(`message`))_ - Whether the bubble itself is part of the row's tap / long-press surface that `reactions` and `messageActions` rely on; default is `true`. Pass `false`, or a predicate, for messages that render natively interactive content - the row beside the bubble stays pressable either way. See [Interactive content inside bubbles](#interactive-content-inside-bubbles-video-players-maps).
-- **`imageProps`** _(Object)_ - Extra props to be passed to the [`<Image>`](https://reactnative.dev/docs/image) component created by the default `renderMessageImage`
+- **`imageProps`** _(Object)_ - Extra props to be passed to the [`<Image>`](https://reactnative.dev/docs/image) component created by the default `renderMessageImage`. `resizeMode` is `'cover'` unless set here
 - **`imageStyle`** _(Object)_ - Custom style for message images
 - **`videoProps`** _(Object)_ - Extra props to be passed to the video component created by the required `renderMessageVideo`
 - **`messageTextProps`** _(Object)_ - Extra props to be passed to the MessageText component. Useful for customizing link parsing behavior, text styles, and matchers:
@@ -1526,6 +1528,7 @@ interface MyMessage extends IMessage {
 `Chat` is assembled from exported parts, so you can reuse them in your own screens or render props:
 
 - **Rows and bubbles**: `Message`, `Bubble`, `MessageText`, `MessageImage`, `MessageVideo`, `MessageAudio`, `MessageFile`, `MessageLocation`, `MessageReply`, `SystemMessage`, `Day`, `Time`, `Avatar`, `ChatAvatar`, `UnreadSeparator`, `ChatEmpty`, `LinkPreviewCard`, `MediaCard`
+- **Photo viewer**: `MediaViewer` (`items`, `initialIndex`, `onClose`, `renderPage`, `imageProps`) is the full-screen viewer `Chat` opens, for photos of your own: mount it while it is open and unmount it from `onClose`. `MediaViewerPage` is its zoomable photo page
 - **Composer**: `InputToolbar`, `Composer`, `Send`, `Actions`, `ReplyPreview`, `EmojiGrid`, `AttachmentMenu`, `AttachmentSheet`
 - **Voice and video**: `VoiceMessageInput`, `WaveformPlayer`, `VideoRecordButton`, `VideoNoteRecorder`, with `isVoiceRecordingAvailable`, `isWaveformAvailable`, `isVideoRecordingAvailable`, `isVisionCameraAvailable`
 - **Menus and status**: `ContextMenu`, `TypingStatus` (`getTypingText`), `StreamingCursor`, `MarkdownMessageText` (`isMarkdownAvailable`), `BasicMarkdown`

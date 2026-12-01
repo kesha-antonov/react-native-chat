@@ -118,6 +118,10 @@ backend confirms. Voice notes, files and media show the same clock / ✓ / ✓�
 - `firstUnreadMessageId` - opens on an "Unread Messages" bar
 - `isLoading` - a spinner over an empty chat while history loads
 - `mediaTransfer={{ onCancel, onDownload }}` - handlers for `transfer` / `isDownloadRequired`
+- `onPressImage(message)` - a tapped photo calls this instead of opening the built-in viewer;
+  `renderMediaViewerPage(props)` draws a page of that viewer (return `<MediaViewerPage {...props} />`
+  for the pages you leave alone). `MediaViewer` (`items`, `initialIndex`, `onClose`) is exported for
+  a viewer over your own photos: mount it while open, unmount it from `onClose`
 
 ## On by default
 
