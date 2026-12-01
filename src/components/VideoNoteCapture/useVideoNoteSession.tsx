@@ -79,7 +79,11 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   const durationRef = useRef(0)
   // The same take length, for rendering the paused take's preview.
   const [takeDurationMs, setTakeDurationMs] = useState(0)
+  // Counts takes. A capture callback keeps the number it started under, so one that lands after
+  // its take was cancelled or closed drops its file instead of posting the note.
   const takeRef = useRef(0)
+  // The controller the take in progress records through. `cameraRef` follows the mounted
+  // camera view, which can be another one by the time the take is stopped.
   const recordingRef = useRef<VideoNoteRecorderController | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const finishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -138,10 +142,16 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
       }, isFlight ? FLIGHT_CLOSE_MS : DIM_ANIMATION_MS)
     }
 
+    // A previewed take that was not sent: its file goes, once the closing circle, which still
+    // plays it, is off screen.
     const uri = previewUriRef.current
     previewUriRef.current = null
-    if (uri && !isFlight)
-      void discardRecording(uri, discardRef.current)
+    if (uri && !isFlight) {
+      const discard = discardRef.current
+      setTimeout(() => {
+        void discardRecording(uri, discard)
+      }, DIM_ANIMATION_MS)
+    }
     recordingRef.current = null
     clearTimers()
     startedAtRef.current = 0
@@ -152,6 +162,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     setPreviewUri(null)
   }, [clearTimers, setPhase])
 
+  /** Drops the take: closes the camera and has the recorder delete what it wrote. */
   const abort = useCallback(() => {
     const recorder = recordingRef.current
     close()
@@ -188,7 +199,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   /**
    * Ends a recording take. `send` keeps the camera up until the file is
    * written, then sends it; `preview` waits for the same file and plays it
-   * back; `cancel` drops it at once.
+   * back. Cancelling is `abort`.
    */
   const stopTake = useCallback((outcome: 'send' | 'preview') => {
     const current = phaseRef.current
@@ -208,7 +219,6 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     const isTooShort = duration < minDurationMs
 
     if (isTooShort) {
-      // Cancel closes the camera.
       abort()
       configRef.current?.onTooShort?.()
       return
@@ -228,7 +238,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   })
 
   const start = useCallback(() => {
-    if (!configRef.current || AppState.currentState === 'background' || phaseRef.current !== 'idle' || !isVisionCameraAvailable)
+    if (AppState.currentState === 'background' || phaseRef.current !== 'idle' || !isVisionCameraAvailable)
       return
 
     // Recording takes the audio over: pause whatever note is
@@ -401,13 +411,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     })
   }, [startTicking, onCameraError])
 
-  // Leaving the chat mid-take must not leave the camera recording into an
-  // orphaned file.
-  useLayoutEffect(() => {
-    if (!config && phaseRef.current !== 'idle')
-      abort()
-  }, [config, abort])
-
+  // The camera stops in the background, so a take that is not a finished file yet ends there.
   useLayoutEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'background' && phaseRef.current !== 'idle' && phaseRef.current !== 'preview')
@@ -416,6 +420,8 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     return () => subscription?.remove()
   }, [abort])
 
+  // Leaving the chat mid-take must not leave the camera recording into an
+  // orphaned file.
   useLayoutEffect(() => () => {
     takeRef.current++
     clearTimers()
@@ -494,7 +500,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   const canPause = isRecording && !isPastPauseLead
 
   return {
-    isActive: phase !== 'idle',
+    isActive: phase === 'preparing' || phase === 'recording' || phase === 'preview' || isPaused,
     isLocked,
     isCapturing: isRecording,
     buttonPhase,

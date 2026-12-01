@@ -35,8 +35,9 @@ export function useVideoNoteRecording<TMessage extends IMessage = IMessage> ({
   const maxMs = (config?.maxDuration ?? 60) * 1000
   const minDurationMs = config?.minDurationMs ?? 800
   const startedAtRef = useRef(0)
-  // Set once the user abandons the recorder, so a capture callback that lands
-  // afterwards discards its file instead of posting the note they cancelled.
+  // The take in progress, cleared once the user abandons the recorder, so a capture callback
+  // that lands afterwards discards its file instead of posting the note they cancelled.
+  // `duration` is set when the take is stopped; a file that arrives without it was cut short.
   const takeRef = useRef<{ recorder: VideoNoteRecorderController, duration: number | null } | null>(null)
 
   const finish = useCallback((uri: string | null, duration: number | null) => {
@@ -121,6 +122,8 @@ export function useVideoNoteRecording<TMessage extends IMessage = IMessage> ({
     onClose()
   }, [cancelCapture, end, onClose])
 
+  // Covers teardown routes that bypass the X button (Android hardware back,
+  // a parent closing the modal).
   useLayoutEffect(() => cancelCapture, [cancelCapture, recorder])
 
   // Locking mirrors the voice recorder: slide up while holding the shutter and
