@@ -1,5 +1,6 @@
 import { Platform } from 'react-native'
 
+import { IMessage } from '../../Models'
 import { getExpoAudio, hasVoiceRecording } from '../../optional'
 import { levelsFromSamples } from '../voiceWaveform'
 import { METERING_FLOOR_DB } from './constants'
@@ -21,10 +22,17 @@ export const normalizeMetering = (db: number | undefined) => {
   return (clamped - METERING_FLOOR_DB) / -METERING_FLOOR_DB
 }
 
-export const voiceMessageFields = (audio: string, durationMs: number, levels: number[], isViewOnce: boolean) => ({
+const WAVEFORM_MAX_LEVELS = 100
+
+/**
+ * What a voice take adds to the message it is sent as: the file, its length in whole seconds,
+ * the levels the microphone metered as `waveform` (at most 100, so the bubble draws the same
+ * bars as the take's preview without decoding the file), and `isViewOnce` for a view-once take.
+ */
+export const voiceMessageFields = (audio: string, durationMs: number, levels: number[], isViewOnce: boolean): Partial<IMessage> => ({
   audio,
-  duration: durationMs / 1000,
-  ...(levels.length ? { waveform: levelsFromSamples(levels, Math.min(levels.length, 100)) } : null),
+  duration: Math.round(durationMs / 1000),
+  ...(levels.length ? { waveform: levelsFromSamples(levels, Math.min(levels.length, WAVEFORM_MAX_LEVELS)) } : null),
   ...(isViewOnce ? { isViewOnce: true } : null),
 })
 
