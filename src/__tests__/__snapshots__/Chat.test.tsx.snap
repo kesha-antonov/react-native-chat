@@ -751,6 +751,12 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                           maintainScrollAtEnd={
                             {
                               "animated": false,
+                              "on": {
+                                "dataChange": true,
+                                "footerLayout": true,
+                                "itemLayout": true,
+                                "layout": false,
+                              },
                             }
                           }
                           maintainVisibleContentPosition={true}
@@ -1815,6 +1821,12 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                           maintainScrollAtEnd={
                             {
                               "animated": false,
+                              "on": {
+                                "dataChange": true,
+                                "footerLayout": true,
+                                "itemLayout": true,
+                                "layout": false,
+                              },
                             }
                           }
                           maintainVisibleContentPosition={true}

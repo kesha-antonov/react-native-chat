@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { LayoutChangeEvent } from 'react-native'
+import { LayoutChangeEvent, Platform } from 'react-native'
 import { SharedValue, useDerivedValue, useSharedValue } from 'react-native-reanimated'
 
 import { IMessage } from '../Models'
@@ -8,6 +8,14 @@ import { createListCellTransition } from './listTransitions'
 import { AnimatedListProps } from './types'
 
 const LAYOUT_SETTLE_MS = 500
+
+// What keeps the list at the newest message while it is there. On iOS a resize is not among
+// them: `ListFrame` holds the bottom rows through one and scrolls the list itself, and the list's
+// own animated scroll to the end moved them a second time. On Android the frame's hold follows
+// whichever scroll comes, and the list's own brings it back to the end when it was left short.
+const FOLLOW_END_ON = Platform.OS === 'ios'
+  ? { dataChange: true, itemLayout: true, footerLayout: true, layout: false }
+  : undefined
 
 /**
  * The list's size and scroll position as shared values, and the layout and content-size
@@ -68,7 +76,7 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
   // whole conversation still fits, the follow is immediate: an animated one holds back the space
   // that keeps a short chat at the bottom until it ends, and a reply streaming in restarts it
   // every few frames, so the reply grew off screen until it was done.
-  const maintainScrollAtEnd = useMemo(() => ({ animated: !isContentShort }), [isContentShort])
+  const maintainScrollAtEnd = useMemo(() => ({ animated: !isContentShort, on: FOLLOW_END_ON }), [isContentShort])
 
   return {
     isListLaidOut,
