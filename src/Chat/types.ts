@@ -301,9 +301,10 @@ export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<Messa
   /**
    * Turns on the "Edit" action for your own text messages. Edit puts the text into the
    * composer under an "Editing" banner; sending calls this with the message and the new text
-   * instead of `onSend`.
+   * instead of `onSend`. Return `false` to keep the editor open with the text as typed, when the
+   * edit could not be saved; an empty text is not sent at all.
    */
-  onEditMessage?: (message: TMessage, text: string) => void
+  onEditMessage?: (message: TMessage, text: string) => void | false
   /** Turns on the "Delete" action. */
   onDeleteMessage?: (message: TMessage) => void
   /**

@@ -250,6 +250,47 @@ describe('Chat defaults', () => {
     expect(queryByText('Editing')).toBeNull()
   })
 
+  it('keeps the editor open with the typed text when onEditMessage returns false', async () => {
+    const onSend = jest.fn()
+    const onEditMessage = jest.fn(() => false as const)
+    const { getByText, getByDisplayValue } = await mountChat(
+      <Chat messages={[message(1, ME, 'typo')]} onSend={onSend} user={ME} onEditMessage={onEditMessage} isMultiline={false} />
+    )
+
+    await longPress()
+    await fireEvent.press(getByText('Edit'))
+    await settle()
+    const input = getByDisplayValue('typo')
+    await fireEvent.changeText(input, 'fixed')
+    await fireEvent(input, 'submitEditing')
+    await settle()
+
+    expect(onEditMessage).toHaveBeenCalledWith(expect.objectContaining({ _id: 1 }), 'fixed')
+    expect(onSend).not.toHaveBeenCalled()
+    expect(getByText('Editing')).toBeTruthy()
+    expect(getByDisplayValue('fixed')).toBeTruthy()
+  })
+
+  it('does not save an edit emptied of its text, nor send it as a new message', async () => {
+    const onSend = jest.fn()
+    const onEditMessage = jest.fn()
+    const { getByText, getByDisplayValue } = await mountChat(
+      <Chat messages={[message(1, ME, 'typo')]} onSend={onSend} user={ME} onEditMessage={onEditMessage} isMultiline={false} />
+    )
+
+    await longPress()
+    await fireEvent.press(getByText('Edit'))
+    await settle()
+    const input = getByDisplayValue('typo')
+    await fireEvent.changeText(input, '   ')
+    await fireEvent(input, 'submitEditing')
+    await settle()
+
+    expect(onEditMessage).not.toHaveBeenCalled()
+    expect(onSend).not.toHaveBeenCalled()
+    expect(getByText('Editing')).toBeTruthy()
+  })
+
   it('sets the draft aside while editing and brings it back, reporting only the draft', async () => {
     const onDraftChange = jest.fn()
     const { getByText, getByDisplayValue } = await mountChat(

@@ -4,6 +4,7 @@
 
 ### 🐛 Fixes
 - The messages above the input stay in place when the chat's height changes while the keyboard opens or closes, such as a header above the chat that collapses with the keyboard, and when a reply bar or a taller input resizes the list: no jump, and nothing left behind the input afterwards ([#37](https://github.com/kesha-antonov/react-native-chat/issues/37))
+- An edit that cannot be saved keeps the editor open: return `false` from `onEditMessage` and the text stays as typed. An edit emptied of its text is no longer sent, as an edit or as a new message ([#39](https://github.com/kesha-antonov/react-native-chat/pull/39))
 
 ### 📲 Example app
 - "Collapsing Header" demo: a title above the chat that collapses while the keyboard is open
