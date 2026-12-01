@@ -5,6 +5,9 @@
 ### ✨ Features
 - `audioRecording.onDiscardRecording` and `videoRecording.onDiscardRecording`: called with the file of a take that will not be sent, in place of the built-in deletion
 - `audioRecording.canReleaseAudioSession`: return `false` to keep the audio session in recording mode after a voice take, e.g. during a call
+- `MessageAudio` and `MessageVideo` take `autoPlay`: the voice note, round note or video starts as soon as it is ready, once per message for the life of the chat ([#40](https://github.com/kesha-antonov/react-native-chat/pull/40))
+- `MessageAudio` takes `onPlaybackEnded`, called when a voice note plays to its end on its own
+- `VoiceWaveform` is exported: the voice note bars on their own, with `progress` and a tap-to-seek `onSeek`, for a custom audio bubble or player
 
 ### 🐛 Fixes
 - The messages above the input stay in place when the chat's height changes while the keyboard opens or closes, such as a header above the chat that collapses with the keyboard, and when a reply bar or a taller input resizes the list: no jump, and nothing left behind the input afterwards ([#37](https://github.com/kesha-antonov/react-native-chat/issues/37))
@@ -15,6 +18,12 @@
 - A voice take paused by the system (a phone call, the app going to the background) is kept as a paused take to send or resume; a recorder failure drops it and calls `onError`
 - A round video take still recording when the app goes to the background is cancelled
 - Voice takes no longer share one recorder, and the audio session goes back to playback only after the last take in the app has ended
+- A voice note whose row scrolls away while it plays no longer starts the next note as if it had played to its end
+- A new `duration` on a voice message no longer downloads and decodes its file again
+- A voice note resumes after the system suspended audio (a call, another app) instead of staying silent
+- `mediaPlayback.onMediaRead` is called once per note until the app clears `isMediaUnread`, not again each time the note is replayed
+- A round note whose file is replaced while it plays stops instead of floating on with the old file
+- The expo-audio fallback player waits for its rewind before it replays a finished note
 
 ### 📲 Example app
 - "Collapsing Header" demo: a title above the chat that collapses while the keyboard is open

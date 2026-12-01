@@ -161,6 +161,12 @@ export interface MediaPlaybackController {
    */
   markRead: (messageId: string | number) => void
   /**
+   * Whether `autoPlay` may start this message's media: true the first time it is asked, false
+   * after. The list unmounts rows that scroll away, so without it a note would start again
+   * every time its row came back.
+   */
+  takeAutoPlay: (messageId: string | number) => boolean
+  /**
    * The round note grown to play, if any. Its row hides the sender's avatar
    * meanwhile.
    */
@@ -224,6 +230,10 @@ export const createMediaPlaybackController = (): MediaPlaybackController => {
   let isInverted = true
   let options: MediaPlaybackOptions = { isAutoPlayNextEnabled: true, isRoundVideoAutoplayEnabled: false }
   const entries = new Map<string | number, PlaylistEntry>()
+  // Reads already reported to the app, until it clears `isMediaUnread`: a note played again
+  // before then (its row remounted, or the app has not stored the read yet) is not reported twice.
+  const reportedReads = new Set<string | number>()
+  const autoPlayed = new Set<string | number>()
   const nearEarListeners = new Set<() => void>()
   let grownNote: string | number | null = null
   let grownTimeShift = 0
@@ -319,6 +329,13 @@ export const createMediaPlaybackController = (): MediaPlaybackController => {
       }
     },
     setMessages (next, inverted) {
+      // Only when the app handed over new messages: the chat calls this on every render.
+      if (reportedReads.size && next !== messages) {
+        const unread = new Set(next.filter(message => message.isMediaUnread).map(message => message._id))
+        for (const id of reportedReads)
+          if (!unread.has(id))
+            reportedReads.delete(id)
+      }
       messages = next
       isInverted = inverted
     },
@@ -341,8 +358,16 @@ export const createMediaPlaybackController = (): MediaPlaybackController => {
     },
     markRead (messageId) {
       const message = messages.find(m => m._id === messageId)
-      if (message?.isMediaUnread)
-        options.onMediaRead?.(message)
+      if (message?.isMediaUnread && options.onMediaRead && !reportedReads.has(messageId)) {
+        reportedReads.add(messageId)
+        options.onMediaRead(message)
+      }
+    },
+    takeAutoPlay (messageId) {
+      if (autoPlayed.has(messageId))
+        return false
+      autoPlayed.add(messageId)
+      return true
     },
     register (messageId, entry) {
       entries.set(messageId, entry)
