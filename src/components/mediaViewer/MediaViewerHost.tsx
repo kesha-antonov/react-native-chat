@@ -1,13 +1,16 @@
 import React, { useMemo } from 'react'
 
 import { MediaGallery, useOpenMediaId } from './gallery'
-import { MediaViewer } from './MediaViewer'
+import { MediaViewer, MediaViewerProps } from './MediaViewer'
 
 /**
  * The chat's one media viewer. Nothing is mounted until a photo is opened; then the photos are
  * read once, so messages arriving while it is open do not shift the page under the finger.
  */
-export function MediaViewerHost ({ gallery }: { gallery: MediaGallery }) {
+export function MediaViewerHost ({ gallery, renderPage }: {
+  gallery: MediaGallery
+  renderPage?: MediaViewerProps['renderPage']
+}) {
   const openId = useOpenMediaId(gallery)
   const gallerySnapshot = useMemo(() => {
     if (openId == null)
@@ -25,6 +28,7 @@ export function MediaViewerHost ({ gallery }: { gallery: MediaGallery }) {
       key={String(openId)}
       items={gallerySnapshot.items}
       initialIndex={gallerySnapshot.index}
+      renderPage={renderPage}
       onClose={gallery.close}
     />
   )

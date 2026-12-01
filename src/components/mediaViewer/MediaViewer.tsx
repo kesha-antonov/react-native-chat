@@ -24,16 +24,26 @@ const pageKey = (item: IMessage) => JSON.stringify([item._id, item.image])
 export interface MediaViewerProps<TMessage extends IMessage = IMessage> {
   /** The photos to page through, oldest first. */
   items: readonly TMessage[]
+  /** The page the viewer opens on. Read once, when it mounts. */
   initialIndex: number
+  /** Extra props for each page's `<Image>`. */
   imageProps?: Partial<ImageProps>
+  /**
+   * Draws a page in place of the built-in zoomable photo, in a box the size of the window. The
+   * viewer keeps its pager, bars and drag to close; a page that zooms or scrolls on its own
+   * reports it through `onZoomStateChange`. Return `<MediaViewerPage {...props} />` for the
+   * pages that stay as they are.
+   */
   renderPage?: (props: MediaViewerPageProps<TMessage>) => React.ReactNode
+  /** Called once the closing animation has finished: unmount the viewer here. */
   onClose: () => void
 }
 
 /**
  * The full-screen photo viewer: every photo in the chat, side by side, swiped through as in
  * Telegram (left for newer, right for older), pinch and double tap to zoom, and a drag up or
- * down to put it away.
+ * down to put it away. `Chat` mounts one for its photos; on its own it is mounted while open
+ * and unmounted from `onClose`, and covers the whole window.
  */
 export function MediaViewer<TMessage extends IMessage = IMessage> ({ items, initialIndex, imageProps, renderPage, onClose }: MediaViewerProps<TMessage>) {
   const { width, height } = useWindowDimensions()
@@ -132,9 +142,14 @@ export function MediaViewer<TMessage extends IMessage = IMessage> ({ items, init
         setZoomedPage(current => (isPageZoomed ? key : current === key ? null : current))
       },
     }
-    return renderPage
-      ? <View style={{ width: pageWidth, height }}>{renderPage(page)}</View>
-      : <MediaViewerPage {...page} />
+    if (!renderPage)
+      return <MediaViewerPage {...page} />
+    // The gap between pages stays outside the box, as it does around the built-in page.
+    return (
+      <View style={[styles.page, { width: pageWidth }]}>
+        <View style={{ width, height }}>{renderPage(page)}</View>
+      </View>
+    )
   }, [width, height, pageWidth, imageProps, renderPage])
 
   const getItemLayout = useCallback((_: unknown, itemIndex: number) => (
@@ -180,6 +195,9 @@ export function MediaViewer<TMessage extends IMessage = IMessage> ({ items, init
 }
 
 const styles = StyleSheet.create({
+  page: {
+    alignItems: 'flex-start',
+  },
   backdrop: {
     backgroundColor: '#000000',
   },

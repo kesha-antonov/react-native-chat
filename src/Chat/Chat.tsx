@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChatContext } from '../ChatContext'
 import { createComposerPanelsStore } from '../components/composerPanels'
 import { KeyboardLifted, KeyboardLiftContext, useKeyboardLift } from '../components/keyboardLift'
+import { MediaViewerProps } from '../components/mediaViewer/MediaViewer'
 import { MediaViewerHost } from '../components/mediaViewer/MediaViewerHost'
 import { TextHighlightContext } from '../components/textHighlight'
 import { TEST_ID } from '../Constant'
@@ -277,7 +278,10 @@ export function Chat<TMessage extends IMessage = IMessage> (
                     {inputToolbarFragment}
                   </View>
                 </KeyboardLifted>
-                <MediaViewerHost gallery={mediaGallery} />
+                <MediaViewerHost
+                  gallery={mediaGallery}
+                  renderPage={props.renderMediaViewerPage as MediaViewerProps['renderPage']}
+                />
               </ChatProviders>
             </View>
             {!isReady && renderComponentOrElement(renderLoading, {})}

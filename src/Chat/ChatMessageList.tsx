@@ -87,6 +87,7 @@ export function ChatMessageList<TMessage extends IMessage> ({
     renderSend: _renderSend,
     renderAccessory: _renderAccessory,
     renderChatFooter: _renderChatFooter,
+    renderMediaViewerPage: _renderMediaViewerPage,
     onPressActionButton: _onPressActionButton,
     actions: _actions,
     actionSheetOptionTintColor: _actionSheetOptionTintColor,
