@@ -5,6 +5,13 @@
 ### ✨ Features
 - `audioRecording.onDiscardRecording` and `videoRecording.onDiscardRecording`: called with the file of a take that will not be sent, in place of the built-in deletion
 - `audioRecording.canReleaseAudioSession`: return `false` to keep the audio session in recording mode after a voice take, e.g. during a call
+- `attachments.pickers.location`: find the position yourself, without `expo-location`; resolves to the new `CurrentLocation` type ([#42](https://github.com/kesha-antonov/react-native-chat/pull/42))
+- A file message without a `uri` (not on the device yet) is drawn with its name and size; `IMessageFile.uri` is now optional, so code reading `file.uri` has to allow for `undefined`
+- `audioRecording.canUseAudioSession` and `videoRecording.canUseCapture`: return `false` to refuse a take and drop the one in progress, e.g. during a call
+- `audioRecording.isPreviewAtLimitEnabled` stops a voice take at `maxDurationMs` into the paused preview; `videoRecording.isPreviewBeforeSendEnabled` shows every round take's preview before it is sent
+- `audioRecording.recordingFileName`, `videoRecording.targetResolution` and `videoRecording.targetBitRate`: name the recorded file, set the round note's size and bit rate
+- A sent voice take carries its `waveform` (the metered levels, up to 100) in `onSend`, so the bubble draws it without decoding the file
+- `VideoTransferOverlay` and `useMediaTransfer` are exported for custom video renderers; `MessageFile` takes an `accessibilityHint`
 
 ### 🐛 Fixes
 - A voice or round video take cancelled while it was still starting or while its file was being written is no longer sent, and neither is one whose chat was closed meanwhile ([#38](https://github.com/kesha-antonov/react-native-chat/pull/38))
@@ -13,6 +20,9 @@
 - A voice take paused by the system (a phone call, the app going to the background) is kept as a paused take to send or resume; a recorder failure drops it and calls `onError`
 - A round video take still recording when the app goes to the background is cancelled
 - Voice takes no longer share one recorder, and the audio session goes back to playback only after the last take in the app has ended
+- A position found after the attachment menu was closed is no longer shown on the next open: every open looks it up again
+- The Location tab says when the position could not be found (`attachLocationUnavailable`, in all 15 languages) and a tap tries again; a last known position older than 30 seconds is no longer offered as the current one
+- A video's upload or download ring no longer swallows taps when the app has no `mediaTransfer.onCancel` / `onDownload` for it, and screen readers hear "cancel upload" or "cancel download"
 
 ## [7.2.0] - 2026-11-20
 
