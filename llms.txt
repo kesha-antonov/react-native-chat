@@ -118,6 +118,8 @@ backend confirms. Voice notes, files and media show the same clock / ✓ / ✓�
 - `firstUnreadMessageId` - opens on an "Unread Messages" bar
 - `isLoading` - a spinner over an empty chat while history loads
 - `mediaTransfer={{ onCancel, onDownload }}` - handlers for `transfer` / `isDownloadRequired`
+- `renderMessageAudio={props => <MessageAudio {...props} autoPlay={props.currentMessage._id === idToStart} onPlaybackEnded={onEnded} />}` - start one voice note as soon as it is ready and learn when it has played to its end (wrap the function in `useCallback`). `MessageVideo` takes `autoPlay` the same way through `renderMessageVideo`. A message autoplays once for the life of the chat; never pass `autoPlay` to every message
+- `VoiceWaveform` - the voice note bars alone for a custom player: `waveform`, `color`, `playedColor`, `progress` (0..1), `onSeek(fraction)`. It draws only; playback is yours
 
 ## On by default
 

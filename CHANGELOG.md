@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Features
+- `MessageAudio` and `MessageVideo` take `autoPlay`: the voice note, round note or video starts as soon as it is ready, once per message for the life of the chat ([#40](https://github.com/kesha-antonov/react-native-chat/pull/40))
+- `MessageAudio` takes `onPlaybackEnded`, called when a voice note plays to its end on its own
+- `VoiceWaveform` is exported: the voice note bars on their own, with `progress` and a tap-to-seek `onSeek`, for a custom audio bubble or player
+
+### 🐛 Fixes
+- A voice note whose row scrolls away while it plays no longer starts the next note as if it had played to its end
+- A new `duration` on a voice message no longer downloads and decodes its file again
+- A voice note resumes after the system suspended audio (a call, another app) instead of staying silent
+- `mediaPlayback.onMediaRead` is called once per note until the app clears `isMediaUnread`, not again each time the note is replayed
+- A round note whose file is replaced while it plays stops instead of floating on with the old file
+- The expo-audio fallback player waits for its rewind before it replays a finished note
+
 ## [7.2.0] - 2026-11-20
 
 No changes to the library code. This release updates the README shown on npm.

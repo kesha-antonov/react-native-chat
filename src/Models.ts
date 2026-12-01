@@ -197,6 +197,11 @@ export interface MediaTransferProps {
 export type IChatMessage = IMessage
 
 export interface MessageVideoProps<TMessage extends IMessage> {
+  /**
+   * Start playing, with sound, as soon as the video or round note is ready. Once per message
+   * for the life of the chat. Pass it for the one message that should start, from
+   * `renderMessageVideo`. Ignored for a view-once note and while the file transfers.
+   */
   autoPlay?: boolean
   currentMessage: TMessage
   position?: 'left' | 'right'
@@ -206,7 +211,13 @@ export interface MessageVideoProps<TMessage extends IMessage> {
 }
 
 export interface MessageAudioProps<TMessage extends IMessage> {
+  /**
+   * Start playing as soon as the voice note is ready. Once per message for the life of the
+   * chat. Pass it for the one message that should start, from `renderMessageAudio`. Ignored
+   * for a view-once note and while the file transfers.
+   */
   autoPlay?: boolean
+  /** The note played to its end on its own: not called for a pause, a seek or a stop. */
   onPlaybackEnded?: () => void
   currentMessage: TMessage
   position?: 'left' | 'right'

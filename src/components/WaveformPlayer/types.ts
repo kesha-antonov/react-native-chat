@@ -2,7 +2,9 @@ import { IMessage } from '../../Models'
 
 export interface WaveformPlayerProps {
   uri: string
+  /** Start playing as soon as the note has decoded; see `MessageAudioProps.autoPlay`. */
   autoPlay?: boolean
+  /** The note played to its end on its own: not called for a pause, a seek or a stop. */
   onPlaybackEnded?: () => void
   position?: 'left' | 'right'
   /**
