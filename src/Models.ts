@@ -235,6 +235,20 @@ export interface MessageLocationProps<TMessage extends IMessage> {
  */
 export interface AudioRecordingProps {
   /**
+   * Called with the file of a recording that will not be sent: a cancelled or too short take,
+   * the clips of a resumed take once they are joined, a take replaced by its trimmed copy.
+   * Without it the file is deleted with `expo-file-system` when that is installed, and left
+   * in the cache otherwise. Passing it replaces that deletion, so delete (or keep) the file here.
+   * The file handed to `onSend` is never discarded.
+   */
+  onDiscardRecording?: (uri: string) => void | Promise<void>
+  /**
+   * Asked after a take, before the audio session is switched back from recording to playback
+   * (`setAudioModeAsync({ allowsRecording: false })`). Return `false` to leave the session
+   * as it is, e.g. while the app has a call or its own recorder running. Default: switch back.
+   */
+  canReleaseAudioSession?: () => boolean
+  /**
    * Show the "view once" toggle above the lock while a take is locked.
    * A take sent with it on arrives in `onSend` with `isViewOnce: true`.
    */
@@ -265,6 +279,8 @@ export interface AudioRecordingProps {
  * `expo-image-picker` peer dependency; when it is absent the button is hidden.
  */
 export interface VideoRecordingProps {
+  /** As `audioRecording.onDiscardRecording`, for a round video take that will not be sent. */
+  onDiscardRecording?: (uri: string) => void | Promise<void>
   /** As `audioRecording.isViewOnceEnabled`, for round video takes. */
   isViewOnceEnabled?: boolean
   /**

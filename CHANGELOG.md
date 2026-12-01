@@ -2,9 +2,19 @@
 
 ## [Unreleased]
 
+### ✨ Features
+- `audioRecording.onDiscardRecording` and `videoRecording.onDiscardRecording`: called with the file of a take that will not be sent, in place of the built-in deletion
+- `audioRecording.canReleaseAudioSession`: return `false` to keep the audio session in recording mode after a voice take, e.g. during a call
+
 ### 🐛 Fixes
 - The messages above the input stay in place when the chat's height changes while the keyboard opens or closes, such as a header above the chat that collapses with the keyboard, and when a reply bar or a taller input resizes the list: no jump, and nothing left behind the input afterwards ([#37](https://github.com/kesha-antonov/react-native-chat/issues/37))
 - An edit that cannot be saved keeps the editor open: return `false` from `onEditMessage` and the text stays as typed. An edit emptied of its text is no longer sent, as an edit or as a new message ([#39](https://github.com/kesha-antonov/react-native-chat/pull/39))
+- A voice or round video take cancelled while it was still starting or while its file was being written is no longer sent, and neither is one whose chat was closed meanwhile ([#38](https://github.com/kesha-antonov/react-native-chat/pull/38))
+- A file reported by the camera for an earlier, cancelled round take no longer goes out as the next one
+- Files of takes that are not sent (cancelled, too short, clips already joined) are deleted when `expo-file-system` is installed, instead of staying in the cache
+- A voice take paused by the system (a phone call, the app going to the background) is kept as a paused take to send or resume; a recorder failure drops it and calls `onError`
+- A round video take still recording when the app goes to the background is cancelled
+- Voice takes no longer share one recorder, and the audio session goes back to playback only after the last take in the app has ended
 
 ### 📲 Example app
 - "Collapsing Header" demo: a title above the chat that collapses while the keyboard is open
