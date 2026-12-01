@@ -66,6 +66,11 @@ export interface MessageImageProps<TMessage extends IMessage> {
   imageSourceProps?: Partial<ImageURISource>
   imageStyle?: StyleProp<ImageStyle>
   imageProps?: Partial<ImageProps>
+  /**
+   * Called with the message when its photo is tapped, instead of opening the built-in viewer.
+   * Not called while the tap belongs to the download or cancel button.
+   */
+  onPressImage?: (message: TMessage) => void
 }
 
 export function MessageImage<TMessage extends IMessage = IMessage> ({
@@ -74,6 +79,7 @@ export function MessageImage<TMessage extends IMessage = IMessage> ({
   imageSourceProps,
   imageStyle,
   currentMessage,
+  onPressImage,
 }: MessageImageProps<TMessage>) {
   const gallery = useMediaGallery()
   // Outside a `Chat` there is no gallery: the viewer opens on this photo alone.
@@ -144,11 +150,13 @@ export function MessageImage<TMessage extends IMessage = IMessage> ({
   const handleImagePress = useCallback(() => {
     if (!imageSource.uri || !currentMessage)
       return
-    if (gallery)
+    if (onPressImage)
+      onPressImage(currentMessage)
+    else if (gallery)
       gallery.open(currentMessage._id)
     else
       setIsViewerOpen(true)
-  }, [imageSource.uri, currentMessage, gallery])
+  }, [imageSource.uri, currentMessage, gallery, onPressImage])
 
   const closeViewer = useCallback(() => setIsViewerOpen(false), [])
 
@@ -214,7 +222,7 @@ export function MessageImage<TMessage extends IMessage = IMessage> ({
                   onProgress={onLoadProgress}
                   onLoad={onLoad}
                   onError={onError}
-                  resizeMode='cover'
+                  resizeMode={imageProps?.resizeMode ?? 'cover'}
                 />
               </Animated.View>
             )

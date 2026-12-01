@@ -149,4 +149,6 @@ export interface BubbleProps<TMessage extends IMessage> {
   renderLinkPreview?: ((props: LinkPreviewProps<TMessage>) => React.ReactNode) | null
   /** Called when a link preview is tapped, instead of opening its URL. */
   onPressLinkPreview?: (preview: LinkPreview & { url: string }, message: TMessage) => void
+  /** Called when a message's photo is tapped, instead of opening the built-in photo viewer. */
+  onPressImage?: (message: TMessage) => void
 }

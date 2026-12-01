@@ -8,6 +8,9 @@
 - `MessageAudio` and `MessageVideo` take `autoPlay`: the voice note, round note or video starts as soon as it is ready, once per message for the life of the chat ([#40](https://github.com/kesha-antonov/react-native-chat/pull/40))
 - `MessageAudio` takes `onPlaybackEnded`, called when a voice note plays to its end on its own
 - `VoiceWaveform` is exported: the voice note bars on their own, with `progress` and a tap-to-seek `onSeek`, for a custom audio bubble or player
+- `onPressImage`: a tapped photo calls it with the message instead of opening the built-in viewer, on `Chat` and on `MessageImage` ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
+- `renderMediaViewerPage` on `Chat` (`renderPage` on `MediaViewer`) draws a page of the photo viewer; `MediaViewer` and `MediaViewerPage` are exported for a viewer over your own photos ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
+- `imageProps.resizeMode` is applied to message photos; the default stays `'cover'` ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
 
 ### 🐛 Fixes
 - The messages above the input stay in place when the chat's height changes while the keyboard opens or closes, such as a header above the chat that collapses with the keyboard, and when a reply bar or a taller input resizes the list: no jump, and nothing left behind the input afterwards ([#37](https://github.com/kesha-antonov/react-native-chat/issues/37))
@@ -24,6 +27,7 @@
 - `mediaPlayback.onMediaRead` is called once per note until the app clears `isMediaUnread`, not again each time the note is replayed
 - A round note whose file is replaced while it plays stops instead of floating on with the old file
 - The expo-audio fallback player waits for its rewind before it replays a finished note
+- The photo viewer keeps the sizes of the 96 photos viewed last instead of every photo ever opened, and lets its pager scroll again when a zoomed photo is replaced ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
 
 ### 📲 Example app
 - "Collapsing Header" demo: a title above the chat that collapses while the keyboard is open

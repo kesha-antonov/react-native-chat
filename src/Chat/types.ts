@@ -13,6 +13,7 @@ import { AvatarProps } from '../Avatar'
 import { BubbleProps } from '../Bubble'
 import { ActionSheetOptions } from '../ChatContext'
 import { AttachmentAction } from '../components/AttachmentSheet'
+import { MediaViewerPageProps } from '../components/mediaViewer/MediaViewerPage'
 import { SelectionBarProps } from '../components/SelectionBar'
 import { ComposerProps } from '../Composer'
 import { EmojiKeyboardProps } from '../emoji/EmojiKeyboard'
@@ -56,7 +57,7 @@ export interface ChatHandle {
 }
 
 export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<MessagesContainerProps<TMessage>, 'messageReplyContainerStyle'>>,
-  Pick<BubbleProps<TMessage>, 'fetchLinkPreview' | 'renderLinkPreview' | 'onPressLinkPreview'> {
+  Pick<BubbleProps<TMessage>, 'fetchLinkPreview' | 'renderLinkPreview' | 'onPressLinkPreview' | 'onPressImage'> {
   /* Messages container ref */
   messagesContainerRef?: RefObject<AnimatedList>
   /**
@@ -210,6 +211,12 @@ export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<Messa
   renderMessageText?: (messageText: MessageTextProps<TMessage>) => React.ReactNode
   /* Custom message image */
   renderMessageImage?: (props: MessageImageProps<TMessage>) => React.ReactNode
+  /**
+   * Draws a page of the built-in photo viewer in place of the zoomable photo: return
+   * `<MediaViewerPage {...props} />` for the pages that stay as they are. Read when a page is
+   * drawn, so memoize it.
+   */
+  renderMediaViewerPage?: (props: MediaViewerPageProps<TMessage>) => React.ReactNode
   /* Custom message video */
   renderMessageVideo?: (props: MessageVideoProps<TMessage>) => React.ReactNode
   /* Custom message audio */
