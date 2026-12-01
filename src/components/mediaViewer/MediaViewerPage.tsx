@@ -3,19 +3,17 @@ import { Image, ImageProps, ImageSourcePropType, StyleSheet, View } from 'react-
 import Zoom from 'react-native-zoom-reanimated'
 
 import { IMessage } from '../../Models'
-
-const IMAGE_SIZE_CACHE_LIMIT = 96
-type ImageSize = { width: number, height: number }
-const sizes = new Map<string, ImageSize>()
+import { getImageSize, ImageSize, rememberImageSize } from './imageSizeCache'
 
 function useImageSize (uri: string | undefined) {
   const [result, setResult] = useState<{ uri: string, size: ImageSize }>()
   useEffect(() => {
     if (!uri)
       return
-    const cached = sizes.get(uri)
+    const cached = getImageSize(uri)
     if (cached) {
-      setResult({ uri, size: cached })
+      // Shown again: it is now the last one the cache would drop.
+      rememberImageSize(uri, cached)
       return
     }
 
@@ -23,14 +21,8 @@ function useImageSize (uri: string | undefined) {
     Image.getSize(uri, (width, height) => {
       if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0)
         return
-
-      if (!sizes.has(uri) && sizes.size >= IMAGE_SIZE_CACHE_LIMIT) {
-        const oldest = sizes.keys().next().value
-        if (oldest !== undefined)
-          sizes.delete(oldest)
-      }
       const size = { width, height }
-      sizes.set(uri, size)
+      rememberImageSize(uri, size)
       if (isCurrent)
         setResult({ uri, size })
     }, () => {})
@@ -40,18 +32,28 @@ function useImageSize (uri: string | undefined) {
   }, [uri])
   if (!uri)
     return undefined
-  return result?.uri === uri ? result.size : sizes.get(uri)
+  return result?.uri === uri ? result.size : getImageSize(uri)
 }
 
+/** What a page of the media viewer receives: the built-in `MediaViewerPage`, or `renderPage`. */
 export interface MediaViewerPageProps<TMessage extends IMessage = IMessage> {
+  /** The message this page shows. */
   message: TMessage
+  /** The page's position among the viewer's `items`. */
   index: number
+  /** The visible page: the window's width and height. */
   width: number
   height: number
   /** The page's full width, gap included: what the pager scrolls by. */
   pageWidth: number
+  /** The pager. A zoomed page scrolls it to hand a swipe past its edge on to the next page. */
   listRef: RefObject<{ scrollToOffset: (params: { offset: number, animated?: boolean }) => void } | null>
+  /** Extra props for the page's `<Image>`. */
   imageProps?: Partial<ImageProps>
+  /**
+   * Tells the viewer the page is zoomed in (or back to fit). While it is, the viewer leaves the
+   * gestures to the page: no paging and no drag to close. Pass this page's own `index`.
+   */
   onZoomStateChange: (index: number, isZoomed: boolean) => void
 }
 
