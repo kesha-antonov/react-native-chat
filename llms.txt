@@ -157,6 +157,8 @@ Each is inert until you install its peer; most then turn on by themselves, and e
 | Note speed / auto-play / unread | `mediaPlayback={{ playbackRate, onPlaybackRateChange, onMediaRead }}`, `IMessage.isMediaUnread` (auto-play next and the "now playing" bar are on by default, `isNowPlayingBarEnabled: false` hides the bar; silent round-note loops are opt-in with `isRoundVideoAutoplayEnabled: true`) | none |
 | Recording haptics | install `expo-haptics` | `expo-haptics` |
 | Resume / trim a paused voice take | on with `audioRecording` | `react-native-audio-api` to resume, plus `expo-file-system` to trim (a trimmed take is sent as WAV) |
+| Files of takes that are not sent | deleted by the library (cancelled, too short, clips already joined); `audioRecording={{ onDiscardRecording }}` / `videoRecording={{ onDiscardRecording }}` to delete them yourself. The file passed to `onSend` is yours | `expo-file-system` for the built-in deletion |
+| Audio session after a voice take | switched back to playback; `audioRecording={{ canReleaseAudioSession: () => !isInCall }}` leaves it alone | none |
 | Location messages | `IMessage.location` | none |
 | Link previews | `IMessage.linkPreview`, or `fetchLinkPreview(url)` | none |
 | Unread bar | `firstUnreadMessageId` | none |

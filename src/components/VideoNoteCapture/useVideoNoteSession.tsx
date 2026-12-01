@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 
 import { IMessage, VideoRecordingProps } from '../../Models'
 import { createStore, Store } from '../../store'
+import { discardRecording } from '../discardRecording'
 import { stopAllPlayback } from '../mediaPlayback'
 import { recordingHaptic } from '../recordingFeedback'
 import { expectSendFlight } from '../sendFlight'
@@ -77,20 +79,23 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   const durationRef = useRef(0)
   // The same take length, for rendering the paused take's preview.
   const [takeDurationMs, setTakeDurationMs] = useState(0)
-  // Set when a take is cancelled, so a capture callback that lands afterwards
-  // drops its file instead of posting the note.
-  const abortedRef = useRef(false)
+  // Counts takes. A capture callback keeps the number it started under, so one that lands after
+  // its take was cancelled or closed drops its file instead of posting the note.
+  const takeRef = useRef(0)
+  // The controller the take in progress records through. `cameraRef` follows the mounted
+  // camera view, which can be another one by the time the take is stopped.
+  const recordingRef = useRef<VideoNoteRecorderController | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const finishTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const closingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const previewUriRef = useRef<string | null>(null)
   // Mirrors `elapsed` for `close`, which records it so the ring holds its last share.
   const elapsedRef = useRef(0)
+  const discardRef = useRef(config?.onDiscardRecording)
   const configRef = useRef(config)
   const onSendRef = useRef(onSend)
   useLayoutEffect(() => {
     isViewOnceRef.current = isViewOnce
-    previewUriRef.current = previewUri
     configRef.current = config
     onSendRef.current = onSend
   })
@@ -115,6 +120,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   }, [])
 
   const close = useCallback((isFlight = false) => {
+    takeRef.current++
     const was = phaseRef.current
     if (was !== 'idle') {
       const recordedMs = was === 'recording'
@@ -136,6 +142,17 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
       }, isFlight ? FLIGHT_CLOSE_MS : DIM_ANIMATION_MS)
     }
 
+    // A previewed take that was not sent: its file goes, once the closing circle, which still
+    // plays it, is off screen.
+    const uri = previewUriRef.current
+    previewUriRef.current = null
+    if (uri && !isFlight) {
+      const discard = discardRef.current
+      setTimeout(() => {
+        void discardRecording(uri, discard)
+      }, DIM_ANIMATION_MS)
+    }
+    recordingRef.current = null
     clearTimers()
     startedAtRef.current = 0
     setPhase('idle')
@@ -145,20 +162,37 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     setPreviewUri(null)
   }, [clearTimers, setPhase])
 
-  const stopCapture = useCallback(() => {
-    cameraRef.current?.stopRecording().catch(() => {})
-  }, [])
-
-  const abortUnavailable = useCallback(() => {
-    abortedRef.current = true
-    void cameraRef.current?.cancelRecording().catch(() => {})
+  /** Drops the take: closes the camera and has the recorder delete what it wrote. */
+  const abort = useCallback(() => {
+    const recorder = recordingRef.current
     close()
+    void recorder?.cancelRecording().catch(() => {})
   }, [close])
 
+  const onCameraError = useCallback((error: unknown) => {
+    if (phaseRef.current === 'idle')
+      return
+    abort()
+    configRef.current?.onError?.(error)
+  }, [abort])
+
+  /** The app's veto (`canUseCapture`), asked before and during a take. */
+  const canCapture = useCallback(() => configRef.current?.canUseCapture?.() !== false, [])
+
+  // The app took the camera back while a take was up: drop it on the render that says so.
   useLayoutEffect(() => {
     if (phaseRef.current !== 'idle' && config?.canUseCapture?.() === false)
-      abortUnavailable()
+      abort()
   })
+
+  const stopCapture = useCallback(() => {
+    const take = takeRef.current
+    finishTimeoutRef.current = setTimeout(abort, FINISH_TIMEOUT_MS)
+    void recordingRef.current?.stopRecording().catch(error => {
+      if (take === takeRef.current)
+        onCameraError(error)
+    })
+  }, [abort, onCameraError])
 
   const sendVideo = useCallback((uri: string) => {
     // Before `onSend`, which is what adds the note the circle flies into.
@@ -174,12 +208,12 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   /**
    * Ends a recording take. `send` keeps the camera up until the file is
    * written, then sends it; `preview` waits for the same file and plays it
-   * back; `cancel` drops it at once.
+   * back. Cancelling is `abort`.
    */
-  const stopTake = useCallback((outcome: 'send' | 'cancel' | 'preview') => {
+  const stopTake = useCallback((outcome: 'send' | 'preview') => {
     const current = phaseRef.current
-    if (configRef.current?.canUseCapture?.() === false) {
-      abortUnavailable()
+    if (current !== 'idle' && !canCapture()) {
+      abort()
       return
     }
 
@@ -187,8 +221,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     // take that was too short, the same as a quick tap on the button.
     if (current === 'preparing') {
       close()
-      if (outcome !== 'cancel')
-        configRef.current?.onTooShort?.()
+      configRef.current?.onTooShort?.()
       return
     }
 
@@ -198,13 +231,9 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     const duration = Date.now() - startedAtRef.current
     const isTooShort = duration < minDurationMs
 
-    if (outcome === 'cancel' || isTooShort) {
-      // Cancel closes the camera.
-      abortedRef.current = true
-      stopCapture()
-      close()
-      if (outcome !== 'cancel')
-        configRef.current?.onTooShort?.()
+    if (isTooShort) {
+      abort()
+      configRef.current?.onTooShort?.()
       return
     }
 
@@ -214,8 +243,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     clearTimers()
     setPhase(outcome === 'preview' || (canPreview && configRef.current?.confirmBeforeSend) ? 'stopping' : 'finishing')
     stopCapture()
-    finishTimeoutRef.current = setTimeout(() => close(), FINISH_TIMEOUT_MS)
-  }, [close, abortUnavailable, clearTimers, setPhase, stopCapture, minDurationMs, elapsedStore])
+  }, [close, abort, canCapture, clearTimers, setPhase, stopCapture, minDurationMs, elapsedStore])
 
   const stopTakeRef = useRef(stopTake)
   useLayoutEffect(() => {
@@ -223,7 +251,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   })
 
   const start = useCallback(() => {
-    if (phaseRef.current !== 'idle' || !isVisionCameraAvailable || configRef.current?.canUseCapture?.() === false)
+    if (AppState.currentState === 'background' || phaseRef.current !== 'idle' || !isVisionCameraAvailable || !canCapture())
       return
 
     // Recording takes the audio over: pause whatever note is
@@ -249,7 +277,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
       return
     }
 
-    abortedRef.current = false
+    takeRef.current++
     if (closingTimerRef.current) {
       clearTimeout(closingTimerRef.current)
       closingTimerRef.current = null
@@ -259,7 +287,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     setFacing('front')
     setIsViewOnce(false)
     setPhase('preparing')
-  }, [setPhase])
+  }, [setPhase, canCapture])
 
   /** Runs the take's clock from `fromMs`, as recording starts or resumes. */
   const startTicking = useCallback((fromMs: number) => {
@@ -267,8 +295,8 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     setPhase('recording')
     clearTimers()
     timerRef.current = setInterval(() => {
-      if (configRef.current?.canUseCapture?.() === false) {
-        abortUnavailable()
+      if (!canCapture()) {
+        abort()
         return
       }
       const ms = Date.now() - startedAtRef.current
@@ -279,7 +307,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
       if (ms >= maxMs - LIMIT_LEAD_MS)
         stopTakeRef.current(canPreview ? 'preview' : 'send')
     }, 100)
-  }, [clearTimers, setPhase, maxMs, elapsedStore, abortUnavailable])
+  }, [clearTimers, setPhase, maxMs, elapsedStore, abort, canCapture])
 
   // The overlay's camera is ready: start the take. A flip mid-take
   // re-initializes the camera too, which this ignores.
@@ -287,52 +315,51 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     if (phaseRef.current !== 'preparing')
       return
 
-    if (configRef.current?.canUseCapture?.() === false) {
-      abortUnavailable()
-      return
-    }
-
     const recorder = cameraRef.current
-    if (!recorder) {
+    if (!recorder || !canCapture()) {
       close()
       return
     }
 
-    const canUseCapture = () => configRef.current?.canUseCapture?.() !== false
-    try {
-      recorder.startRecording({
-        onRecordingFinished: (video: { path: string }) => {
-          if (abortedRef.current)
-            return
-
-          if (!canUseCapture()) {
-            abortUnavailable()
-            return
-          }
-
-          const uri = withFileScheme(video.path)
-          if (phaseRef.current === 'stopping') {
-            clearTimers()
-            setPreviewUri(uri)
-            setPhase('preview')
-            return
-          }
-
-          sendVideo(uri)
-          close(true)
-        },
-        onRecordingError: (error: unknown) => {
-          if (!abortedRef.current)
-            configRef.current?.onError?.(error)
-
+    const take = takeRef.current
+    const discard = configRef.current?.onDiscardRecording
+    discardRef.current = discard
+    recordingRef.current = recorder
+    recorder.startRecording({
+      onRecordingFinished: (video: { path: string }) => {
+        const uri = withFileScheme(video.path)
+        if (take !== takeRef.current) {
+          void discardRecording(uri, discard)
+          return
+        }
+        if (!canCapture()) {
+          void discardRecording(uri, discard)
           close()
-        },
-      })
-    } catch (error) {
-      configRef.current?.onError?.(error)
-      close()
-      return
-    }
+          return
+        }
+        if (phaseRef.current === 'stopping') {
+          clearTimers()
+          previewUriRef.current = uri
+          setPreviewUri(uri)
+          setPhase('preview')
+          return
+        }
+        if (phaseRef.current === 'finishing' && onSendRef.current) {
+          close(true)
+          sendVideo(uri)
+          return
+        }
+        void discardRecording(uri, discard)
+        if (phaseRef.current === 'finishing')
+          close()
+        else
+          onCameraError(new Error('Recording interrupted'))
+      },
+      onRecordingError: (error: unknown) => {
+        if (take === takeRef.current)
+          onCameraError(error)
+      },
+    })
 
     // Tick when the round take actually starts recording.
     recordingHaptic()
@@ -340,14 +367,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     elapsedStore.set(0)
     setIsPastPauseLead(false)
     startTicking(0)
-  }, [close, abortUnavailable, clearTimers, setPhase, sendVideo, elapsedStore, startTicking])
-
-  const onCameraError = useCallback((error: unknown) => {
-    abortedRef.current = true
-    configRef.current?.onError?.(error)
-    stopCapture()
-    close()
-  }, [close, stopCapture])
+  }, [close, canCapture, clearTimers, setPhase, sendVideo, elapsedStore, startTicking, onCameraError])
 
   const lock = useCallback(() => {
     if (phaseRef.current === 'preparing' || phaseRef.current === 'recording')
@@ -355,36 +375,29 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   }, [])
 
   const finish = useCallback((cancelled: boolean) => {
-    if (configRef.current?.canUseCapture?.() === false) {
-      abortUnavailable()
+    if (cancelled || !canCapture()) {
+      abort()
       return
     }
-
-    // Paused with the recorder holding the file open: finish it, or drop it.
     if (phaseRef.current === 'paused') {
-      if (cancelled) {
-        abortedRef.current = true
-        stopCapture()
-        close()
-        return
-      }
       setPhase(canPreview && configRef.current?.confirmBeforeSend ? 'stopping' : 'finishing')
       stopCapture()
-      finishTimeoutRef.current = setTimeout(() => close(), FINISH_TIMEOUT_MS)
       return
     }
 
     if (phaseRef.current === 'preview') {
-      const isSent = !cancelled && !!previewUri
-      if (isSent)
-        sendVideo(previewUri)
-
-      close(isSent)
+      const uri = previewUriRef.current
+      if (uri && onSendRef.current) {
+        close(true)
+        sendVideo(uri)
+      } else {
+        close()
+      }
       return
     }
 
-    stopTake(cancelled ? 'cancel' : 'send')
-  }, [stopTake, previewUri, sendVideo, close, setPhase, stopCapture, abortUnavailable])
+    stopTake('send')
+  }, [abort, canCapture, stopTake, sendVideo, close, setPhase, stopCapture])
 
   const send = useCallback(() => finish(false), [finish])
 
@@ -400,32 +413,51 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     elapsedStore.set(duration)
     clearTimers()
     setPhase('paused')
-    cameraRef.current?.pauseRecording().catch(error => configRef.current?.onError?.(error))
-  }, [clearTimers, setPhase, elapsedStore])
+    const take = takeRef.current
+    void recordingRef.current?.pauseRecording().catch(error => {
+      if (take === takeRef.current)
+        onCameraError(error)
+    })
+  }, [clearTimers, setPhase, elapsedStore, onCameraError])
 
   const resume = useCallback(() => {
     if (phaseRef.current !== 'paused')
       return
-    if (configRef.current?.canUseCapture?.() === false) {
-      abortUnavailable()
+    if (!canCapture()) {
+      abort()
       return
     }
     // The resume button plays its own tick.
     setIsLocked(true)
     startTicking(durationRef.current)
-    cameraRef.current?.resumeRecording().catch(error => configRef.current?.onError?.(error))
-  }, [startTicking, abortUnavailable])
+    const take = takeRef.current
+    void recordingRef.current?.resumeRecording().catch(error => {
+      if (take === takeRef.current)
+        onCameraError(error)
+    })
+  }, [startTicking, onCameraError, abort, canCapture])
+
+  // The camera stops in the background, so a take that is not a finished file yet ends there.
+  useLayoutEffect(() => {
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'background' && phaseRef.current !== 'idle' && phaseRef.current !== 'preview')
+        abort()
+    })
+    return () => subscription?.remove()
+  }, [abort])
 
   // Leaving the chat mid-take must not leave the camera recording into an
   // orphaned file.
-  useEffect(() => () => {
+  useLayoutEffect(() => () => {
+    takeRef.current++
     clearTimers()
     if (closingTimerRef.current)
       clearTimeout(closingTimerRef.current)
-    if (phaseRef.current !== 'idle') {
-      abortedRef.current = true
-      cameraRef.current?.stopRecording().catch(() => {})
-    }
+    void recordingRef.current?.cancelRecording().catch(() => {})
+    const uri = previewUriRef.current
+    previewUriRef.current = null
+    if (uri)
+      void discardRecording(uri, discardRef.current)
   }, [clearTimers])
 
   const toggleViewOnce = useCallback(() => {
