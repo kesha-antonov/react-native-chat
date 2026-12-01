@@ -2,14 +2,13 @@ import React, { useCallback, useContext, useLayoutEffect, useRef, useState } fro
 import { AppState } from 'react-native'
 
 import { useLabels } from '../../hooks/useLabels'
-import { IMessage } from '../../Models'
 import { discardRecording } from '../discardRecording'
 import { stopAllPlayback } from '../mediaPlayback'
 import { RecordButtonPhase } from '../RecordButton'
 import { createRecordingMeter, RecordingMeterContext } from '../recordingMeter'
 import { clipsDuration, clipsLevels, createClip, isVoiceTrimAvailable, renderClips, VoiceClip } from '../voiceEditing'
 import { CANCEL_ARMED_PROGRESS, DEFAULT_MIN_DURATION_MS, IDLE_STATE, LEVEL_HISTORY, MIN_CLIP_MS } from './constants'
-import { acquireAudioSession, expoAudio, normalizeMetering, releaseAudioSession, releaseRecorder, stopRecorderQuietly, viewOnceFields } from './recorder'
+import { acquireAudioSession, expoAudio, normalizeMetering, releaseAudioSession, releaseRecorder, stopRecorderQuietly, voiceMessageFields } from './recorder'
 import { PendingFinish, VoiceMessageInputHandle, VoiceMessageInputProps, VoiceRecordingPreview } from './types'
 import { useLazyRecorder } from './useLazyRecorder'
 import { useStateReport } from './useStateReport'
@@ -109,6 +108,13 @@ export function useVoiceTake (
     await release?.()
   }, [])
 
+  const configRef = useRef(config)
+  useLayoutEffect(() => {
+    configRef.current = config
+  })
+  /** The app's veto (`canUseAudioSession`), asked before and during a take. */
+  const canUseSession = useCallback(() => configRef.current?.canUseAudioSession?.() !== false, [])
+
   const minDurationMs = config?.minDurationMs ?? DEFAULT_MIN_DURATION_MS
   const maxDurationMs = config?.maxDurationMs ?? 600000
 
@@ -191,6 +197,9 @@ export function useVoiceTake (
         }
       })
       const uri = recordedUri
+      // The app took the session back (`canUseAudioSession`): the take is dropped, not sent.
+      if (!canUseSession())
+        cancelledRef.current = true
       if (cancelledRef.current || !mountedRef.current || !uri)
         return
 
@@ -208,6 +217,8 @@ export function useVoiceTake (
       // so the preview plays exactly what would be sent.
       const joined = await renderClips(clips)
       filesRef.current.add(joined)
+      if (!canUseSession())
+        cancelledRef.current = true
       if (cancelledRef.current || !mountedRef.current)
         return
 
@@ -222,7 +233,7 @@ export function useVoiceTake (
 
       if (onSend) {
         filesRef.current.delete(joined)
-        onSend({ audio: joined, duration: Math.round(durationMs / 1000), ...viewOnceFields(isViewOnceRef.current) } as Partial<IMessage>, false)
+        onSend(voiceMessageFields(joined, durationMs, clipsLevels(clips), isViewOnceRef.current), false)
       }
     })()
       .catch(error => {
@@ -246,7 +257,7 @@ export function useVoiceTake (
       })
     workRef.current = work
     await work.catch(() => {})
-  }, [getRecorder, minDurationMs, onSend, config, clearTimer, discardFiles, recorderRef, releaseSession])
+  }, [getRecorder, minDurationMs, onSend, config, clearTimer, discardFiles, recorderRef, releaseSession, canUseSession])
 
   const stopTakeRef = useRef(stopTake)
   useLayoutEffect(() => {
@@ -270,6 +281,12 @@ export function useVoiceTake (
     if (!mountedRef.current || AppState.currentState === 'background' || isRecordingRef.current || startingRef.current)
       return
 
+    if (!canUseSession()) {
+      setIsResuming(false)
+      setIsLocked(false)
+      return
+    }
+
     startingRef.current = true
     pendingFinishRef.current = null
 
@@ -282,7 +299,7 @@ export function useVoiceTake (
       queuedRef.current = false
 
       const released = takePendingFinish()
-      if (released || !mountedRef.current || AppState.currentState === 'background') {
+      if (released || !mountedRef.current || AppState.currentState === 'background' || !canUseSession()) {
         startingRef.current = false
         if (mountedRef.current) {
           setIsResuming(false)
@@ -308,7 +325,11 @@ export function useVoiceTake (
     stopAllPlayback()
 
     // A promise chain rather than try/finally, which the compiler cannot lower.
-    const isCurrent = () => mountedRef.current && !cancelledRef.current
+    const isCurrent = () => {
+      if (!canUseSession())
+        cancelledRef.current = true
+      return mountedRef.current && !cancelledRef.current
+    }
     const work = (async () => {
       const permission = await expoAudio.AudioModule.requestRecordingPermissionsAsync()
       if (!isCurrent())
@@ -326,7 +347,8 @@ export function useVoiceTake (
       // Without them it reuses the last one and a resumed clip overwrites the
       // clip before it (Android makes a new file either way).
       const recorder = getRecorder()
-      await Promise.resolve().then(() => recorder.prepareToRecordAsync(recorderOptions)).finally(() => {
+      const fileName = configRef.current?.recordingFileName?.()
+      await Promise.resolve().then(() => recorder.prepareToRecordAsync(fileName ? { ...recorderOptions, fileName } : recorderOptions)).finally(() => {
         if (recorder.uri)
           filesRef.current.add(recorder.uri)
       })
@@ -357,6 +379,10 @@ export function useVoiceTake (
       // 100ms drives the tenths in the timer and the halo smoothly
       // enough while staying cheap.
       timerRef.current = setInterval(() => {
+        if (!canUseSession()) {
+          void stopTakeRef.current('cancel')
+          return
+        }
         const ms = baseElapsedRef.current + Date.now() - startedAtRef.current
 
         // The halo tracks real loudness rather than pulsing on a fixed loop.
@@ -382,7 +408,7 @@ export function useVoiceTake (
         meter.elapsed.set(ms)
 
         if (ms >= maxDurationMs)
-          stopTakeRef.current('send')
+          stopTakeRef.current(configRef.current?.isPreviewAtLimitEnabled ? 'preview' : 'send')
       }, 100)
     })()
       .catch(error => {
@@ -419,7 +445,7 @@ export function useVoiceTake (
       })
     workRef.current = work
     await work.catch(() => {})
-  }, [getRecorder, recorderOptions, config, clearTimer, maxDurationMs, takePendingFinish, meter, discardFiles, recorderRef, releaseSession, failTake])
+  }, [getRecorder, recorderOptions, config, clearTimer, maxDurationMs, takePendingFinish, meter, discardFiles, recorderRef, releaseSession, failTake, canUseSession])
 
   // Tear the recorder down with the component: without this the mic stays hot
   // (and the iOS recording indicator lit) after navigating away mid-recording,

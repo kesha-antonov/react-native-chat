@@ -2,11 +2,10 @@ import React, { RefObject, useCallback, useImperativeHandle } from 'react'
 import { Alert, Platform } from 'react-native'
 
 import { useLabels } from '../../hooks/useLabels'
-import { IMessage } from '../../Models'
 import { confirmTrimOnResume, shouldConfirmTrimOnResume } from '../recordingFeedback'
 import { RecordingMeter } from '../recordingMeter'
-import { clipsDuration, renderClips, trimClips, VoiceClip } from '../voiceEditing'
-import { viewOnceFields } from './recorder'
+import { clipsDuration, clipsLevels, renderClips, trimClips, VoiceClip } from '../voiceEditing'
+import { voiceMessageFields } from './recorder'
 import { VoiceMessageInputHandle, VoiceMessageInputProps, VoiceRecordingPreview } from './types'
 
 interface UseTakePreviewActionsOptions {
@@ -91,7 +90,7 @@ export function useTakePreviewActions ({
         filesRef.current.add(uri)
         if (mountedRef.current && !cancelledRef.current && onSend) {
           filesRef.current.delete(uri)
-          onSend({ audio: uri, duration: Math.round(clipsDuration(clips) / 1000), ...viewOnceFields(isViewOnceRef.current) } as Partial<IMessage>, false)
+          onSend(voiceMessageFields(uri, clipsDuration(clips), clipsLevels(clips), isViewOnceRef.current), false)
         }
       })
       .catch(error => {
@@ -110,6 +109,8 @@ export function useTakePreviewActions ({
   const resume = useCallback(() => {
     const go = () => {
       if (!mountedRef.current || cancelledRef.current || workRef.current || !preview || !filesRef.current.has(preview.uri))
+        return
+      if (config?.canUseAudioSession?.() === false)
         return
       clipsRef.current = trimmedClips()
       trimRef.current = { start: 0, end: 1 }
@@ -135,7 +136,7 @@ export function useTakePreviewActions ({
     }
 
     go()
-  }, [labels, start, trimmedClips, meter, clipsRef, isTrimmed, setIsLocked, setIsResuming, trimRef, mountedRef, cancelledRef, workRef, preview, filesRef])
+  }, [labels, config, start, trimmedClips, meter, clipsRef, isTrimmed, setIsLocked, setIsResuming, trimRef, mountedRef, cancelledRef, workRef, preview, filesRef])
 
   return { sendPreview, resume }
 }

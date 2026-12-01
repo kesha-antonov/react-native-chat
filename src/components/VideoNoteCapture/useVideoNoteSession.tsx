@@ -176,6 +176,15 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     configRef.current?.onError?.(error)
   }, [abort])
 
+  /** The app's veto (`canUseCapture`), asked before and during a take. */
+  const canCapture = useCallback(() => configRef.current?.canUseCapture?.() !== false, [])
+
+  // The app took the camera back while a take was up: drop it on the render that says so.
+  useLayoutEffect(() => {
+    if (phaseRef.current !== 'idle' && config?.canUseCapture?.() === false)
+      abort()
+  })
+
   const stopCapture = useCallback(() => {
     const take = takeRef.current
     finishTimeoutRef.current = setTimeout(abort, FINISH_TIMEOUT_MS)
@@ -203,6 +212,10 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
    */
   const stopTake = useCallback((outcome: 'send' | 'preview') => {
     const current = phaseRef.current
+    if (current !== 'idle' && !canCapture()) {
+      abort()
+      return
+    }
 
     // Released before the camera was up: nothing was recorded, so this is a
     // take that was too short, the same as a quick tap on the button.
@@ -228,9 +241,9 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     setTakeDurationMs(duration)
     elapsedStore.set(duration)
     clearTimers()
-    setPhase(outcome === 'preview' ? 'stopping' : 'finishing')
+    setPhase(outcome === 'preview' || (canPreview && configRef.current?.isPreviewBeforeSendEnabled) ? 'stopping' : 'finishing')
     stopCapture()
-  }, [close, abort, clearTimers, setPhase, stopCapture, minDurationMs, elapsedStore])
+  }, [close, abort, canCapture, clearTimers, setPhase, stopCapture, minDurationMs, elapsedStore])
 
   const stopTakeRef = useRef(stopTake)
   useLayoutEffect(() => {
@@ -238,7 +251,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   })
 
   const start = useCallback(() => {
-    if (AppState.currentState === 'background' || phaseRef.current !== 'idle' || !isVisionCameraAvailable)
+    if (AppState.currentState === 'background' || phaseRef.current !== 'idle' || !isVisionCameraAvailable || !canCapture())
       return
 
     // Recording takes the audio over: pause whatever note is
@@ -274,7 +287,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     setFacing('front')
     setIsViewOnce(false)
     setPhase('preparing')
-  }, [setPhase])
+  }, [setPhase, canCapture])
 
   /** Runs the take's clock from `fromMs`, as recording starts or resumes. */
   const startTicking = useCallback((fromMs: number) => {
@@ -282,6 +295,10 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     setPhase('recording')
     clearTimers()
     timerRef.current = setInterval(() => {
+      if (!canCapture()) {
+        abort()
+        return
+      }
       const ms = Date.now() - startedAtRef.current
       elapsedRef.current = ms
       elapsedStore.set(ms)
@@ -290,7 +307,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
       if (ms >= maxMs - LIMIT_LEAD_MS)
         stopTakeRef.current(canPreview ? 'preview' : 'send')
     }, 100)
-  }, [clearTimers, setPhase, maxMs, elapsedStore])
+  }, [clearTimers, setPhase, maxMs, elapsedStore, abort, canCapture])
 
   // The overlay's camera is ready: start the take. A flip mid-take
   // re-initializes the camera too, which this ignores.
@@ -299,7 +316,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
       return
 
     const recorder = cameraRef.current
-    if (!recorder) {
+    if (!recorder || !canCapture()) {
       close()
       return
     }
@@ -313,6 +330,11 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
         const uri = withFileScheme(video.path)
         if (take !== takeRef.current) {
           void discardRecording(uri, discard)
+          return
+        }
+        if (!canCapture()) {
+          void discardRecording(uri, discard)
+          close()
           return
         }
         if (phaseRef.current === 'stopping') {
@@ -345,7 +367,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     elapsedStore.set(0)
     setIsPastPauseLead(false)
     startTicking(0)
-  }, [close, clearTimers, setPhase, sendVideo, elapsedStore, startTicking, onCameraError])
+  }, [close, canCapture, clearTimers, setPhase, sendVideo, elapsedStore, startTicking, onCameraError])
 
   const lock = useCallback(() => {
     if (phaseRef.current === 'preparing' || phaseRef.current === 'recording')
@@ -353,12 +375,12 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   }, [])
 
   const finish = useCallback((cancelled: boolean) => {
-    if (cancelled) {
+    if (cancelled || !canCapture()) {
       abort()
       return
     }
     if (phaseRef.current === 'paused') {
-      setPhase('finishing')
+      setPhase(canPreview && configRef.current?.isPreviewBeforeSendEnabled ? 'stopping' : 'finishing')
       stopCapture()
       return
     }
@@ -375,7 +397,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     }
 
     stopTake('send')
-  }, [abort, stopTake, sendVideo, close, setPhase, stopCapture])
+  }, [abort, canCapture, stopTake, sendVideo, close, setPhase, stopCapture])
 
   const send = useCallback(() => finish(false), [finish])
 
@@ -401,6 +423,10 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   const resume = useCallback(() => {
     if (phaseRef.current !== 'paused')
       return
+    if (!canCapture()) {
+      abort()
+      return
+    }
     // The resume button plays its own tick.
     setIsLocked(true)
     startTicking(durationRef.current)
@@ -409,7 +435,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
       if (take === takeRef.current)
         onCameraError(error)
     })
-  }, [startTicking, onCameraError])
+  }, [startTicking, onCameraError, abort, canCapture])
 
   // The camera stops in the background, so a take that is not a finished file yet ends there.
   useLayoutEffect(() => {
@@ -478,6 +504,8 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
           : (
             <VideoNoteCaptureView
               cameraRef={cameraRef}
+              targetResolution={config?.targetResolution}
+              targetBitRate={config?.targetBitRate}
               facing={facing}
               isFlashOn={isFlashOn}
               isRecording={isRecording}

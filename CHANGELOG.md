@@ -11,6 +11,13 @@
 - `onPressImage`: a tapped photo calls it with the message instead of opening the built-in viewer, on `Chat` and on `MessageImage` ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
 - `renderMediaViewerPage` on `Chat` (`renderPage` on `MediaViewer`) draws a page of the photo viewer; `MediaViewer` and `MediaViewerPage` are exported for a viewer over your own photos ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
 - `imageProps.resizeMode` is applied to message photos; the default stays `'cover'` ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
+- `attachments.pickers.location`: find the position yourself, without `expo-location`; resolves to the new `CurrentLocation` type ([#42](https://github.com/kesha-antonov/react-native-chat/pull/42))
+- A file message without a `uri` (not on the device yet) is drawn with its name and size; `IMessageFile.uri` is now optional, so code reading `file.uri` has to allow for `undefined`
+- `audioRecording.canUseAudioSession` and `videoRecording.canUseCapture`: return `false` to refuse a take and drop the one in progress, e.g. during a call
+- `audioRecording.isPreviewAtLimitEnabled` stops a voice take at `maxDurationMs` into the paused preview; `videoRecording.isPreviewBeforeSendEnabled` shows every round take's preview before it is sent
+- `audioRecording.recordingFileName`, `videoRecording.targetResolution` and `videoRecording.targetBitRate`: name the recorded file, set the round note's size and bit rate
+- A sent voice take carries its `waveform` (the metered levels, up to 100) in `onSend`, so the bubble draws it without decoding the file
+- `VideoTransferOverlay` and `useMediaTransfer` are exported for custom video renderers; `MessageFile` takes an `accessibilityHint`
 
 ### 🐛 Fixes
 - The messages above the input stay in place when the chat's height changes while the keyboard opens or closes, such as a header above the chat that collapses with the keyboard, and when a reply bar or a taller input resizes the list: no jump, and nothing left behind the input afterwards ([#37](https://github.com/kesha-antonov/react-native-chat/issues/37))
@@ -28,6 +35,9 @@
 - A round note whose file is replaced while it plays stops instead of floating on with the old file
 - The expo-audio fallback player waits for its rewind before it replays a finished note
 - The photo viewer keeps the sizes of the 96 photos viewed last instead of every photo ever opened, and lets its pager scroll again when a zoomed photo is replaced ([#41](https://github.com/kesha-antonov/react-native-chat/pull/41))
+- A position found after the attachment menu was closed is no longer shown on the next open: every open looks it up again
+- The Location tab says when the position could not be found (`attachLocationUnavailable`, in all 15 languages) and a tap tries again; a last known position older than 30 seconds is no longer offered as the current one
+- A video's upload or download ring no longer swallows taps when the app has no `mediaTransfer.onCancel` / `onDownload` for it, and screen readers hear "cancel upload" or "cancel download"
 
 ### 📲 Example app
 - "Collapsing Header" demo: a title above the chat that collapses while the keyboard is open

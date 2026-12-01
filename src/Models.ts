@@ -60,8 +60,12 @@ export interface MessageReaction {
 
 /** A document attached to a message (`IMessage.file`), drawn as a file bubble. */
 export interface IMessageFile {
-  /** Where the file is: a local `file://` path or a remote URL. */
-  uri: string
+  /**
+   * Where the file is: a local `file://` path or a remote URL. Leave it out for a file that is
+   * not on the device yet: the bubble still shows the name and size, and a tap does nothing
+   * unless the message has a `transfer`, `isDownloadRequired` or the bubble an `onPress`.
+   */
+  uri?: string
   /** The file name shown in the bubble, with its extension. */
   name: string
   /** Size in bytes, shown under the name. */
@@ -232,6 +236,8 @@ export interface MessageFileProps<TMessage extends IMessage> {
   containerStyle?: StyleProp<ViewStyle>
   /** Override opening the file (the system share sheet with `expo-sharing`, else `Linking`). */
   onPress?: (file: IMessageFile) => void
+  /** Read by screen readers after the name and size, e.g. what a tap does in your `onPress`. */
+  accessibilityHint?: string
 }
 
 export interface MessageLocationProps<TMessage extends IMessage> {
@@ -248,6 +254,23 @@ export interface MessageLocationProps<TMessage extends IMessage> {
  * `expo-audio` peer dependency; when it is absent the mic button is hidden.
  */
 export interface AudioRecordingProps {
+  /**
+   * Asked before a take starts and ten times a second while it records. Return `false` while
+   * the app needs the microphone itself, e.g. during a call: a take does not start, and one in
+   * progress is dropped, not sent. Default: always allowed.
+   */
+  canUseAudioSession?: () => boolean
+  /**
+   * The base name (no extension, no path) of the file the next clip is recorded to; `expo-audio`
+   * picks a random one without it. Called once per clip, and a resumed take records several:
+   * return a new name each time, or a clip overwrites the one before it.
+   */
+  recordingFileName?: () => string
+  /**
+   * Stop a take that reaches `maxDurationMs` into the paused preview, to be sent or deleted
+   * by hand, instead of sending it. Default `false`.
+   */
+  isPreviewAtLimitEnabled?: boolean
   /**
    * Called with the file of a recording that will not be sent: a cancelled or too short take,
    * the clips of a resumed take once they are joined, a take replaced by its trimmed copy.
@@ -293,6 +316,23 @@ export interface AudioRecordingProps {
  * `expo-image-picker` peer dependency; when it is absent the button is hidden.
  */
 export interface VideoRecordingProps {
+  /**
+   * As `audioRecording.canUseAudioSession`, for the camera and microphone of a round take:
+   * return `false` to refuse a new take and drop the one in progress or in preview.
+   */
+  canUseCapture?: () => boolean
+  /**
+   * Stop a released take into the looping preview, to be sent or deleted by hand, instead of
+   * sending it. Needs `expo-video`, which plays the preview. Default `false`.
+   */
+  isPreviewBeforeSendEnabled?: boolean
+  /**
+   * The size vision-camera records at (`useVideoOutput`'s `targetResolution`); the camera
+   * picks its nearest format. Read when the camera opens. Default: vision-camera's own.
+   */
+  targetResolution?: { width: number, height: number }
+  /** The recording's bit rate in bits per second (`useVideoOutput`'s `targetBitRate`). Read when the camera opens. */
+  targetBitRate?: number
   /** As `audioRecording.onDiscardRecording`, for a round video take that will not be sent. */
   onDiscardRecording?: (uri: string) => void | Promise<void>
   /** As `audioRecording.isViewOnceEnabled`, for round video takes. */

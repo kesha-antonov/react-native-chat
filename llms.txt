@@ -87,7 +87,7 @@ interface IMessage {
   replyMessage?: { _id: string | number, text: string, user: User, image?: string, audio?: string }
   reactions?: { emoji: string, userIds: (string | number)[] }[]
   location?: { latitude: number, longitude: number }
-  file?: { uri: string, name: string, size?: number, mimeType?: string } // document bubble
+  file?: { uri?: string, name: string, size?: number, mimeType?: string } // document bubble; no uri = not on the device yet
   linkPreview?: { url?, siteName?, title?, description?, image?, … } | null
 }
 ```
@@ -140,7 +140,9 @@ backend confirms. Voice notes, files and media show the same clock / ✓ / ✓�
   system photo picker / camera (`expo-image-picker`), File (`expo-document-picker`), Location
   (`expo-location`) - each tab only when its peer is installed. Picks arrive in `onSend` as `image`,
   `video`, `file` or `location` messages. `attachments={{ tabs, pickers, isGalleryGridEnabled, onPick, renderAttachmentMenu }}`
-  configures it (`onPick` can upload first and return the messages to send); `attachments={false}`
+  configures it (`onPick` can upload first and return the messages to send; `pickers.location` is an
+  `async () => ({ status: 'located', latitude, longitude, accuracy? } | { status: 'denied' } | { status: 'failed' })`
+  that finds the position without `expo-location`, called when the Location tab opens); `attachments={false}`
   hides it; `actions` / `onPressActionButton` / `renderActions` replace it. iOS needs the usage strings
   (`NSPhotoLibraryUsageDescription`, `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDescription`);
   in Expo, list the packages' config plugins.
@@ -164,6 +166,10 @@ Each is inert until you install its peer; most then turn on by themselves, and e
 | Recording haptics | install `expo-haptics` | `expo-haptics` |
 | Resume / trim a paused voice take | on with `audioRecording` | `react-native-audio-api` to resume, plus `expo-file-system` to trim (a trimmed take is sent as WAV) |
 | Files of takes that are not sent | deleted by the library (cancelled, too short, clips already joined); `audioRecording={{ onDiscardRecording }}` / `videoRecording={{ onDiscardRecording }}` to delete them yourself. The file passed to `onSend` is yours | `expo-file-system` for the built-in deletion |
+| Sent voice take | `onSend` gets `{ audio, duration, waveform }`: whole seconds, and up to 100 metered levels (0..1) to store with the message | none |
+| Block recording (a call) | `audioRecording={{ canUseAudioSession: () => !isInCall }}`, `videoRecording={{ canUseCapture: () => !isInCall }}`: no take starts, one in progress is dropped | none |
+| Review a take before it is sent | `audioRecording={{ isPreviewAtLimitEnabled: true }}` (at `maxDurationMs`), `videoRecording={{ isPreviewBeforeSendEnabled: true }}` (every round take) | `expo-video` for the round preview |
+| Recording file name / video quality | `audioRecording={{ recordingFileName: () => name }}` (new name per call), `videoRecording={{ targetResolution: { width, height }, targetBitRate }}` | none |
 | Audio session after a voice take | switched back to playback; `audioRecording={{ canReleaseAudioSession: () => !isInCall }}` leaves it alone | none |
 | Location messages | `IMessage.location` | none |
 | Link previews | `IMessage.linkPreview`, or `fetchLinkPreview(url)` | none |

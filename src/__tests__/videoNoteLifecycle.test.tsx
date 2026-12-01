@@ -26,6 +26,14 @@ jest.mock('../components/VideoNoteCapture/VideoNoteCaptureView', () => ({
     return null
   },
 }))
+// expo-video is not installed here; the preview needs it, so stand in for both.
+jest.mock('../components/VideoNoteCapture/optional', () => ({
+  ...jest.requireActual('../components/VideoNoteCapture/optional'),
+  canPreview: true,
+}))
+jest.mock('../components/VideoNoteCapture/VideoNotePreviewView', () => ({
+  VideoNotePreviewView: () => null,
+}))
 jest.mock('../components/VideoNoteCapture/VideoNoteStage', () => ({
   VideoNoteStage: ({ children }: { children: React.ReactNode }) => children,
 }))
@@ -280,6 +288,89 @@ describe('round video note session', () => {
     expect(calls).toEqual(['start', 'cancel'])
     expect(onTooShort).toHaveBeenCalledTimes(1)
     expect(onSend).not.toHaveBeenCalled()
+    await view.unmount()
+  })
+
+  it('does not open the camera while the app keeps it', async () => {
+    const onSend = jest.fn()
+    const { controller, calls } = createController()
+    const view = await render(<Harness config={{ canUseCapture: () => false }} onSend={onSend} />)
+
+    await record(controller)
+
+    expect(calls).toEqual([])
+    expect(session().isActive).toBe(false)
+    await view.unmount()
+  })
+
+  it('drops the take in progress when the app takes the camera back', async () => {
+    let isAllowed = true
+    const onSend = jest.fn()
+    const onDiscardRecording = jest.fn()
+    const { controller, calls, takes } = createController()
+    const view = await render(<Harness config={{ canUseCapture: () => isAllowed, onDiscardRecording }} onSend={onSend} />)
+
+    await record(controller)
+    isAllowed = false
+    await act(async () => {
+      session().finish(false)
+    })
+    await act(async () => {
+      takes[0].onRecordingFinished({ path: '/cache/note.mov' })
+    })
+    await settle()
+
+    expect(calls).toEqual(['start', 'cancel'])
+    expect(onSend).not.toHaveBeenCalled()
+    expect(onDiscardRecording).toHaveBeenCalledWith('file:///cache/note.mov')
+    expect(session().isActive).toBe(false)
+    await view.unmount()
+  })
+
+  it('drops the take on the render that says the camera is taken', async () => {
+    const onSend = jest.fn()
+    const { controller, calls } = createController()
+    const view = await render(<Harness config={{ canUseCapture: () => true }} onSend={onSend} />)
+
+    await record(controller)
+    await view.rerender(<Harness config={{ canUseCapture: () => false }} onSend={onSend} />)
+
+    expect(calls).toEqual(['start', 'cancel'])
+    expect(session().isActive).toBe(false)
+    await view.unmount()
+  })
+
+  it('stops a released take into the preview with isPreviewBeforeSendEnabled, and sends it from there', async () => {
+    const onSend = jest.fn()
+    const { controller, calls, takes } = createController()
+    const view = await render(<Harness config={{ isPreviewBeforeSendEnabled: true }} onSend={onSend} />)
+
+    await record(controller)
+    await act(async () => {
+      session().finish(false)
+    })
+    await act(async () => {
+      takes[0].onRecordingFinished({ path: '/cache/note.mov' })
+    })
+
+    expect(calls).toEqual(['start', 'stop'])
+    expect(onSend).not.toHaveBeenCalled()
+    expect(session().buttonPhase).toBe('preview')
+
+    await act(async () => {
+      session().send()
+    })
+    expect(onSend).toHaveBeenCalledWith({ video: 'file:///cache/note.mov', videoNote: true, duration: 2 }, false)
+    await view.unmount()
+  })
+
+  it('hands the recording quality to the camera view', async () => {
+    const { controller } = createController()
+    const config = { targetResolution: { width: 480, height: 480 }, targetBitRate: 1000000 }
+    const view = await render(<Harness config={config} onSend={jest.fn()} />)
+
+    await record(controller)
+    expect(mockCamera.props).toMatchObject(config)
     await view.unmount()
   })
 })
