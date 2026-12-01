@@ -26,6 +26,7 @@ interface VoiceSourceOptions {
   durationRef: RefObject<number>
   pendingPlayRef: RefObject<boolean>
   playFromRef: RefObject<(fraction: number) => void>
+  dropSource: () => void
   stopRaf: () => void
   stopRunningSource: () => void
 }
@@ -46,6 +47,7 @@ export const useVoiceSource = ({
   durationRef,
   pendingPlayRef,
   playFromRef,
+  dropSource,
   stopRaf,
   stopRunningSource,
 }: VoiceSourceOptions) => {
@@ -74,6 +76,8 @@ export const useVoiceSource = ({
   const expectedTrackWidth = voiceTrackWidth(contentWidth, ROW_PADDING_H, isTranscribeVisible)
   const barCount = barCountForWidth(trackWidth > 0 ? trackWidth : expectedTrackWidth)
   const barCountRef = useRef(barCount)
+  // Read when the file has decoded: a new `duration` on the message must not fetch and decode
+  // the file again, which also stopped a note that was playing.
   const durationPropRef = useRef(durationProp)
   useLayoutEffect(() => {
     barCountRef.current = barCount
@@ -146,11 +150,14 @@ export const useVoiceSource = ({
     return () => {
       cancelled = true
       abortDownload?.()
+      // A note playing the file that is going away (a new uri, an app download starting) stops
+      // and shows as stopped.
+      dropSource()
       stopRaf()
       releasePlayback(playerId)
       stopRunningSource()
     }
-  }, [uri, isRemote, shouldLoad, downloadProgress, stopRaf, playerId, bufferRef, durationRef, pendingPlayRef, playFromRef, stopRunningSource])
+  }, [uri, isRemote, shouldLoad, downloadProgress, stopRaf, playerId, bufferRef, durationRef, pendingPlayRef, playFromRef, dropSource, stopRunningSource])
 
   // Re-bucket an already-decoded waveform when the bar count changes.
   useEffect(() => {

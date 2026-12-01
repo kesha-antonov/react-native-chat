@@ -94,6 +94,34 @@ describe('mediaPlayback', () => {
     expect(onMediaRead).toHaveBeenCalledWith(expect.objectContaining({ _id: 'unread' }))
   })
 
+  it('reports a read once until the app clears isMediaUnread', () => {
+    const controller = createMediaPlaybackController()
+    const onMediaRead = jest.fn()
+    controller.setOptions({ isAutoPlayNextEnabled: true, isRoundVideoAutoplayEnabled: true, onMediaRead })
+    controller.setMessages([{ _id: 'note', audio: 'a.m4a', isMediaUnread: true }], true)
+
+    controller.markRead('note')
+    // Played again before the app stored the read.
+    controller.markRead('note')
+    expect(onMediaRead).toHaveBeenCalledTimes(1)
+
+    // The app cleared it, and later marks the note unread again.
+    controller.setMessages([{ _id: 'note', audio: 'a.m4a' }], true)
+    controller.setMessages([{ _id: 'note', audio: 'a.m4a', isMediaUnread: true }], true)
+    controller.markRead('note')
+    expect(onMediaRead).toHaveBeenCalledTimes(2)
+  })
+
+  it('lets a message autoplay once', () => {
+    const controller = createMediaPlaybackController()
+
+    expect(controller.takeAutoPlay('a')).toBe(true)
+    expect(controller.takeAutoPlay('a')).toBe(false)
+    expect(controller.takeAutoPlay('b')).toBe(true)
+    // Each chat keeps its own.
+    expect(createMediaPlaybackController().takeAutoPlay('a')).toBe(true)
+  })
+
   describe('auto-play next', () => {
     // Inverted list: newest first, like Chat's default.
     const messages = [

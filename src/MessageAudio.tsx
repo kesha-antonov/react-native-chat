@@ -1,10 +1,9 @@
-import React, { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef } from 'react'
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useRaiseToListen } from './components/earpiece'
 import { MediaCard } from './components/MediaCard'
 import { getMediaPalette } from './components/mediaPalette'
 import {
-  LiftedPlaybackContext,
   StopReason,
   claimPlayback,
   releasePlayback,
@@ -115,12 +114,16 @@ const ExpoAudioPlayer = ({
   }, [pause, player, viewOnce])
 
   const play = useCallback((fromStart: boolean) => {
+    // A view-once note that has played does not play again.
     if (viewOnce.isSpent)
       return
 
     hasStarted.current = true
+    // One attempt per press: a pause or another press drops it, so a seek that resolves late
+    // does not start a note the user has already stopped.
     const attempt: NonNullable<typeof attemptRef.current> = { phase: 'seeking' }
     attemptRef.current = attempt
+    // Same one-at-a-time rule as the waveform player and round notes.
     claimPlayback(playerId, onStop)
     const start = () => {
       if (attemptRef.current !== attempt)
@@ -153,6 +156,9 @@ const ExpoAudioPlayer = ({
   const { isUnread, markStarted, notifyEnded } = useVoicePlaybackEvents(
     messageId, position === 'left' && !!isMediaUnread, markReadRef, () => play(true), onPlaybackEnded
   )
+  // The player's own events, not the status hook's state: the note counts as started (read, a
+  // view-once one begun) only once it really plays, and `didJustFinish` is set only by a natural
+  // end, never by a pause, so it is the signal to move on to the next note.
   const statusUpdateRef = useRef<(event: { playing?: boolean, didJustFinish?: boolean, error?: string | null }) => void>(() => {})
   useLayoutEffect(() => {
     statusUpdateRef.current = event => {
@@ -183,7 +189,7 @@ const ExpoAudioPlayer = ({
   }, [player])
 
   const isReady = !!status?.isLoaded && (Platform.OS !== 'web' || status.duration > 0 || status.isLive)
-  useAutoPlay(autoPlay && !isViewOnce && !message?.transfer && !message?.isDownloadRequired, isReady, () => play(false), hasStarted)
+  useAutoPlay(autoPlay && !isViewOnce && !message?.transfer && !message?.isDownloadRequired, isReady, () => play(false), messageId, hasStarted)
 
   // A speed picked on another note applies to this one mid-play too.
   useEffect(() => {
@@ -302,20 +308,17 @@ export function MessageAudio<TMessage extends IMessage = IMessage> ({
   autoPlay,
   onPlaybackEnded,
 }: Partial<MessageAudioProps<TMessage>>) {
-  const isLifted = !!useContext(LiftedPlaybackContext)
   const uri = currentMessage?.audio
 
   if (!uri)
     return null
 
-  const sourceKey = `${String(currentMessage?._id)}:${uri}`
   return (
     <View style={[styles.container, containerStyle]}>
       {isWaveformAvailable
         ? (
           <WaveformPlayer
-            key={sourceKey}
-            autoPlay={!isLifted && autoPlay}
+            autoPlay={autoPlay}
             onPlaybackEnded={onPlaybackEnded}
             uri={uri}
             position={position}
@@ -331,8 +334,7 @@ export function MessageAudio<TMessage extends IMessage = IMessage> ({
         : isExpoAudioAvailable
           ? (
             <ExpoAudioPlayer
-              key={sourceKey}
-              autoPlay={!isLifted && autoPlay}
+              autoPlay={autoPlay}
               onPlaybackEnded={onPlaybackEnded}
               uri={uri}
               position={position}

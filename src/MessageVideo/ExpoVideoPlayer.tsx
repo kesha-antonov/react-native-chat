@@ -8,7 +8,7 @@ import { expoVideo, inlineVideoPlayers } from './videoPlayers'
 
 // Only mounted when expo-video resolved, so the hooks below are always called
 // in a stable order.
-export const ExpoVideoPlayer = ({ uri, style, videoProps, playerKey, autoPlay }: InlinePlayerProps & { playerKey?: string }) => {
+export const ExpoVideoPlayer = ({ uri, style, videoProps, playerKey, autoPlay, messageId }: InlinePlayerProps & { playerKey?: string }) => {
   const player = expoVideo.useVideoPlayer(uri, (p: any) => {
     p.loop = false
   })
@@ -21,12 +21,14 @@ export const ExpoVideoPlayer = ({ uri, style, videoProps, playerKey, autoPlay }:
       releasePlayback(playbackId)
     }
   }, [player, playbackId])
+  // An autoplayed video takes playback like a note does, so a voice note stops for it and it
+  // pauses when a note starts.
   useAutoPlay(autoPlay, status === 'readyToPlay', () => {
     if (!player.playing) {
       player.play()
       claimPlayback(playbackId, () => player.pause())
     }
-  })
+  }, messageId)
   const VideoView = expoVideo.VideoView
   useEffect(() => {
     if (!playerKey)

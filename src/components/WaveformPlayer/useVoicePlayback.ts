@@ -41,6 +41,7 @@ interface VoicePlaybackOptions {
   durationRef: RefObject<number>
   pendingPlayRef: RefObject<boolean>
   playFromRef: RefObject<(fraction: number) => void>
+  dropSourceRef: RefObject<() => void>
   stopRaf: () => void
 }
 
@@ -67,6 +68,7 @@ export const useVoicePlayback = ({
   durationRef,
   pendingPlayRef,
   playFromRef,
+  dropSourceRef,
   stopRaf,
 }: VoicePlaybackOptions) => {
   const [isPlaying, setIsPlaying] = useState(false)
@@ -212,7 +214,10 @@ export const useVoicePlayback = ({
       }
 
       sourceRef.current = source
+      // Starting stops whatever else was playing.
       claimPlayback(playerId, onStop)
+      // A context the system suspended (a call, another app's audio) is woken first; the note
+      // counts as started only once it really plays.
       if (isContextSuspended)
         void Promise.resolve(ctx.resume()).then(start).catch(() => {
           if (sourceRef.current === source) {
@@ -231,9 +236,15 @@ export const useVoicePlayback = ({
 
   useLayoutEffect(() => {
     playFromRef.current = playFrom
+    // The file under a playing note went away (see `useVoiceSource`): back to rest, as when
+    // another note takes over. Its `ended` no longer does this, since it is not a natural end.
+    dropSourceRef.current = () => {
+      if (sourceRef.current)
+        onStop('replaced')
+    }
   })
 
-  useAutoPlay(autoPlay, isReady, () => playFrom(0), hasStarted)
+  useAutoPlay(autoPlay, isReady, () => playFrom(0), messageId, hasStarted)
 
   // A paused note keeps its claim: it is still the current one, so a note
   // started later can reset it.

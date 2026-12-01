@@ -54,6 +54,8 @@ export const useAudioEngine = (progress: SharedValue<number>, durationProp: numb
   const pendingPlayRef = useRef(false)
   // The latest `playFrom`, for the decode effect and the playlist, which are set up before it.
   const playFromRef = useRef<(fraction: number) => void>(() => {})
+  // Resets the note if its file is dropped while it plays; set by `useVoicePlayback`.
+  const dropSourceRef = useRef(() => {})
 
   const stopRaf = useCallback(() => {
     if (tickTimerRef.current != null) {
@@ -70,5 +72,7 @@ export const useAudioEngine = (progress: SharedValue<number>, durationProp: numb
     stopSourceNode(source)
   }, [])
 
-  return { bufferRef, sourceRef, tickTimerRef, durationRef, pendingPlayRef, playFromRef, stopRaf, stopRunningSource }
+  const dropSource = useCallback(() => dropSourceRef.current(), [])
+
+  return { bufferRef, sourceRef, tickTimerRef, durationRef, pendingPlayRef, playFromRef, dropSourceRef, dropSource, stopRaf, stopRunningSource }
 }

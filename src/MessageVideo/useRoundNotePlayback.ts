@@ -264,8 +264,10 @@ export const useRoundNotePlayback = ({
   }, [playerKey])
 
   const onEndedRef = usePlaylistEntry(messageId, playFromStart)
-  useAutoPlay(autoPlay, isReady, playFromStart, hasStarted)
+  useAutoPlay(autoPlay, isReady, playFromStart, messageId, hasStarted)
 
+  // At rest: the silent loop in the list, or a still first frame when autoplay is off. Set once
+  // the player is ready, and again when the chat's `isRoundVideoAutoplayEnabled` changes.
   useEffect(() => {
     if (!isReady || isCurrentRef.current)
       return

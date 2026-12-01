@@ -92,7 +92,7 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
             <View>
               {lifted && videoPlayerKey(currentMessage?._id, uri)
                 ? <MirroredInlineVideo uri={uri} style={[styles.video, videoStyle]} videoProps={videoProps} playerKey={videoPlayerKey(currentMessage?._id, uri)!} />
-                : <ExpoVideoPlayer key={`${String(messageId)}:${uri}`} autoPlay={autoPlay && !currentMessage?.isViewOnce && !currentMessage?.transfer && !currentMessage?.isDownloadRequired} uri={uri} style={[styles.video, videoStyle]} videoProps={videoProps} playerKey={videoPlayerKey(currentMessage?._id, uri)} />}
+                : <ExpoVideoPlayer messageId={messageId} autoPlay={autoPlay && !currentMessage?.isViewOnce && !currentMessage?.transfer && !currentMessage?.isDownloadRequired} uri={uri} style={[styles.video, videoStyle]} videoProps={videoProps} playerKey={videoPlayerKey(currentMessage?._id, uri)} />}
               {currentMessage && <VideoTransferOverlay message={currentMessage} />}
             </View>
           )
