@@ -33,6 +33,9 @@ export const releaseRecorder = (recorder: any) => {
   }
 }
 
+// The audio session is shared by every recorder in the app, so it is counted: it goes into
+// recording mode for the first take and back when the last one is done. The mode changes run
+// one after another, since a later one must not overtake an earlier one still in flight.
 let audioSessionUsers = 0
 let audioSessionWork = Promise.resolve()
 
@@ -49,6 +52,10 @@ export const acquireAudioSession = () => {
   return setRecordingMode(true)
 }
 
+// Leaves the audio session as we found it. Recording puts iOS into
+// PlayAndRecord, which routes playback to the quiet receiver; not restoring it
+// makes every voice note played afterwards sound muffled. Best-effort: the
+// session is not worth failing a send over. `canRelease` is the app's veto.
 export const releaseAudioSession = async (canRelease?: () => boolean) => {
   audioSessionUsers--
   if (audioSessionUsers === 0)

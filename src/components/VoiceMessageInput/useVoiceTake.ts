@@ -72,12 +72,18 @@ export function useVoiceTake (
   // dropped and leaving a recording nothing can stop.
   const startingRef = useRef(false)
   const pendingFinishRef = useRef<PendingFinish>(null)
+  // A `start` that is waiting for the take before it to finish stopping.
+  const queuedRef = useRef(false)
 
   const mountedRef = useRef(false)
+  // The start, stop or send in flight. One runs at a time: they share the recorder and the
+  // audio session, and a second one started in between would hand either over half done.
   const workRef = useRef<Promise<void> | null>(null)
+  // Set when the take is dropped, so work still awaiting natives ends without sending it.
   const cancelledRef = useRef(false)
   const statusListenerRef = useRef<{ remove: () => void } | null>(null)
   const releaseSessionRef = useRef<(() => Promise<void>) | null>(null)
+  // Every file this take has written and not handed to `onSend`; what is left is deleted.
   const filesRef = useRef(new Set<string>())
   const onStateChangeRef = useRef(onStateChange)
   useLayoutEffect(() => {
@@ -96,13 +102,18 @@ export function useVoiceTake (
     discardFilesRef.current = discardFiles
   })
 
+  /** Hands the audio session back, once per take however many paths get here. */
+  const releaseSession = useCallback(async () => {
+    const release = releaseSessionRef.current
+    releaseSessionRef.current = null
+    await release?.()
+  }, [])
+
   const minDurationMs = config?.minDurationMs ?? DEFAULT_MIN_DURATION_MS
   const maxDurationMs = config?.maxDurationMs ?? 600000
 
-
   const isActive = isRecording || isResuming || isJoining
   useStateReport({ onStateChange, isActive, isLocked, cancelArmed, preview, meter, levelsRef })
-
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -124,13 +135,23 @@ export function useVoiceTake (
    * preview, or dropped (cancelled, or too short).
    */
   const stopTake = useCallback(async (outcome: 'send' | 'cancel' | 'preview') => {
+    // The hold this release ends has not started yet: it waits for the take before it, which
+    // this must not touch. `start` reads the release when its turn comes.
+    if (queuedRef.current) {
+      if (outcome !== 'preview')
+        pendingFinishRef.current = { cancelled: outcome === 'cancel' }
+      return
+    }
+
     if (outcome === 'cancel') {
       cancelledRef.current = true
       setPreview(null)
     }
     if (!isRecordingRef.current) {
-      if (startingRef.current && outcome === 'send' && !cancelledRef.current)
-        pendingFinishRef.current = { cancelled: false }
+      // A release that lands while `start` is still awaiting natives: remember
+      // it so `start` can apply it the moment the recorder is actually live.
+      if (startingRef.current && outcome !== 'preview')
+        pendingFinishRef.current = { cancelled: outcome === 'cancel' }
       if (!workRef.current && outcome === 'cancel') {
         clipsRef.current = []
         discardFiles()
@@ -143,13 +164,19 @@ export function useVoiceTake (
     clearTimer()
     setIsRecording(false)
     setCancelArmed(false)
-    setIsJoining(true)
+    if (outcome === 'preview')
+      setIsJoining(true)
+    else
+      setIsLocked(false)
 
+    // The files the paused take still needs; everything else it wrote is deleted.
     let kept: string[] = []
+    // A promise chain rather than try/finally, which the compiler cannot lower: the cleanup
+    // still runs after every outcome, the early returns and a throwing `onError` included.
     const work = (async () => {
       const recorder = getRecorder()
-      const status = recorder.getStatus?.()
-      if (status?.mediaServicesDidReset || status?.isRecording === false)
+      // After a media services reset the recorder holds a new, empty file.
+      if (recorder.getStatus?.()?.mediaServicesDidReset)
         cancelledRef.current = true
       let recordedUri: string | null = null
       await Promise.resolve().then(() => recorder.stop()).finally(() => {
@@ -167,6 +194,7 @@ export function useVoiceTake (
       if (cancelledRef.current || !mountedRef.current || !uri)
         return
 
+      // Pausing a take that is too short drops it too (`toggleRecordingPause`).
       const earlier = clipsRef.current
       if (!earlier.length && (duration <= minDurationMs || duration < MIN_CLIP_MS)) {
         config?.onTooShort?.()
@@ -176,6 +204,8 @@ export function useVoiceTake (
       const clips = duration >= MIN_CLIP_MS
         ? [...earlier, createClip(uri, duration, allLevelsRef.current)]
         : earlier
+      // A paused take is joined into one file right away,
+      // so the preview plays exactly what would be sent.
       const joined = await renderClips(clips)
       filesRef.current.add(joined)
       if (cancelledRef.current || !mountedRef.current)
@@ -200,8 +230,6 @@ export function useVoiceTake (
           config?.onError?.(error)
       })
       .finally(async () => {
-        await releaseSessionRef.current?.()
-        releaseSessionRef.current = null
         if (cancelledRef.current || !mountedRef.current)
           kept = []
         if (!kept.length)
@@ -211,25 +239,62 @@ export function useVoiceTake (
           setIsJoining(false)
           setIsLocked(false)
         }
+        // Last, and after the bar has moved on: switching the session back can take a while
+        // on iOS. `workRef` stays set until it has, so the next take starts on a settled session.
+        await releaseSession()
         workRef.current = null
       })
     workRef.current = work
     await work.catch(() => {})
-  }, [getRecorder, minDurationMs, onSend, config, clearTimer, discardFiles, recorderRef])
+  }, [getRecorder, minDurationMs, onSend, config, clearTimer, discardFiles, recorderRef, releaseSession])
 
   const stopTakeRef = useRef(stopTake)
   useLayoutEffect(() => {
     stopTakeRef.current = stopTake
   })
 
+  /**
+   * The recorder stopped on its own and what it holds cannot be trusted (a recorder error, a
+   * media services reset): the take is dropped and the app is told why.
+   */
+  const failTake = useCallback((error: unknown) => {
+    if (!isRecordingRef.current)
+      return
+
+    void stopTakeRef.current('cancel')
+    config?.onError?.(error)
+  }, [config])
+
   /** Starts a take, or with `isResume` a new clip of the paused one. */
   const start = useCallback(async (isResume = false) => {
-    if (!mountedRef.current || AppState.currentState === 'background' || isRecordingRef.current || workRef.current)
+    if (!mountedRef.current || AppState.currentState === 'background' || isRecordingRef.current || startingRef.current)
       return
 
     startingRef.current = true
-    cancelledRef.current = false
     pendingFinishRef.current = null
+
+    // The take before this one may still be writing its file and handing the session back
+    // (a note sent and the next one started right away). Wait for it rather than drop the hold.
+    const previous = workRef.current
+    if (previous) {
+      queuedRef.current = true
+      await previous.catch(() => {})
+      queuedRef.current = false
+
+      const released = takePendingFinish()
+      if (released || !mountedRef.current || AppState.currentState === 'background') {
+        startingRef.current = false
+        if (mountedRef.current) {
+          setIsResuming(false)
+          // Released before anything was recorded, the same as a quick tap.
+          if (released && !released.cancelled)
+            config?.onTooShort?.()
+        }
+        return
+      }
+    }
+
+    cancelledRef.current = false
     if (!isResume) {
       clipsRef.current = []
       discardFiles()
@@ -257,6 +322,9 @@ export function useVoiceTake (
       await acquireAudioSession()
       if (!isCurrent())
         return
+      // Passing the options makes iOS build a new recorder, and so a new file.
+      // Without them it reuses the last one and a resumed clip overwrites the
+      // clip before it (Android makes a new file either way).
       const recorder = getRecorder()
       await Promise.resolve().then(() => recorder.prepareToRecordAsync(recorderOptions)).finally(() => {
         if (recorder.uri)
@@ -271,9 +339,9 @@ export function useVoiceTake (
         return
       }
 
-      statusListenerRef.current = recorder.addListener?.('recordingStatusUpdate', (status: { hasError?: boolean, mediaServicesDidReset?: boolean }) => {
+      statusListenerRef.current = recorder.addListener?.('recordingStatusUpdate', (status: { hasError?: boolean, error?: string | null, mediaServicesDidReset?: boolean }) => {
         if (status.hasError || status.mediaServicesDidReset)
-          void stopTakeRef.current('cancel')
+          failTake(new Error(status.error ?? 'Recording interrupted'))
       }) ?? null
       recorder.record()
 
@@ -293,8 +361,14 @@ export function useVoiceTake (
 
         // The halo tracks real loudness rather than pulsing on a fixed loop.
         const status = recorder.getStatus?.()
-        if (status?.mediaServicesDidReset || status?.isRecording === false) {
-          void stopTakeRef.current('cancel')
+        if (status?.mediaServicesDidReset) {
+          failTake(new Error('Recording interrupted'))
+          return
+        }
+        // expo-audio pauses the recorder for a phone call, Siri or the app going to the
+        // background. What was recorded is intact: keep it as a paused take, to send or resume.
+        if (status?.isRecording === false) {
+          void stopTakeRef.current('preview')
           return
         }
         const next = normalizeMetering(status?.metering)
@@ -328,8 +402,7 @@ export function useVoiceTake (
           }
           clipsRef.current = []
           discardFiles()
-          await releaseSessionRef.current?.()
-          releaseSessionRef.current = null
+          await releaseSession()
         }
         startingRef.current = false
         workRef.current = null
@@ -337,6 +410,8 @@ export function useVoiceTake (
           setIsResuming(false)
           if (!isRecordingRef.current)
             setIsLocked(false)
+          // Apply a release that arrived while we were starting up. Without this
+          // a quick tap leaves a live recording with no control to end it.
           const pending = takePendingFinish()
           if (pending && !cancelledRef.current)
             void stopTakeRef.current('send')
@@ -344,13 +419,24 @@ export function useVoiceTake (
       })
     workRef.current = work
     await work.catch(() => {})
-  }, [getRecorder, recorderOptions, config, clearTimer, maxDurationMs, takePendingFinish, meter, discardFiles, recorderRef])
+  }, [getRecorder, recorderOptions, config, clearTimer, maxDurationMs, takePendingFinish, meter, discardFiles, recorderRef, releaseSession, failTake])
+
+  // Tear the recorder down with the component: without this the mic stays hot
+  // (and the iOS recording indicator lit) after navigating away mid-recording,
+  // and the toolbar is left showing a frozen recording bar.
 
   useLayoutEffect(() => {
     mountedRef.current = true
     const files = filesRef.current
     const subscription = AppState.addEventListener('change', state => {
-      if (state === 'background' && (isRecordingRef.current || workRef.current))
+      if (state !== 'background')
+        return
+
+      // The recorder is paused in the background, so a live take ends here, kept as a paused
+      // one. A take already released to send goes on being sent.
+      if (isRecordingRef.current)
+        void stopTakeRef.current('preview')
+      else if (startingRef.current)
         void stopTakeRef.current('cancel')
     })
     return () => {
@@ -372,9 +458,9 @@ export function useVoiceTake (
             files.add(recorder.uri)
           releaseRecorder(recorder)
         }
-        const releaseSession = releaseSessionRef.current
+        const release = releaseSessionRef.current
         releaseSessionRef.current = null
-        await releaseSession?.()
+        await release?.()
         discardFilesRef.current()
       }).catch(() => {})
       isRecordingRef.current = false
