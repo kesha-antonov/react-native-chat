@@ -117,12 +117,15 @@ export function useComposerState<TMessage extends IMessage> (
   }, [editStore])
 
   const startEdit = useCallback((message: TMessage) => {
+    // An edit takes the reply bar's place: a reply still pending would go out with the next send.
+    if (getReplyMessage())
+      clearReply()
     if (!editStore.get())
       stashedDraftRef.current = getTextFromProp(textStore.get())
     editStore.set(message)
     changeTextRef.current(message.text ?? '')
     focusComposer()
-  }, [focusComposer, getTextFromProp, textStore, editStore])
+  }, [focusComposer, getReplyMessage, clearReply, getTextFromProp, textStore, editStore])
 
   /** Leaves edit mode and gives the composer back the draft from before it. */
   const stopEdit = useCallback(() => {

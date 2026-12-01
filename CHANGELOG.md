@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### 🐛 Fixes
+- An edit that cannot be saved keeps the editor open: return `false` from `onEditMessage` and the text stays as typed. An edit emptied of its text is no longer sent, as an edit or as a new message ([#39](https://github.com/kesha-antonov/react-native-chat/pull/39))
+
 ## [7.2.0] - 2026-11-20
 
 No changes to the library code. This release updates the README shown on npm.
