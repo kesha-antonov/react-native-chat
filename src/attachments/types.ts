@@ -17,6 +17,7 @@ export type PickedAttachment =
   | { type: 'file', uri: string, name: string, size?: number, mimeType?: string }
   | { type: 'location', latitude: number, longitude: number, accuracy?: number }
 
+/** What a location lookup ends with: the position, or why there is none. */
 export type CurrentLocation =
   | { status: 'located', latitude: number, longitude: number, accuracy?: number }
   | { status: 'denied' }
@@ -32,6 +33,11 @@ export interface AttachmentPickers {
   gallery?: () => Promise<PickedAttachment[]>
   camera?: () => Promise<PickedAttachment[]>
   file?: () => Promise<PickedAttachment[]>
+  /**
+   * Finds the current position, in place of `expo-location`. Called when the Location tab
+   * opens and again when the user retries, not on the tap that sends: the result fills the
+   * row, and `denied` / `failed` show their message there.
+   */
   location?: () => Promise<CurrentLocation>
 }
 

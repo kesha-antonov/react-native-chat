@@ -408,7 +408,7 @@ export function useVoiceTake (
         meter.elapsed.set(ms)
 
         if (ms >= maxDurationMs)
-          stopTakeRef.current(configRef.current?.previewAtLimit ? 'preview' : 'send')
+          stopTakeRef.current(configRef.current?.isPreviewAtLimitEnabled ? 'preview' : 'send')
       }, 100)
     })()
       .catch(error => {

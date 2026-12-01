@@ -241,7 +241,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     setTakeDurationMs(duration)
     elapsedStore.set(duration)
     clearTimers()
-    setPhase(outcome === 'preview' || (canPreview && configRef.current?.confirmBeforeSend) ? 'stopping' : 'finishing')
+    setPhase(outcome === 'preview' || (canPreview && configRef.current?.isPreviewBeforeSendEnabled) ? 'stopping' : 'finishing')
     stopCapture()
   }, [close, abort, canCapture, clearTimers, setPhase, stopCapture, minDurationMs, elapsedStore])
 
@@ -380,7 +380,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
       return
     }
     if (phaseRef.current === 'paused') {
-      setPhase(canPreview && configRef.current?.confirmBeforeSend ? 'stopping' : 'finishing')
+      setPhase(canPreview && configRef.current?.isPreviewBeforeSendEnabled ? 'stopping' : 'finishing')
       stopCapture()
       return
     }
