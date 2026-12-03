@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [7.3.0] - 2026-12-03
 
 ### ✨ Features
 - `audioRecording.onDiscardRecording` and `videoRecording.onDiscardRecording`: called with the file of a take that will not be sent, in place of the built-in deletion
