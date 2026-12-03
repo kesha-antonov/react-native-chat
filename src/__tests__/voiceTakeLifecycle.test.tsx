@@ -1,4 +1,5 @@
 import React from 'react'
+import { AppState } from 'react-native'
 import { act, renderHook } from '@testing-library/react-native'
 
 interface MockRecorder {
@@ -304,9 +305,66 @@ describe('voice take lifecycle', () => {
     await take.unmount()
   })
 
+  it('keeps a take whose recorder has not reported recording yet, as Android does at first', async () => {
+    const take = await mount()
+    await record(take)
+    // Android's recorder says `isRecording: false` for its first ticks.
+    mockAudio.recorders[0].status.isRecording = false
+    await act(async () => {
+      await new Promise<void>(resolve => setTimeout(resolve, 250))
+    })
+    expect(take.result.current.phase).toBe('recording')
+
+    mockAudio.recorders[0].status.isRecording = true
+    await act(async () => {
+      void take.result.current.stopTake('send')
+    })
+    await settle()
+
+    expect(take.onSend).toHaveBeenCalledTimes(1)
+    await take.unmount()
+  })
+
+  it('records a take through the brief background state Android reports while it starts', async () => {
+    const listeners: ((state: string) => void)[] = []
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_type: string, listener: (state: string) => void) => {
+      listeners.push(listener)
+      return { remove: () => {} }
+    }) as unknown as typeof AppState.addEventListener)
+    const take = await mount()
+    const prepare = gate()
+    mockAudio.prepareGate = prepare.promise
+
+    await act(async () => {
+      void take.result.current.start()
+    })
+    await settle()
+    // The permission prompt sends the app to the background and back while the recorder starts.
+    await act(async () => {
+      listeners.forEach(listener => listener('background'))
+      listeners.forEach(listener => listener('active'))
+    })
+    prepare.open()
+    await settle()
+    now += 2000
+
+    expect(mockAudio.recorders[0].hasRecorded).toBe(true)
+    await act(async () => {
+      void take.result.current.stopTake('send')
+    })
+    await settle()
+
+    expect(take.onSend).toHaveBeenCalledTimes(1)
+    await take.unmount()
+  })
+
   it('keeps a take the system paused as a paused take instead of dropping it', async () => {
     const take = await mount()
     await record(take)
+    // The recorder has been seen recording.
+    await act(async () => {
+      await new Promise<void>(resolve => setTimeout(resolve, 150))
+    })
 
     // A phone call, or the app going to the background: expo-audio pauses the recorder.
     mockAudio.recorders[0].status.isRecording = false

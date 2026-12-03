@@ -26,6 +26,7 @@
 - A file reported by the camera for an earlier, cancelled round take no longer goes out as the next one
 - Files of takes that are not sent (cancelled, too short, clips already joined) are deleted when `expo-file-system` is installed, instead of staying in the cache
 - A voice take paused by the system (a phone call, the app going to the background) is kept as a paused take to send or resume; a recorder failure drops it and calls `onError`
+- On Android, holding the mic records again: the first hold, with its permission prompt, and the first moments of every take no longer end it at once
 - A round video take still recording when the app goes to the background is cancelled
 - Voice takes no longer share one recorder, and the audio session goes back to playback only after the last take in the app has ended
 - A voice note whose row scrolls away while it plays no longer starts the next note as if it had played to its end

@@ -353,8 +353,9 @@ export function useVoiceTake (
           filesRef.current.add(recorder.uri)
       })
 
-      // The component may have unmounted while we were awaiting natives.
-      if (!isCurrent()) {
+      // The component may have unmounted while we were awaiting natives, or the app gone to the
+      // background, where nothing is recorded.
+      if (!isCurrent() || AppState.currentState === 'background') {
         await stopRecorderQuietly(recorder)
         if (recorder.uri)
           filesRef.current.add(recorder.uri)
@@ -376,6 +377,9 @@ export function useVoiceTake (
       setIsRecording(true)
 
       clearTimer()
+      // On Android the recorder reports `isRecording: false` for its first ticks, until it has
+      // started: only a recorder seen recording can have been paused by the system.
+      let hasRecorded = false
       // 100ms drives the tenths in the timer and the halo smoothly
       // enough while staying cheap.
       timerRef.current = setInterval(() => {
@@ -393,7 +397,9 @@ export function useVoiceTake (
         }
         // expo-audio pauses the recorder for a phone call, Siri or the app going to the
         // background. What was recorded is intact: keep it as a paused take, to send or resume.
-        if (status?.isRecording === false) {
+        if (status?.isRecording) {
+          hasRecorded = true
+        } else if (status?.isRecording === false && hasRecorded) {
           void stopTakeRef.current('preview')
           return
         }
@@ -459,11 +465,11 @@ export function useVoiceTake (
         return
 
       // The recorder is paused in the background, so a live take ends here, kept as a paused
-      // one. A take already released to send goes on being sent.
+      // one. A take already released to send goes on being sent. A take that is still starting
+      // is left to `start`, which looks at the app's state once the recorder is ready: Android
+      // reports "background" for a moment while the permission is asked for, granted or not.
       if (isRecordingRef.current)
         void stopTakeRef.current('preview')
-      else if (startingRef.current)
-        void stopTakeRef.current('cancel')
     })
     return () => {
       subscription?.remove()
