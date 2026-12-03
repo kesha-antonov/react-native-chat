@@ -1,4 +1,4 @@
-import { holdShift, planHold } from '../MessagesContainer/listFrameHold'
+import { holdShift, planHold, shouldKeepTallFrame } from '../MessagesContainer/listFrameHold'
 
 const base = { scroll: 1000, contentHeight: 3000, lift: 0, isAndroid: false }
 
@@ -20,6 +20,12 @@ describe('planHold', () => {
   it('reaches the new end of a shorter frame at the newest message', () => {
     // 3000 of content in a frame of 600 ends at 2400; in one of 504, at 2496.
     expect(planHold({ ...base, scroll: 2400, space: 504, frameHeight: 600 })).toEqual({ until: 2496, distance: 96 })
+  })
+
+  it('scrolls a shorter frame by the full change even when the content height is stale', () => {
+    // #37 at 120 Hz on Android: the content height read 76 short while the keyboard padding went
+    // away, and a scroll capped at that end left the newest messages behind the input.
+    expect(planHold({ ...base, scroll: 2432, contentHeight: 3110, space: 583, frameHeight: 679 })).toEqual({ until: 2528, distance: 96 })
   })
 
   it('counts the keyboard lift into how far the list scrolls', () => {
@@ -69,5 +75,31 @@ describe('holdShift', () => {
     expect(holdShift(-96, 904, 940)).toBe(36)
     expect(holdShift(-96, 904, 904)).toBe(0)
     expect(holdShift(-96, 904, 1100)).toBe(96)
+  })
+})
+
+describe('shouldKeepTallFrame', () => {
+  const change = { space: 504, frameHeight: 600, contentHeight: 3000, lift: 0 }
+
+  it('keeps a shorter frame tall at the newest message and scrolled up', () => {
+    // 3000 of content in a frame of 600 ends at 2400.
+    expect(shouldKeepTallFrame({ ...change, scroll: 2400 })).toBe(true)
+    expect(shouldKeepTallFrame({ ...change, scroll: 1000 })).toBe(true)
+    // A content height read short does not change it.
+    expect(shouldKeepTallFrame({ ...change, scroll: 2400, contentHeight: 2924 })).toBe(true)
+  })
+
+  it('shrinks the frame at the top of the conversation, where the clip would hide the first rows', () => {
+    expect(shouldKeepTallFrame({ ...change, scroll: 40 })).toBe(false)
+    expect(shouldKeepTallFrame({ ...change, scroll: 96 })).toBe(true)
+  })
+
+  it('shrinks the frame of a conversation shorter than the list', () => {
+    expect(shouldKeepTallFrame({ ...change, scroll: 0, contentHeight: 400 })).toBe(false)
+  })
+
+  it('never keeps a frame that grows, or before the content is known', () => {
+    expect(shouldKeepTallFrame({ ...change, space: 700, scroll: 2400 })).toBe(false)
+    expect(shouldKeepTallFrame({ ...change, scroll: 2400, contentHeight: 0 })).toBe(false)
   })
 })

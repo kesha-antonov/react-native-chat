@@ -10,7 +10,7 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { KeyboardLiftClip, useKeyboardLiftContext } from '../components/keyboardLift'
-import { holdShift, MIN_CHANGE, planHold } from './listFrameHold'
+import { holdShift, MIN_CHANGE, planHold, shouldKeepTallFrame } from './listFrameHold'
 
 /** The keyboard lift and the scroll have settled once they have not changed for this long. */
 const SETTLE_MS = 250
@@ -44,7 +44,9 @@ interface ListFrameProps {
  * The list sits in a frame pinned to the bottom of the space it has, with a height of its own.
  * When the space changes, layout moves nothing at the bottom edge: a taller frame is cut off at
  * the top, and a shorter one shows the rows above it, which the list draws past its own top
- * (`overflow: 'visible'`). Nothing scrolls, so nothing can be lost.
+ * (`overflow: 'visible'`). Nothing scrolls, so nothing can be lost. A frame that would get shorter
+ * keeps its height, its top clipped under whatever grew above the chat (`shouldKeepTallFrame`), and
+ * shrinks only when the list is scrolled to its very top.
  *
  * The frame's height follows once the keyboard and the list are still - the keyboard, a fling
  * and the list's animated scroll to the newest message all run over a scroll made meanwhile. It
@@ -68,6 +70,8 @@ export function ListFrame ({ scrollRef, scrollOffset, listHeight, contentHeight,
   const held = useSharedValue(0)
   const heldUntil = useSharedValue(0)
   const shift = useSharedValue(0)
+  // A shorter frame kept tall (`shouldKeepTallFrame`) until the list is scrolled to its top.
+  const isKeptTall = useSharedValue(false)
   const isScrollSent = useSharedValue(false)
   const sends = useSharedValue(0)
   const heldAt = useSharedValue(0)
@@ -94,6 +98,9 @@ export function ListFrame ({ scrollRef, scrollOffset, listHeight, contentHeight,
       if (previous == null || current === previous)
         return
       scrollChangedAt.set(Date.now())
+      // The list may have reached its top: look again once it is still.
+      if (isKeptTall.get())
+        tick.set(tick.get() + 1)
       const hold = held.get()
       if (hold === 0)
         return
@@ -165,6 +172,16 @@ export function ListFrame ({ scrollRef, scrollOffset, listHeight, contentHeight,
         now - scrollChangedAt.get() < SETTLE_MS
       if (isBusy)
         return lookAgain()
+      const change = {
+        space,
+        frameHeight: frameHeight.get(),
+        scroll: scrollOffset.get(),
+        contentHeight: contentHeight.get(),
+        lift: lift.get(),
+      }
+      isKeptTall.set(shouldKeepTallFrame(change))
+      if (isKeptTall.get())
+        return
       const { until, distance } = planHold({
         space,
         frameHeight: frameHeight.get(),

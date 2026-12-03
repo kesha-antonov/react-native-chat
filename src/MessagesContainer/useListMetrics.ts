@@ -9,13 +9,13 @@ import { AnimatedListProps } from './types'
 
 const LAYOUT_SETTLE_MS = 500
 
-// What keeps the list at the newest message while it is there. On iOS a resize is not among
-// them: `ListFrame` holds the bottom rows through one and scrolls the list itself, and the list's
-// own animated scroll to the end moved them a second time. On Android the frame's hold follows
-// whichever scroll comes, and the list's own brings it back to the end when it was left short.
-const FOLLOW_END_ON = Platform.OS === 'ios'
-  ? { dataChange: true, itemLayout: true, footerLayout: true, layout: false }
-  : undefined
+// What keeps the list at the newest message while it is there. A resize is not among them off the
+// web: `ListFrame` holds the bottom rows through one and scrolls the list itself, and the list's own
+// scroll to the end moved them a second time: on iOS as a slide, and on Android, where it ran from
+// a content height that was stale while the keyboard padding went away, by as much again.
+const FOLLOW_END_ON = Platform.OS === 'web'
+  ? undefined
+  : { dataChange: true, itemLayout: true, footerLayout: true, layout: false }
 
 /**
  * The list's size and scroll position as shared values, and the layout and content-size
