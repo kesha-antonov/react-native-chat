@@ -146,6 +146,7 @@ backend confirms. Voice notes, files and media show the same clock / ✓ / ✓�
   hides it; `actions` / `onPressActionButton` / `renderActions` replace it. iOS needs the usage strings
   (`NSPhotoLibraryUsageDescription`, `NSCameraUsageDescription`, `NSLocationWhenInUseUsageDescription`);
   in Expo, list the packages' config plugins.
+- To keep the built-in attachment sheet in the current native window, render `<AttachmentMenu {...menuProps} inline />` in an overlay host that covers the chat. Forward the props from `attachments.renderAttachmentMenu`.
 - The reactions bar's chevron opens the built-in emoji grid (`reactions.renderExpandedPicker: null` drops it).
 - `reactions.renderReactionIcon({ emoji, place, size, color, isChosen })` draws reactions as icons in the
   pills, the reactions bar and the pick's flight (`null` keeps the emoji text for a key), so `emojis`
