@@ -127,6 +127,38 @@ it('an edit, from start to save, re-renders the composer, not Chat', async () =>
   expect(chatRenders.count).toBe(0)
 })
 
+it('keeps a controlled draft separate from a message edit', async () => {
+  const onChangeText = jest.fn()
+  const onDraftChange = jest.fn()
+  const onEditMessage = jest.fn().mockReturnValueOnce(false)
+  const chat = (text: string) => (
+    <Chat
+      messages={[MESSAGE]}
+      user={ME}
+      text={text}
+      textInputProps={{ onChangeText }}
+      onDraftChange={onDraftChange}
+      onEditMessage={onEditMessage}
+      isMultiline={false}
+    />
+  )
+  const { getByDisplayValue, getByText, rerender } = await mountChat(chat('unsent draft'))
+  onChangeText.mockClear()
+  await longPress()
+  await fireEvent.press(getByText('Edit'))
+  await settle()
+
+  await fireEvent.changeText(getByDisplayValue('typo'), 'fixed')
+  await rerender(chat('updated draft'))
+  await fireEvent(getByDisplayValue('fixed'), 'submitEditing')
+  expect(onEditMessage).toHaveBeenLastCalledWith(MESSAGE, 'fixed')
+
+  await fireEvent(getByDisplayValue('fixed'), 'submitEditing')
+  expect(getByDisplayValue('updated draft')).toBeTruthy()
+  expect(onChangeText).not.toHaveBeenCalled()
+  expect(onDraftChange).not.toHaveBeenCalled()
+})
+
 it('starting a reply re-renders the composer, not Chat', async () => {
   const onSend = jest.fn()
   const { getByText, getByTestId } = await mountChat(

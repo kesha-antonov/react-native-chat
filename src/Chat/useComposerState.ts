@@ -134,8 +134,11 @@ export function useComposerState<TMessage extends IMessage> (
     editStore.set(null)
     const draft = stashedDraftRef.current
     stashedDraftRef.current = ''
-    changeTextRef.current(draft)
-  }, [editStore])
+    if (props.text === undefined)
+      changeTextRef.current(draft)
+    else
+      textStore.set(props.text)
+  }, [editStore, props.text, textStore])
 
   useInsertionEffect(() => {
     cancelEdit.current = stopEdit

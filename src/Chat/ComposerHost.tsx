@@ -25,7 +25,7 @@ const sameValue = <T, >(value: T) => value
 /**
  * The composer, and the only part of the chat a keystroke re-renders: the typed text lives in a
  * store this host reads, not in `Chat`'s state, so typing leaves `Chat`, the keyboard-avoiding
- * view and the overlay provider alone. A controlled `text` prop still wins over the store.
+ * view and the overlay provider alone.
  */
 export function ComposerHost<TProps extends Record<string, any>> ({
   textStore,
@@ -46,10 +46,10 @@ export function ComposerHost<TProps extends Record<string, any>> ({
   props: TProps
 }) {
   const storedText = useStore(textStore, sameText, '')
-  const text = controlledText === undefined ? storedText : controlledText
   const storedReply = useStore(replyStore, sameValue, null)
   const replyMessage = controlledReply === undefined ? storedReply : controlledReply
   const editMessage = useStore(editStore, sameValue, null)
+  const text = editMessage ? storedText : controlledText ?? storedText
 
   if (render)
     return <CustomInputToolbar render={render} props={{ ...props, text, replyMessage, editMessage }} />
