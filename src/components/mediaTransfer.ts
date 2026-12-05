@@ -51,5 +51,9 @@ export const transferState = (message: IMessage | undefined) => {
   return null
 }
 
+export const hasVideoContent = (message: IMessage | undefined) =>
+  !!message?.video || !!((message?.video === '' || message?.videoNote) &&
+    (message.transfer || message.isDownloadRequired))
+
 export const clampProgress = (value: number | undefined) =>
   value == null || !Number.isFinite(value) ? 0 : Math.max(0, Math.min(1, value))

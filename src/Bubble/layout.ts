@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { StyleSheet, TextStyle, ViewStyle, useWindowDimensions } from 'react-native'
 
 import { useLinkPreview } from '../components/LinkPreviewCard'
+import { hasVideoContent } from '../components/mediaTransfer'
 import { MessageStatusKind } from '../components/MessageStatus'
 import { TIME_FORMAT } from '../Constant'
 import { countEmojiOnly } from '../emojiOnly'
@@ -57,18 +58,19 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
   // A pure video note (round video, no text) drops the bubble background so the
   // circle floats on its own. Its meta row then has no bubble to sit on,
   // so it moves into a translucent pill over the circle instead.
-  const isVideoNote = !!currentMessage?.videoNote && !!currentMessage?.video && !currentMessage?.text
+  const hasVideo = hasVideoContent(currentMessage)
+  const isVideoNote = hasVideo && !!currentMessage?.videoNote && !currentMessage.text
 
   // A bare voice note keeps its time on the duration's line, at the bubble's
   // bottom-right, rather than on a row of its own under
   // the player. Only the built-in player leaves room for it there.
   const isVoiceNote = !!currentMessage?.audio && !currentMessage?.text && !isVideoNote &&
-    !currentMessage?.image && !currentMessage?.video && !currentMessage?.location &&
+    !currentMessage?.image && !hasVideo && !currentMessage?.location &&
     !props.renderMessageAudio
 
   // A bare file keeps its time on the size line too.
   const isFileNote = !!currentMessage?.file && !currentMessage?.text && !currentMessage?.image &&
-    !currentMessage?.video && !currentMessage?.audio && !currentMessage?.location &&
+    !hasVideo && !currentMessage?.audio && !currentMessage?.location &&
     !props.renderMessageFile
 
   // Big emoji: a text of nothing
@@ -77,11 +79,11 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
   const bigEmojiCount = useMemo(() => {
     if (!bigEmojiMaxCount || !currentMessage?.text || props.renderMessageText || props.renderCustomView)
       return 0
-    if (currentMessage.image || currentMessage.video || currentMessage.audio || currentMessage.location ||
+    if (currentMessage.image || hasVideo || currentMessage.audio || currentMessage.location ||
       currentMessage.file || currentMessage.replyMessage || currentMessage.quickReplies || currentMessage.linkPreview)
       return 0
     return countEmojiOnly(currentMessage.text, bigEmojiMaxCount)
-  }, [bigEmojiMaxCount, currentMessage, props.renderMessageText, props.renderCustomView])
+  }, [bigEmojiMaxCount, currentMessage, hasVideo, props.renderMessageText, props.renderCustomView])
   const isBigEmoji = bigEmojiCount > 0
 
   // The web page preview under the text, for the first link in it.
@@ -98,7 +100,7 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
   // Photos, videos and maps without a caption are media bubbles: all four corners rounded
   // and no tail.
   const isMediaBubble = !currentMessage?.text &&
-    (!!currentMessage?.image || !!currentMessage?.video || !!currentMessage?.location)
+    (!!currentMessage?.image || hasVideo || !!currentMessage?.location)
   const hasTail = theme.bubble.hasTail && !isGroupedWithNext && !isVideoNote && !isMediaBubble && !isBigEmoji
 
   // Corners: 17 everywhere, 6 on the tail side
@@ -167,10 +169,10 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
     // A link preview under the text puts the time on a line of its own below it.
     if (currentMessage?.text)
       return props.renderMessageText || hasLinkPreview ? 'row' : 'inline'
-    if (currentMessage?.image && !currentMessage.video && !currentMessage.location && !currentMessage.audio && !props.renderMessageImage)
+    if (currentMessage?.image && !hasVideo && !currentMessage.location && !currentMessage.audio && !props.renderMessageImage)
       return 'overlay'
     return 'row'
-  }, [isVideoNote, isBigEmoji, hasLinkPreview, isVoiceNote, isFileNote, theme, props.renderTime, props.isCustomViewBottom, props.renderCustomView, props.renderMessageText, props.renderMessageImage, hasDefaultReactions, currentMessage])
+  }, [isVideoNote, isBigEmoji, hasLinkPreview, isVoiceNote, isFileNote, theme, props.renderTime, props.isCustomViewBottom, props.renderCustomView, props.renderMessageText, props.renderMessageImage, hasDefaultReactions, hasVideo, currentMessage])
 
   // The sender's name shows on the first message of someone else's run, in chats that name
   // senders; like a sticker, big emoji go without it.
@@ -183,6 +185,7 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
   return {
     visualPosition,
     isRTL,
+    hasVideo,
     isVideoNote,
     isVoiceNote,
     isFileNote,

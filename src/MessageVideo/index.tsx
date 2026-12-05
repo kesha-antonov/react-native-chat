@@ -2,6 +2,7 @@ import React, { useContext, useInsertionEffect, useRef } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import { MediaCard } from '../components/MediaCard'
 import { LiftedPlaybackContext } from '../components/mediaPlayback'
+import { transferState } from '../components/mediaTransfer'
 import { isFreshOutgoingNote } from '../components/voiceWaveform'
 import { IMessage, MessageVideoProps } from '../Models'
 import { NOTE_SIZE_RATIO, PLAYING_NOTE_INSET } from './constants'
@@ -35,22 +36,31 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
     sourceRef.current = { messageId, uri: roundUri }
   })
 
-  if (!uri)
+  if (!currentMessage || (!uri && !transferState(currentMessage)))
     return null
 
   const noteStyle = { width: noteSize, height: noteSize, borderRadius: noteSize / 2 }
+  const messageStyle = [
+    styles.container,
+    isNote && styles.noteContainer,
+    // A note follows its sender's side; hardcoding flex-end detached an
+    // incoming note from the left edge of its row.
+    isNote && (position === 'right' ? styles.noteRight : styles.noteLeft),
+    containerStyle,
+  ]
+
+  if (!uri)
+    return (
+      <View style={messageStyle}>
+        <View>
+          <View style={[isNote ? [styles.note, noteStyle] : styles.video, videoStyle]} />
+          <VideoTransferOverlay message={currentMessage} />
+        </View>
+      </View>
+    )
 
   return (
-    <View
-      style={[
-        styles.container,
-        isNote && styles.noteContainer,
-        // A note follows its sender's side; hardcoding flex-end detached an
-        // incoming note from the left edge of its row.
-        isNote && (position === 'right' ? styles.noteRight : styles.noteLeft),
-        containerStyle,
-      ]}
-    >
+    <View style={messageStyle}>
       {isExpoVideoAvailable && (!isNote || isRoundNotePlayerAvailable)
         ? isNote
           ? lifted && currentMessage?._id != null
