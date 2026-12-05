@@ -52,6 +52,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     loadEarlierMessagesProps,
     forwardRef,
     scrollToBottomComponent: scrollToBottomComponentProp,
+    renderScrollToBottomUnreadCount,
     renderDay: renderDayProp,
     isDayAnimationEnabled = true,
   } = props
@@ -278,6 +279,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
           style={scrollToBottomStyle}
           contentStyle={scrollToBottomContentStyle}
           scrollToBottomComponent={scrollToBottomComponentProp}
+          renderScrollToBottomUnreadCount={renderScrollToBottomUnreadCount}
         />
       </KeyboardLiftedOverlay>
       {isDayAnimationEnabled && (

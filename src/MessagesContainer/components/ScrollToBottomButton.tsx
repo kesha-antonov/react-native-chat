@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
 import stylesCommon from '../../styles'
 import styles, { createThemedStyles } from '../styles'
+import { MessagesContainerProps } from '../types'
 import { PageDownCounter } from './PageDownCounter'
 
 const SCROLL_BUTTON_RISE = 80
@@ -32,6 +33,7 @@ interface ScrollToBottomButtonProps {
   style?: StyleProp<ViewStyle>
   contentStyle?: StyleProp<ViewStyle>
   scrollToBottomComponent?: () => React.ReactNode
+  renderScrollToBottomUnreadCount?: MessagesContainerProps['renderScrollToBottomUnreadCount']
 }
 
 /**
@@ -47,6 +49,7 @@ export function ScrollToBottomButton ({
   style: scrollToBottomStyle,
   contentStyle: scrollToBottomContentStyle,
   scrollToBottomComponent: scrollToBottomComponentProp,
+  renderScrollToBottomUnreadCount,
 }: ScrollToBottomButtonProps) {
   const themedStyles = useThemedStyles(createThemedStyles)
   const theme = useTheme()
@@ -88,6 +91,11 @@ export function ScrollToBottomButton ({
     scrollToBottomPressed.set(withTiming(0, { duration: 150 }))
   }, [scrollToBottomPressScale, scrollToBottomPressed])
 
+  const unreadBadge = useMemo(
+    () => isEnabled && isVisible ? renderScrollToBottomUnreadCount?.(unreadCount) : undefined,
+    [isEnabled, isVisible, renderScrollToBottomUnreadCount, unreadCount]
+  )
+
   const scrollToBottomContent = useMemo(() => {
     return (
       <Animated.View
@@ -108,14 +116,18 @@ export function ScrollToBottomButton ({
           style={[styles.scrollToBottomPressed, themedStyles.scrollToBottomPressed, scrollToBottomPressedStyle]}
         />
         {renderScrollBottomComponent()}
-        <PageDownCounter
-          count={unreadCount}
-          style={[styles.scrollToBottomBadge, themedStyles.scrollToBottomBadge]}
-          textStyle={themedStyles.scrollToBottomBadgeText}
-        />
+        {unreadBadge
+          ? <View pointerEvents='none' style={styles.scrollToBottomBadgePosition}>{unreadBadge.content}</View>
+          : (
+            <PageDownCounter
+              count={unreadCount}
+              style={[styles.scrollToBottomBadgePosition, styles.scrollToBottomBadge, themedStyles.scrollToBottomBadge]}
+              textStyle={themedStyles.scrollToBottomBadgeText}
+            />
+          )}
       </Animated.View>
     )
-  }, [scrollToBottomStyleAnim, scrollToBottomContentStyle, renderScrollBottomComponent, themedStyles, unreadCount, theme, scrollToBottomPressedStyle])
+  }, [scrollToBottomStyleAnim, scrollToBottomContentStyle, renderScrollBottomComponent, themedStyles, unreadBadge, unreadCount, theme, scrollToBottomPressedStyle])
 
   if (!isEnabled || !isVisible)
     return null
@@ -127,6 +139,7 @@ export function ScrollToBottomButton ({
       onPressIn={handleScrollToBottomPressIn}
       onPressOut={handleScrollToBottomPressOut}
       accessibilityRole='button'
+      accessibilityLabel={unreadBadge?.accessibilityLabel}
       hitSlop={6}
     >
       {scrollToBottomContent}

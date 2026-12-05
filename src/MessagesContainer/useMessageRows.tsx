@@ -79,6 +79,7 @@ export function useMessageRows<TMessage extends IMessage> (
     renderTypingIndicator: _renderTypingIndicator,
     typingIndicatorStyle: _typingIndicatorStyle,
     scrollToBottomComponent: _scrollToBottomComponent,
+    renderScrollToBottomUnreadCount: _renderScrollToBottomUnreadCount,
     scrollToBottomStyle: _scrollToBottomStyle,
     scrollToBottomContentStyle: _scrollToBottomContentStyle,
     scrollToBottomOffset: _scrollToBottomOffset,
