@@ -1,9 +1,13 @@
 import React, { useContext, useInsertionEffect, useRef } from 'react'
-import { View, useWindowDimensions } from 'react-native'
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { MediaCard } from '../components/MediaCard'
+import { MEDIA_BUTTON_SIZE, MEDIA_LOADER_BACKGROUND, MEDIA_LOADER_ICON } from '../components/MediaLoader'
 import { LiftedPlaybackContext } from '../components/mediaPlayback'
 import { transferState } from '../components/mediaTransfer'
+import { suppressPressAfterHold } from '../components/messagePress'
+import { RadialProgress } from '../components/RadialProgress'
 import { isFreshOutgoingNote } from '../components/voiceWaveform'
+import { useLabels } from '../hooks/useLabels'
 import { IMessage, MessageVideoProps } from '../Models'
 import { NOTE_SIZE_RATIO, PLAYING_NOTE_INSET } from './constants'
 import { ExpoVideoPlayer } from './ExpoVideoPlayer'
@@ -20,8 +24,11 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
   videoStyle,
   videoProps,
   autoPlay,
+  poster,
+  onOpen,
 }: Partial<MessageVideoProps<TMessage>>) {
   const { width, height } = useWindowDimensions()
+  const labels = useLabels()
   // Inside a long-press copy: show what the original plays (see `MirroredRoundNote`).
   const lifted = useContext(LiftedPlaybackContext)
   const shortSide = Math.min(width, height)
@@ -36,7 +43,9 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
     sourceRef.current = { messageId, uri: roundUri }
   })
 
-  if (!currentMessage || (!uri && !transferState(currentMessage)))
+  const isExternal = !isNote && !!onOpen
+  const isTransferring = !!transferState(currentMessage)
+  if (!currentMessage || (!uri && !isTransferring && !isExternal))
     return null
 
   const noteStyle = { width: noteSize, height: noteSize, borderRadius: noteSize / 2 }
@@ -49,11 +58,26 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
     containerStyle,
   ]
 
-  if (!uri)
+  if (!uri || isExternal)
     return (
       <View style={messageStyle}>
         <View>
-          <View style={[isNote ? [styles.note, noteStyle] : styles.video, videoStyle]} />
+          <View style={[isNote ? [styles.note, noteStyle] : styles.video, videoStyle, styles.poster]}>
+            <View style={StyleSheet.absoluteFill} pointerEvents='none' accessibilityElementsHidden importantForAccessibility='no-hide-descendants'>
+              {poster}
+            </View>
+            {isExternal && !isTransferring && (
+              <Pressable
+                {...suppressPressAfterHold}
+                accessibilityRole='button'
+                accessibilityLabel={labels.video}
+                onPress={() => onOpen(currentMessage)}
+                style={[StyleSheet.absoluteFill, styles.noteButton]}
+              >
+                <RadialProgress icon='play' size={MEDIA_BUTTON_SIZE} color={MEDIA_LOADER_ICON} backgroundColor={MEDIA_LOADER_BACKGROUND} />
+              </Pressable>
+            )}
+          </View>
           <VideoTransferOverlay message={currentMessage} />
         </View>
       </View>

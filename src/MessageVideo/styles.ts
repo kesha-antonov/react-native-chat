@@ -29,6 +29,9 @@ export const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: '#000',
   },
+  poster: {
+    overflow: 'hidden',
+  },
   // Drawn above the avatar when shifted over it while playing.
   noteWrapper: {
     zIndex: 1,
