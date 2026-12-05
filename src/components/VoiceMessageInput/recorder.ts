@@ -25,13 +25,13 @@ export const normalizeMetering = (db: number | undefined) => {
 const WAVEFORM_MAX_LEVELS = 100
 
 /**
- * What a voice take adds to the message it is sent as: the file, its length in whole seconds,
+ * What a voice take adds to the message it is sent as: the file, its length in seconds,
  * the levels the microphone metered as `waveform` (at most 100, so the bubble draws the same
  * bars as the take's preview without decoding the file), and `isViewOnce` for a view-once take.
  */
 export const voiceMessageFields = (audio: string, durationMs: number, levels: number[], isViewOnce: boolean): Partial<IMessage> => ({
   audio,
-  duration: Math.round(durationMs / 1000),
+  duration: durationMs / 1000,
   ...(levels.length ? { waveform: levelsFromSamples(levels, Math.min(levels.length, WAVEFORM_MAX_LEVELS)) } : null),
   ...(isViewOnce ? { isViewOnce: true } : null),
 })
