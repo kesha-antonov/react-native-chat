@@ -6,7 +6,7 @@ import { BubbleHighlightTint, useMessageHighlightToken } from '../components/mes
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
 import { IMessage } from '../Models'
 import { getNameColor } from '../Theme'
-import { renderComponentOrElement } from '../utils'
+import { getMessageRowKey, renderComponentOrElement } from '../utils'
 import { BubbleContent, ReactionsDisplayProps } from './BubbleContent'
 import { BubbleMeta, useTimeSpacer } from './BubbleMeta'
 import { BubbleLayout } from './layout'
@@ -44,7 +44,7 @@ function BubbleSurface<TMessage extends IMessage> ({ bubble, layout }: { bubble:
           <GradientBubbleBackground
             stops={gradientStops!}
             mode={theme.bubble.outgoingGradientMode}
-            messageId={currentMessage._id}
+            messageId={getMessageRowKey(currentMessage)}
             bottomGap={isGroupedWithNext ? theme.spacing.withinGroup : theme.spacing.betweenGroups}
             cornerStyle={cornerStyle}
             tailSide={tailSide}

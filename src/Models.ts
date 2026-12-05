@@ -102,6 +102,7 @@ export interface LinkPreview {
 
 export interface IMessage {
   _id: string | number
+  rowKey?: string
   text: string
   /** A Date, or a timestamp in milliseconds (as `Date.now()` gives). */
   createdAt: Date | number

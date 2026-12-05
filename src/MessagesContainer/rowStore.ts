@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useSyncExternalStore } from 're
 import { deepEqual } from '../deepEqual'
 import { warning } from '../logging'
 import { IMessage } from '../Models'
-import { isSameDay, isSameGroup } from '../utils'
+import { getMessageRowKey, isSameDay, isSameGroup } from '../utils'
 
 /** What a row renders: its message, and the neighbours its grouping is decided against. */
 export interface RowEntry<TMessage extends IMessage = IMessage> {
@@ -69,7 +69,7 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
         message.user = { _id: 0 }
       }
 
-      const id = String(message._id)
+      const id = getMessageRowKey(message)
       seen.add(id)
       const previousMessage = isInverted ? messages[i + 1] : messages[i - 1]
       const nextMessage = isInverted ? messages[i - 1] : messages[i + 1]
@@ -120,8 +120,8 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
     return this.entries.get(id)?.entry
   }
 
-  getMessage (id: string | number): TMessage | undefined {
-    return this.entries.get(String(id))?.entry.message
+  getMessageByKey (key: string): TMessage | undefined {
+    return this.entries.get(key)?.entry.message
   }
 
   subscribe (id: string, listener: () => void) {
@@ -158,7 +158,7 @@ export function sameOrder<TMessage extends IMessage> (previous: TMessage[] | und
   if (!previous || previous.length !== messages.length)
     return messages
   for (let i = 0; i < messages.length; i++)
-    if (previous[i]._id !== messages[i]._id)
+    if (previous[i]._id !== messages[i]._id || previous[i].rowKey !== messages[i].rowKey)
       return messages
   return previous
 }

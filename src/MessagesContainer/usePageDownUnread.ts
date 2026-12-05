@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { SharedValue } from 'react-native-reanimated'
 
 import { IMessage } from '../Models'
+import { getMessageRowKey } from '../utils'
 import { ListState, NEWEST_SLOP } from './listState'
 import { PageDownReturn } from './pageDownReturn'
 
@@ -39,20 +40,19 @@ export function usePageDownUnread<TMessage extends IMessage> ({
   // The counter on the scroll-to-bottom button: messages that
   // arrive while away from the newest one count up and bring the button up; each counts down
   // as it scrolls into view (read), and the count clears when the button goes.
-  const unreadIdsRef = useRef(new Set<string | number>())
+  const unreadKeysRef = useRef(new Set<string>())
   const [unreadCount, setUnreadCount] = useState(0)
-  const newestMessageId = messages.length > 0
-    ? (isInverted ? messages[0] : messages[messages.length - 1])?._id
-    : undefined
-  const previousNewestIdRef = useRef(newestMessageId)
+  const newestMessage = isInverted ? messages[0] : messages[messages.length - 1]
+  const newestKey = newestMessage && getMessageRowKey(newestMessage)
+  const previousNewestKeyRef = useRef(newestKey)
   useEffect(() => {
-    const previousNewestId = previousNewestIdRef.current
-    previousNewestIdRef.current = newestMessageId
+    const previousNewestKey = previousNewestKeyRef.current
+    previousNewestKeyRef.current = newestKey
 
-    if (!isScrollToBottomEnabled || previousNewestId == null || newestMessageId === previousNewestId)
+    if (!isScrollToBottomEnabled || previousNewestKey === undefined || newestKey === previousNewestKey)
       return
 
-    const previousIndex = messages.findIndex(message => message._id === previousNewestId)
+    const previousIndex = messages.findIndex(message => getMessageRowKey(message) === previousNewestKey)
     if (previousIndex < 0)
       return
 
@@ -65,7 +65,7 @@ export function usePageDownUnread<TMessage extends IMessage> ({
     const state = listState()
     const isAtNewest = state ? state.isFollowingEnd || state.isNearEnd : distanceFromNewestSV.get() <= NEWEST_SLOP
     if (isFromMe || isAtNewest) {
-      unreadIdsRef.current.clear()
+      unreadKeysRef.current.clear()
       setUnreadCount(0)
       return
     }
@@ -75,24 +75,24 @@ export function usePageDownUnread<TMessage extends IMessage> ({
       return
 
     if (isScrollToBottomBadgeEnabled) {
-      incoming.forEach(message => unreadIdsRef.current.add(message._id))
-      setUnreadCount(unreadIdsRef.current.size)
+      incoming.forEach(message => unreadKeysRef.current.add(getMessageRowKey(message)))
+      setUnreadCount(unreadKeysRef.current.size)
     }
     isShownByScroll.set(false)
     isScrollToBottomShown.set(true)
-  }, [newestMessageId, messages, isInverted, userId, isScrollToBottomEnabled, isScrollToBottomBadgeEnabled, distanceFromNewestSV, isShownByScroll, isScrollToBottomShown, listState])
+  }, [newestKey, messages, isInverted, userId, isScrollToBottomEnabled, isScrollToBottomBadgeEnabled, distanceFromNewestSV, isShownByScroll, isScrollToBottomShown, listState])
 
   // Read as they come into view.
-  const markRowsSeen = useCallback((ids: (string | number)[]) => {
-    if (unreadIdsRef.current.size === 0)
+  const markRowsSeen = useCallback((keys: string[]) => {
+    if (unreadKeysRef.current.size === 0)
       return
 
     let changed = false
-    for (const id of ids)
-      changed = unreadIdsRef.current.delete(id) || changed
+    for (const key of keys)
+      changed = unreadKeysRef.current.delete(key) || changed
 
     if (changed)
-      setUnreadCount(unreadIdsRef.current.size)
+      setUnreadCount(unreadKeysRef.current.size)
   }, [])
 
   // Through a ref: the callback changes with every new message, and re-running this then would
@@ -105,7 +105,7 @@ export function usePageDownUnread<TMessage extends IMessage> ({
   })
   useEffect(() => {
     if (!isScrollToBottomVisible) {
-      unreadIdsRef.current.clear()
+      unreadKeysRef.current.clear()
       setUnreadCount(0)
       clearPageDownReturnRef.current?.()
     }

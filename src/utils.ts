@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { IMessage } from './Models'
 
+export const getMessageRowKey = (message: IMessage): string => message.rowKey ?? String(message._id)
+
 export function renderComponentOrElement<TProps extends Record<string, any>>(
   component: React.ComponentType<TProps> | React.ReactElement | ((props: TProps) => React.ReactNode) | null | undefined,
   props: TProps

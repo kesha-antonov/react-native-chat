@@ -20,7 +20,7 @@ import { AnimatedList } from '../MessagesContainer'
 import { IMessage, User } from '../Models'
 import { sanitizeMessages } from '../sanitizeMessage'
 import stylesCommon from '../styles'
-import { renderComponentOrElement } from '../utils'
+import { getMessageRowKey, renderComponentOrElement } from '../utils'
 import { ChatBackground } from './ChatBackground'
 import { ChatMessageList } from './ChatMessageList'
 import { ChatProviders } from './ChatProviders'
@@ -101,15 +101,16 @@ export function Chat<TMessage extends IMessage = IMessage> (
 
   useImperativeHandle(props.chatRef, () => ({
     scrollToMessage: (messageId, options) => {
+      const message = messagesRef.current.find(message => message._id === messageId)
       messagesContainerRef.current?.scrollToKey({
-        key: String(messageId),
+        key: message ? getMessageRowKey(message) : String(messageId),
         animated: options?.animated ?? true,
         viewPosition: options?.viewPosition ?? 0.5,
       })
       if (options?.isHighlighted)
         highlightStore.highlight(messageId)
     },
-  }), [messagesContainerRef, highlightStore])
+  }), [messagesContainerRef, messagesRef, highlightStore])
 
   // Rebuilt on the way down to the list, so it has to keep its identity across renders that
   // change nothing: it is passed through `MessagesContainer` into every row, and `Item`'s memo
