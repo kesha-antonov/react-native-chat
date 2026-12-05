@@ -82,6 +82,13 @@ const ExpoAudioPlayer = ({
   const duration: number = status?.duration || durationProp || 0
   const currentTime: number = status?.currentTime ?? 0
   const progress = duration > 0 ? Math.min(1, currentTime / duration) : 0
+  const readTime = useCallback((): number => {
+    try {
+      return player.currentTime
+    } catch {
+      return NaN
+    }
+  }, [player])
 
   const { markReadRef, onTranscribe, onViewOnceEnd } = useNotePlaybackOptions(messageId)
   const transcribe = useTranscription(message, messageId, transcription, onTranscribe)
@@ -293,6 +300,10 @@ const ExpoAudioPlayer = ({
             text={transcription}
             isOpen={transcribe.isOpen}
             color={styles.transcriptionColor.color}
+            words={message?.transcriptionWords}
+            clock={isCurrent && !viewOnce.isSpent && !status?.didJustFinish
+              ? isPlaying ? { readTime } : currentTime
+              : undefined}
           />
         </View>
       )}
