@@ -67,6 +67,7 @@ export interface TimeProps<TMessage extends IMessage> {
   containerStyle?: LeftRightStyle<ViewStyle>
   timeTextStyle?: LeftRightStyle<TextStyle>
   timeFormat?: string
+  formatTimeLabel?: (message: TMessage, label: string) => string
 }
 
 export const Time = <TMessage extends IMessage = IMessage>({
@@ -75,6 +76,7 @@ export const Time = <TMessage extends IMessage = IMessage>({
   currentMessage,
   timeFormat = TIME_FORMAT,
   timeTextStyle,
+  formatTimeLabel,
 }: TimeProps<TMessage>) => {
   const { getLocale } = useChatContext()
   const labels = useLabels()
@@ -84,8 +86,9 @@ export const Time = <TMessage extends IMessage = IMessage>({
     if (!currentMessage)
       return null
 
-    return formatMessageTime(currentMessage, getLocale(), timeFormat, labels.edited)
-  }, [currentMessage, getLocale, timeFormat, labels.edited])
+    const label = formatMessageTime(currentMessage, getLocale(), timeFormat, labels.edited)
+    return formatTimeLabel?.(currentMessage, label) ?? label
+  }, [currentMessage, getLocale, timeFormat, labels.edited, formatTimeLabel])
 
   if (!currentMessage)
     return null

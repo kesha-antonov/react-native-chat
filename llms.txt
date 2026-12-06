@@ -114,6 +114,7 @@ backend confirms. Voice notes, files and media show the same clock / ✓ / ✓�
 - `colorScheme` - `'light' | 'dark'` to force a scheme; omit to follow the system
 - `locale` + `labels` - 15 built-in translations (es, fr, de, ru, zh, ar, pt, ja, ko, it, tr, hi, nl, pl, id; English is the default, `pt-BR` falls back to `pt`) and per-string overrides
 - `renderBubble`, `renderMessageText`, `renderAvatar`, `renderInputToolbar`, … - override any component
+- When rendering a custom `Bubble`, pass `mediaOverlay={{ background }}` to place the built-in time and ticks over uncaptioned media, with an optional custom background. Pass `formatTimeLabel(message, defaultLabel)` to customize the timestamp text without changing its layout.
 - `isTyping` - typing indicator
 - `loadEarlierMessagesProps` - `{ isAvailable, onPress, isLoading, isInfiniteScrollEnabled }`
 - `isScrollToBottomEnabled` (default on, with an unread badge), `listProps` (props for the underlying [Legend List](https://legendapp.com/open-source/list/), which renders oldest first)

@@ -93,6 +93,7 @@ export const createBubbleStyles = (theme: ChatTheme) => {
 
     // The time pill over a photo: 17 tall, radius 8, 6 in from the photo's corner,
     // `mediaTimeBackground` with white text.
+    customMediaMeta: { backgroundColor: 'transparent', overflow: 'hidden' },
     mediaMeta: {
       position: 'absolute',
       bottom: 8,
