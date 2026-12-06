@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Features
+- `IMessage.rowKey` keeps an optimistic message's row mounted when the server replaces its `_id` ([#50](https://github.com/kesha-antonov/react-native-chat/pull/50))
+- `transcriptionWords` on a voice or round note highlights the spoken word in its open transcript during playback ([#53](https://github.com/kesha-antonov/react-native-chat/pull/53))
+- `MessageVideo` takes `poster` and `onOpen(message)`: a regular video opens in the app's own viewer from its poster, without an inline player ([#54](https://github.com/kesha-antonov/react-native-chat/pull/54))
+- `<AttachmentMenu inline />` draws the built-in attachment sheet inside the app's own overlay instead of a native modal, and closes on Android Back ([#55](https://github.com/kesha-antonov/react-native-chat/pull/55))
+- `renderScrollToBottomUnreadCount(count)` replaces the unread badge on the scroll-to-bottom button and can label the button for screen readers ([#56](https://github.com/kesha-antonov/react-native-chat/pull/56))
+
+### 🐛 Fixes
+- Editing a message no longer writes into a controlled `text` draft; the draft comes back once the edit is saved or cancelled ([#48](https://github.com/kesha-antonov/react-native-chat/pull/48))
+- The chat's own viewability config and an app's `viewabilityConfigCallbackPairs` get separate ids, so each tracks visible rows on its own ([#49](https://github.com/kesha-antonov/react-native-chat/pull/49))
+- A sent voice note keeps its exact length in `duration` instead of whole seconds ([#51](https://github.com/kesha-antonov/react-native-chat/pull/51))
+- A video or round note without a URI shows its download or upload controls: set `video: ''` or `videoNote: true` with `transfer` or `isDownloadRequired` ([#52](https://github.com/kesha-antonov/react-native-chat/pull/52))
+
 ## [7.3.0] - 2026-12-03
 
 ### ✨ Features
