@@ -483,6 +483,7 @@ Messages, system messages, and quick replies follow the structure defined in [Mo
 ```typescript
 interface IMessage {
   _id: string | number
+  rowKey?: string
   text: string
   createdAt: Date | number
   user: User
@@ -594,7 +595,7 @@ Every group below is collapsed - open the one you need.
 
 ### Refs
 
-- **`messagesContainerRef`** _(`LegendListRef`)_ - Ref to the message list, a [Legend List](https://legendapp.com/open-source/list/) ref: `scrollToEnd`, `scrollToKey` (keys are message `_id`s as strings), `scrollToIndex`, `getState`. Indexes count from the oldest message
+- **`messagesContainerRef`** _(`LegendListRef`)_ - Ref to the message list, a [Legend List](https://legendapp.com/open-source/list/) ref: `scrollToEnd`, `scrollToKey` (keys are `message.rowKey ?? String(message._id)`), `scrollToIndex`, `getState`. Indexes count from the oldest message
 - **`textInputRef`** _(TextInput ref)_ - Ref to the text input
 - **`chatRef`** _(`ChatHandle` ref)_ - `chatRef.current.scrollToMessage(id, { animated, viewPosition, isHighlighted })` scrolls to a message, also one far up the history, and with `isHighlighted` flashes it the way a tapped quote does. For a search result or a deep link
 
@@ -1673,6 +1674,8 @@ const renderBubble = useCallback(props => <MyBubble {...props} />, [])
 <summary><strong>Messages, neighbours, context props and virtualization tuning</strong></summary>
 
 **Keep messages immutable.** Update a message by replacing its object (e.g. `Chat.append(...)`, or `messages.map(m => m._id === id ? { ...m, sent: true } : m)`), never by mutating it in place. A store that rebuilds every message object on each update still only re-renders what changed - unchanged messages are compared by content.
+
+If the server replaces an optimistic message's `_id`, give it a unique `rowKey` before inserting it and keep that key when applying the server response. Use a key that does not match another message's `rowKey` or stringified `_id`. The row stays mounted, and message actions and `chatRef.scrollToMessage` keep using `_id`.
 
 **Neighbours are for grouping.** `previousMessage` / `nextMessage` handed to `renderMessage`, `renderBubble` or `renderAvatar` are kept current for what decides grouping (sender, day, time apart, whether there is one). A row does not re-render because a neighbour's text, status or reactions changed, so do not draw those from a neighbour.
 

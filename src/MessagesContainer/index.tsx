@@ -169,7 +169,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     pageDownReturn,
   })
 
-  const viewabilityPairs = useViewabilityPairs(listProps, markRowsSeen)
+  const viewabilityPairs = useViewabilityPairs(listProps, markRowsSeen, rowStore, orderedData)
 
   useDaysPositions({
     messages,

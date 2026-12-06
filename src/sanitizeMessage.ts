@@ -26,7 +26,7 @@ const isId = (value: unknown): value is string | number =>
 const asText = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : isFiniteNumber(value) ? String(value) : undefined
 
-const OPTIONAL_STRINGS = ['image', 'imagePlaceholder', 'video', 'audio', 'transcription'] as const
+const OPTIONAL_STRINGS = ['image', 'imagePlaceholder', 'video', 'audio', 'transcription', 'rowKey'] as const
 
 export function cleanUser (user: unknown): User | undefined {
   if (!isObject(user))
@@ -246,6 +246,7 @@ export function sanitizeMessages<TMessage extends IMessage> (messages: TMessage[
     return []
 
   let result: TMessage[] | null = null
+  let hasRowKeys = false
   const seen = new Set<string>()
   for (let i = 0; i < messages.length; i++) {
     const clean = sanitizeMessage(messages[i])
@@ -253,6 +254,8 @@ export function sanitizeMessages<TMessage extends IMessage> (messages: TMessage[
     const id = String(clean._id)
     const isDuplicate = hasId && seen.has(id)
     seen.add(id)
+    if (hasId && !isDuplicate && clean.rowKey !== undefined)
+      hasRowKeys = true
     if (clean !== messages[i] || isDuplicate || !hasId) {
       if (result === null)
         result = messages.slice(0, i)
@@ -265,6 +268,21 @@ export function sanitizeMessages<TMessage extends IMessage> (messages: TMessage[
         result.push(clean)
     } else if (result !== null) {
       result.push(clean)
+    }
+  }
+  if (hasRowKeys) {
+    const sanitized = result ?? messages
+    for (let i = 0; i < sanitized.length; i++) {
+      const message = sanitized[i]
+      const key = message.rowKey
+      if (key === undefined || key === String(message._id))
+        continue
+      if (seen.has(key)) {
+        result ??= messages.slice()
+        result[i] = { ...message, rowKey: undefined }
+      } else {
+        seen.add(key)
+      }
     }
   }
   return result ?? messages

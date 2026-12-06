@@ -3,6 +3,7 @@ import { SharedValue } from 'react-native-reanimated'
 
 import { IMessage } from '../Models'
 import { createStore } from '../store'
+import { getMessageRowKey } from '../utils'
 import { MessageRow } from './components/Item'
 import { RowTargets, useStableRowConfig } from './rowConfig'
 import { MessageRowStore, sameOrder } from './rowStore'
@@ -114,10 +115,10 @@ export function useMessageRows<TMessage extends IMessage> (
   }, [rowTargets, firstUnreadMessageId])
 
   const renderItem = useCallback(({ item }: { item: unknown }): React.ReactElement =>
-    <MessageRow id={String((item as TMessage)._id)} />
+    <MessageRow id={getMessageRowKey(item as TMessage)} />
   , [])
 
-  const keyExtractor = useCallback((item: unknown) => String((item as TMessage)._id), [])
+  const keyExtractor = useCallback((item: unknown) => getMessageRowKey(item as TMessage), [])
 
   return { rowStore, orderedData, initialScroll, rowConfig, rowTargets, renderItem, keyExtractor }
 }

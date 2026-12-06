@@ -1,8 +1,10 @@
-import { useContext, useInsertionEffect, useState } from 'react'
+import { useContext, useInsertionEffect, useLayoutEffect, useState } from 'react'
 import type { ViewabilityConfigCallbackPair } from '@legendapp/list/react-native'
 
 import { MediaPlaybackContext, MediaPlaybackController } from '../components/mediaPlayback'
 import { IMessage } from '../Models'
+import { getMessageRowKey } from '../utils'
+import { MessageRowStore } from './rowStore'
 import { AnimatedListProps } from './types'
 
 // Any pixel of a row on screen counts: the playing round note floats only once
@@ -19,32 +21,45 @@ type ViewableItemsChanged = NonNullable<ViewabilityConfigCallbackPair['onViewabl
  */
 function createViewabilityRelay (
   initialMediaController: MediaPlaybackController | null,
-  initialConsumer: ViewableItemsChanged | null | undefined
+  initialConsumer: ViewableItemsChanged | null | undefined,
+  rowStore: MessageRowStore
 ) {
   let mediaController = initialMediaController
-  let markRowsSeen: (ids: (string | number)[]) => void = () => {}
+  let markRowsSeen: (keys: string[]) => void = () => {}
   let consumer = initialConsumer
-  const onRowsViewable: ViewableItemsChanged = ({ viewableItems }) => {
+  let visibleKeys: string[] | undefined
+  const reportVisibleMessages = () => {
+    if (!visibleKeys || !mediaController)
+      return
+
     const ids: (string | number)[] = []
-    for (const token of viewableItems) {
-      const id = (token.item as IMessage | undefined)?._id
-      if (id != null)
-        ids.push(id)
+    for (const key of visibleKeys) {
+      const message = rowStore.getMessageByKey(key)
+      if (message)
+        ids.push(message._id)
     }
-    mediaController?.setViewableMessages(ids)
-    markRowsSeen(ids)
+    mediaController.setViewableMessages(ids)
+  }
+  const onRowsViewable: ViewableItemsChanged = ({ viewableItems }) => {
+    const keys: string[] = []
+    for (const { item } of viewableItems)
+      if (item)
+        keys.push(getMessageRowKey(item))
+    visibleKeys = keys
+    reportVisibleMessages()
+    markRowsSeen(keys)
   }
   const onConsumerViewable: ViewableItemsChanged = info => consumer?.(info)
   const update = (next: {
     mediaController: MediaPlaybackController | null
-    markRowsSeen: (ids: (string | number)[]) => void
+    markRowsSeen: (keys: string[]) => void
     consumer: ViewableItemsChanged | null | undefined
   }) => {
     mediaController = next.mediaController
     markRowsSeen = next.markRowsSeen
     consumer = next.consumer
   }
-  return { onRowsViewable, onConsumerViewable, update }
+  return { onRowsViewable, onConsumerViewable, reportVisibleMessages, update }
 }
 
 /**
@@ -53,14 +68,16 @@ function createViewabilityRelay (
  */
 export function useViewabilityPairs<TMessage extends IMessage> (
   listProps: AnimatedListProps<TMessage> | undefined,
-  markRowsSeen: (ids: (string | number)[]) => void
+  markRowsSeen: (keys: string[]) => void,
+  rowStore: MessageRowStore<TMessage>,
+  orderedData: TMessage[]
 ) {
   // Which rows are on screen, for the floating round note. The list reads viewability
   // callbacks once, at mount, and FlatList refuses
   // `onViewableItemsChanged` alongside `viewabilityConfigCallbackPairs`, so a
   // consumer's own handler is folded into the pairs here, read through a relay.
   const mediaController = useContext(MediaPlaybackContext)
-  const [viewabilityRelay] = useState(() => createViewabilityRelay(mediaController, listProps?.onViewableItemsChanged))
+  const [viewabilityRelay] = useState(() => createViewabilityRelay(mediaController, listProps?.onViewableItemsChanged, rowStore))
   const [viewabilityPairs] = useState(() => {
     const pairs: ViewabilityConfigCallbackPair[] = [{
       viewabilityConfig: ROW_ON_SCREEN_CONFIG,
@@ -97,6 +114,9 @@ export function useViewabilityPairs<TMessage extends IMessage> (
   useInsertionEffect(() => {
     viewabilityRelay.update({ mediaController, markRowsSeen, consumer: consumerOnViewableItemsChanged })
   })
+  useLayoutEffect(() => {
+    viewabilityRelay.reportVisibleMessages()
+  }, [viewabilityRelay, orderedData])
 
   return viewabilityPairs
 }

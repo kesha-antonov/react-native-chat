@@ -6,7 +6,7 @@ import { UnreadSeparator } from '../../../components/UnreadSeparator'
 import { Day } from '../../../Day'
 import { Message, MessageProps } from '../../../Message'
 import { IMessage } from '../../../Models'
-import { isSameDay } from '../../../utils'
+import { getMessageRowKey, isSameDay } from '../../../utils'
 import { MessageRowConfigContext, useRowSettings } from '../../rowConfig'
 import { useRowEntry } from '../../rowStore'
 import { DAY_HANDOFF_OFFSET, dayPositionScreenTop, findDayPosition } from '../dayLayout'
@@ -149,7 +149,7 @@ const ItemComponent = <TMessage extends IMessage>(props: ItemProps<TMessage>) =>
 
   return (
     // do not remove key. it helps to get correct position of the day container
-    <View key={String(props.currentMessage._id)}>
+    <View key={getMessageRowKey(props.currentMessage)}>
       {isDayBoundary && (isDayAnimationEnabled
         ? <AnimatedDayWrapper<TMessage> {...props} />
         : <DayWrapper<TMessage> {...messageProps as MessageProps<TMessage>} />)}
@@ -171,9 +171,10 @@ const ItemComponent = <TMessage extends IMessage>(props: ItemProps<TMessage>) =>
  */
 const MessageRowComponent = ({ id }: { id: string }) => {
   const entry = useRowEntry(id)
+  const messageId = entry?.message._id
   // Only this row's answer: the bar moving re-renders the two rows it concerns, not all of them.
   const isFirstUnread = useRowSettings(targets =>
-    targets.firstUnreadMessageId != null && String(targets.firstUnreadMessageId) === id)
+    messageId != null && targets.firstUnreadMessageId != null && String(targets.firstUnreadMessageId) === String(messageId))
   const config = useContext(MessageRowConfigContext) as unknown as Omit<ItemProps<IMessage>, 'currentMessage' | 'position'>
 
   if (!entry)

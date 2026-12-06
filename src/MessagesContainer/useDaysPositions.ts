@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { SharedValue } from 'react-native-reanimated'
 
 import { IMessage } from '../Models'
-import { isSameDay } from '../utils'
+import { getMessageRowKey, isSameDay } from '../utils'
 import { ListState } from './listState'
 import { MessageRowStore } from './rowStore'
 import { DaysPositions } from './types'
@@ -35,7 +35,7 @@ export function useDaysPositions<TMessage extends IMessage> ({
     for (let i = 0; i < messages.length; i++) {
       const previous = isInverted ? messages[i + 1] : messages[i - 1]
       if (!previous || !isSameDay(messages[i], previous))
-        ids.push(String(messages[i]._id))
+        ids.push(getMessageRowKey(messages[i]))
     }
     return ids
   }, [messages, isInverted])
@@ -63,7 +63,7 @@ export function useDaysPositions<TMessage extends IMessage> ({
 
     const initial: DaysPositions = {}
     const unsubscribes = dayStartIds.map(id => {
-      const message = rowStore.getMessage(id)
+      const message = rowStore.getMessageByKey(id)
       const date = new Date(message?.createdAt ?? 0)
       const entry = (y: number): DaysPositions[string] => ({
         x: 0,
