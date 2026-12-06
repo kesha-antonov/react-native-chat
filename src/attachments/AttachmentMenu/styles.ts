@@ -18,6 +18,9 @@ export type Styles = ReturnType<typeof createStyles>
 export const createStyles = (theme: ChatTheme) => {
   const colors = theme.attachments
   return StyleSheet.create({
+    inlineHost: {
+      overflow: 'hidden',
+    },
     dim: {
       backgroundColor: colors.dim,
     },

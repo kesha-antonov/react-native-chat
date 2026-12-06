@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
+  BackHandler,
+  LayoutChangeEvent,
   Modal,
   Pressable,
   StyleSheet,
@@ -46,6 +48,8 @@ import { TabPanel } from './TabPanel'
 import { useSheetPresence } from './useSheetPresence'
 
 export interface AttachmentMenuProps {
+  /** Renders inside the host view instead of a native modal. */
+  inline?: boolean
   visible: boolean
   tabs: AttachmentTab[]
   onClose: () => void
@@ -62,7 +66,7 @@ export interface AttachmentMenuProps {
  * over a floating pill of tabs. Picking photos numbers them and swaps the tabs for a caption and
  * a "Send N" button; File, Camera and (without the grid) Gallery hand over to the system pickers.
  */
-export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGalleryGridEnabled = true }: AttachmentMenuProps) {
+export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGalleryGridEnabled = true, inline = false }: AttachmentMenuProps) {
   const pickFile = pickers?.file ?? pickDocuments
   const pickCamera = pickers?.camera ?? (hasImagePickerCamera() ? takePhoto : undefined)
   const pickLocation = pickers?.location ?? getCurrentLocation
@@ -70,7 +74,14 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
   const styles = useThemedStyles(createStyles)
   const isDark = useColorScheme() === 'dark'
   const insets = useWindowInsets()
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions()
+  const window = useWindowDimensions()
+  const [inlineSize, setInlineSize] = useState<{ width: number, height: number }>()
+  const screenWidth = (inline ? inlineSize?.width : undefined) ?? window.width
+  const screenHeight = (inline ? inlineSize?.height : undefined) ?? window.height
+  const onInlineLayout = useCallback(({ nativeEvent: { layout: { width, height } } }: LayoutChangeEvent) => {
+    if (width > 0 && height > 0)
+      setInlineSize(previous => previous?.width === width && previous.height === height ? previous : { width, height })
+  }, [])
 
   const hasGrid = isGalleryGridEnabled && tabs.includes('gallery') && hasMediaLibrary()
   const contentTabs = useMemo(() => tabs.filter(tab => (tab === 'gallery' && hasGrid) || tab === 'location' || tab === 'gallery'), [tabs, hasGrid])
@@ -92,7 +103,7 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
   }, [visible, resetLocation])
 
   const scrollY = useSharedValue(0)
-  const gridMode = useSharedValue(1)
+  const gridMode = useSharedValue(inline && !hasGrid ? 0 : 1)
   const captionShown = useSharedValue(0)
   const contentShift = useSharedValue(0)
 
@@ -128,6 +139,16 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
     resetLocation()
     close(onClose)
   }, [close, onClose, resetLocation])
+  useEffect(() => {
+    if (!inline || !isMounted)
+      return
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      dismiss()
+      return true
+    })
+    return () => subscription.remove()
+  }, [inline, isMounted, dismiss])
   // Closes the sheet, then runs `action` (a system picker must not present over the sheet).
   const closeThen = useCallback((action: () => void) => {
     resetLocation()
@@ -256,8 +277,8 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
   if (!isMounted)
     return null
 
-  return (
-    <Modal transparent visible animationType='none' onRequestClose={dismiss} statusBarTranslucent>
+  const sheet = (
+    <>
       <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} pointerEvents='none' />
       <Animated.View style={[StyleSheet.absoluteFill, sheetStyle]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel='dismiss' />
@@ -320,6 +341,15 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
           />
         )}
       </Animated.View>
+    </>
+  )
+
+  if (inline)
+    return <View style={[StyleSheet.absoluteFill, styles.inlineHost]} onLayout={onInlineLayout} accessibilityViewIsModal>{sheet}</View>
+
+  return (
+    <Modal transparent visible animationType='none' onRequestClose={dismiss} statusBarTranslucent>
+      {sheet}
     </Modal>
   )
 }
