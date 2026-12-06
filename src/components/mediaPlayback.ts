@@ -199,9 +199,10 @@ export interface MediaPlaybackController {
    * viewability. The playing round note floats once its row is no longer
    * among them.
    */
-  setViewableMessages: (messageIds: readonly (string | number)[]) => void
+  setViewableMessages: (messageIds: readonly (string | number)[], rowKeys?: readonly string[]) => void
   /** `undefined` until the list first reports, so nothing floats before layout. */
   isMessageViewable: (messageId: string | number) => boolean | undefined
+  isMessageRowViewable: (rowKey: string) => boolean | undefined
   subscribeViewable: (listener: () => void) => () => void
   /** The round note drawn floating over the list, while its view is mounted. */
   setFloatingNote: (messageId: string | number | null) => void
@@ -243,6 +244,8 @@ export const createMediaPlaybackController = (): MediaPlaybackController => {
   const nowPlayingListeners = new Set<() => void>()
   const notifyNowPlaying = () => nowPlayingListeners.forEach(listener => listener())
   let viewable: Set<string | number> | null = null
+  let lastRowKeys: readonly string[] | undefined
+  let viewableRows: Set<string> | undefined
   const viewableListeners = new Set<() => void>()
   let floatingNote: string | number | null = null
   const floatingListeners = new Set<() => void>()
@@ -250,15 +253,22 @@ export const createMediaPlaybackController = (): MediaPlaybackController => {
 
   return {
     notePlayers,
-    setViewableMessages (messageIds) {
+    setViewableMessages (messageIds, rowKeys) {
       const next = new Set(messageIds)
-      if (viewable && viewable.size === next.size && [...next].every(id => viewable!.has(id)))
+      if (rowKeys !== lastRowKeys) {
+        lastRowKeys = rowKeys
+        viewableRows = rowKeys && new Set(rowKeys)
+      } else if (viewable && viewable.size === next.size && [...next].every(id => viewable!.has(id))) {
         return
+      }
       viewable = next
       viewableListeners.forEach(listener => listener())
     },
     isMessageViewable (messageId) {
       return viewable ? viewable.has(messageId) : undefined
+    },
+    isMessageRowViewable (rowKey) {
+      return viewableRows?.has(rowKey)
     },
     subscribeViewable (listener) {
       viewableListeners.add(listener)
@@ -619,11 +629,13 @@ export const useIsNearEar = () => {
  * Whether a message's row is on screen: `undefined` outside a `Chat` or before
  * the list has reported, so callers can tell "scrolled away" from "unknown".
  */
-export const useIsMessageViewable = (messageId: string | number | undefined) => {
+export const useIsMessageViewable = (messageId: string | number | undefined, rowKey?: string) => {
   const controller = useContext(MediaPlaybackContext)
   return useSyncExternalStore(
     controller?.subscribeViewable ?? noSubscription,
-    () => (controller && messageId != null ? controller.isMessageViewable(messageId) : undefined),
+    () => rowKey !== undefined
+      ? controller?.isMessageRowViewable(rowKey)
+      : messageId != null ? controller?.isMessageViewable(messageId) : undefined,
     () => undefined
   )
 }
