@@ -201,6 +201,10 @@ export interface MediaTransferProps {
 export type IChatMessage = IMessage
 
 export interface MessageVideoProps<TMessage extends IMessage> {
+  /** Preview for a video without a URI or one opened through `onOpen`. */
+  poster?: React.ReactNode
+  /** Opens a regular video from its poster instead of mounting an inline player. */
+  onOpen?: (message: TMessage) => void
   /**
    * Start playing, with sound, as soon as the video or round note is ready. Once per message
    * for the life of the chat. Pass it for the one message that should start, from
