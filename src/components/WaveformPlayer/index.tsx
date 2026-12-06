@@ -250,6 +250,8 @@ export function WaveformPlayer ({
             text={transcription}
             isOpen={transcribe.isOpen}
             color={styles.transcriptionColor.color}
+            words={message?.transcriptionWords}
+            clock={isCurrent && !viewOnce.isSpent ? { progress, duration: fullDuration } : undefined}
           />
         </View>
       )}

@@ -2,8 +2,10 @@ import React, { useEffect } from 'react'
 import { View } from 'react-native'
 import Animated, { SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { roundTranscribePosition } from '../components/roundNoteChrome'
+import { TranscriptionClock } from '../components/TimedTranscription'
 import { TranscribeButton, TranscriptionText } from '../components/TranscribeButton'
 import { useTheme } from '../hooks/useTheme'
+import { TranscriptionWord } from '../Models'
 import { TRANSCRIPTION_GAP, TRANSCRIPTION_OPEN_MS, TRANSCRIPTION_PADDING_TOP } from './constants'
 import { styles } from './styles'
 
@@ -52,12 +54,16 @@ export const RoundTranscription = ({
   isOpen,
   isIncoming,
   width,
+  words,
+  clock,
 }: {
   text: string | undefined
   isOpen: boolean
   isIncoming: boolean
   /** The note's resting width. The text is measured off-flow, so the bubble needs one. */
   width: number
+  words?: readonly TranscriptionWord[]
+  clock?: TranscriptionClock
 }) => {
   const theme = useTheme()
   const open = useSharedValue(isOpen ? 1 : 0)
@@ -84,6 +90,8 @@ export const RoundTranscription = ({
         text={text}
         isOpen={isOpen}
         color={isIncoming ? theme.colors.incomingText : theme.colors.outgoingText}
+        words={words}
+        clock={clock}
       />
     </Animated.View>
   )

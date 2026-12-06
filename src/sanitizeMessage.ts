@@ -1,5 +1,6 @@
 import { warning } from './logging'
 import type { IMessage, User } from './Models'
+import { getTranscriptionWords } from './transcription'
 
 /**
  * Messages come from a server, and through it from other people, so a field can arrive in any
@@ -175,6 +176,10 @@ export function sanitizeMessage<TMessage extends IMessage> (message: TMessage): 
   for (const key of OPTIONAL_STRINGS)
     if (source[key] !== undefined && typeof source[key] !== 'string')
       set(key, undefined)
+
+  if (source.transcriptionWords !== undefined &&
+    !getTranscriptionWords(typeof source.transcription === 'string' ? source.transcription : undefined, source.transcriptionWords))
+    set('transcriptionWords', undefined)
 
   if (source.duration !== undefined && !isFiniteNumber(source.duration))
     set('duration', undefined)

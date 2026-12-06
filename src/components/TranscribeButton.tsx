@@ -9,6 +9,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
+import { TranscriptionWord } from '../Models'
+import { TimedTranscription, TranscriptionClock } from './TimedTranscription'
 import {
   TRANSCRIBE_BUTTON_HEIGHT,
   TRANSCRIBE_BUTTON_RADIUS,
@@ -182,10 +184,14 @@ export function TranscriptionText ({
   text,
   isOpen,
   color,
+  words,
+  clock,
 }: {
   text: string | undefined
   isOpen: boolean
   color: string
+  words?: readonly TranscriptionWord[]
+  clock?: TranscriptionClock
 }) {
   const open = useSharedValue(isOpen ? 1 : 0)
   const textHeight = useSharedValue(0)
@@ -215,7 +221,9 @@ export function TranscriptionText ({
     <Animated.View style={[textStyles.clip, style]}>
       {/* Absolute, so it lays out at its full height whatever the clip's. */}
       <View style={textStyles.measure} onLayout={onTextLayout}>
-        <Text style={[textStyles.text, { color }]} selectable>{text}</Text>
+        <Text style={[textStyles.text, { color }]} selectable>
+          {words?.length && isOpen ? <TimedTranscription text={text} words={words} clock={clock} /> : text}
+        </Text>
       </View>
     </Animated.View>
   )

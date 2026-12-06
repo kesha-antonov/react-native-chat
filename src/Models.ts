@@ -100,6 +100,15 @@ export interface LinkPreview {
   imageSize?: 'large' | 'small'
 }
 
+export interface TranscriptionWord {
+  /** Start and end in seconds on the media's timeline. */
+  startTime: number
+  endTime: number
+  /** Start and exclusive end in the transcription string (UTF-16 offsets). */
+  startOffset: number
+  endOffset: number
+}
+
 export interface IMessage {
   _id: string | number
   text: string
@@ -130,6 +139,8 @@ export interface IMessage {
   isViewOnce?: boolean
   /** Text of a transcribed voice or round note, shown under it. */
   transcription?: string
+  /** Word ranges in `transcription`, in text and playback order, without overlaps. */
+  transcriptionWords?: readonly TranscriptionWord[]
   /**
    * Length of `audio` / `video` in seconds. Set by the built-in recorders and
    * used to label a voice note before its file has been decoded, so a bubble can

@@ -315,7 +315,14 @@ export const RoundNotePlayer = ({
         )}
       </Animated.View>
       {transcribe.isVisible && (
-        <RoundTranscription text={transcription} isOpen={transcribe.isOpen} isIncoming={isIncoming} width={noteSize} />
+        <RoundTranscription
+          text={transcription}
+          isOpen={transcribe.isOpen}
+          isIncoming={isIncoming}
+          width={noteSize}
+          words={message?.transcriptionWords}
+          clock={isCurrent && !viewOnce.isSpent ? { progress: chrome.progress, duration: total } : undefined}
+        />
       )}
     </View>
   )
