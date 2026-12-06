@@ -430,7 +430,7 @@ describe('voice take lifecycle', () => {
     await new Promise<void>(resolve => setTimeout(resolve, 250))
   })
 
-  it('sends the metered levels as the waveform, and the length in whole seconds', async () => {
+  it('sends the metered levels as the waveform and preserves fractional seconds', async () => {
     const take = await mount()
     await record(take, 2600)
     await tick()
@@ -441,7 +441,7 @@ describe('voice take lifecycle', () => {
     await settle()
 
     const [[message]] = take.onSend.mock.calls
-    expect(message.duration).toBe(3)
+    expect(message.duration).toBe(2.6)
     expect(message.waveform.length).toBeGreaterThan(0)
     expect(message.waveform.every((level: number) => level > 0 && level <= 1)).toBe(true)
     await take.unmount()
@@ -450,7 +450,7 @@ describe('voice take lifecycle', () => {
   it('builds the sent message from the take: at most 100 levels, view-once only when set', () => {
     const levels = Array.from({ length: 250 }, (_, i) => (i % 10) / 10)
     const message = voiceMessageFields('file:///a.m4a', 1499, levels, true)
-    expect(message).toMatchObject({ audio: 'file:///a.m4a', duration: 1, isViewOnce: true })
+    expect(message).toMatchObject({ audio: 'file:///a.m4a', duration: 1.499, isViewOnce: true })
     expect(message.waveform).toHaveLength(100)
     expect(voiceMessageFields('file:///a.m4a', 4000, [], false)).toEqual({ audio: 'file:///a.m4a', duration: 4 })
   })
