@@ -88,6 +88,8 @@ export interface MessagesContainerProps<TMessage extends IMessage = IMessage>
   renderTypingIndicator?: () => React.ReactNode
   /** Scroll to bottom custom component */
   scrollToBottomComponent?: () => React.ReactNode
+  /** Replaces the unread badge and can label the scroll button for screen readers. */
+  renderScrollToBottomUnreadCount?: (count: number) => { content: React.ReactNode, accessibilityLabel?: string }
   /** Callback when quick reply is sent */
   onQuickReply?: (replies: Reply[]) => void
   /** Props to pass to the LoadEarlierMessages component. The LoadEarlierMessages button is only visible when isAvailable is true. Includes isAvailable (controls button visibility), isInfiniteScrollEnabled (infinite scroll up when reach the top of messages container, automatically call onPress function if it exists - not yet supported for web), onPress (callback when button is pressed), isLoading (display loading indicator), label (override default "Load earlier messages" text), and styling props (containerStyle, wrapperStyle, textStyle, activityIndicatorStyle, activityIndicatorColor, activityIndicatorSize). */

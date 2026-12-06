@@ -59,10 +59,12 @@ export default StyleSheet.create({
     zIndex: 999,
   },
   // The counter is a 23pt pill centred on the circle's top edge.
-  scrollToBottomBadge: {
+  scrollToBottomBadgePosition: {
     position: 'absolute',
     top: -11.5,
     alignSelf: 'center',
+  },
+  scrollToBottomBadge: {
     minWidth: 23,
     height: 23,
     borderRadius: 11.5,

@@ -885,6 +885,7 @@ The button comes up after you scroll back towards the newest message by `scrollT
 - **`isScrollToBottomEnabled`** _(Bool)_ - Show the scroll-to-bottom button; default `true`. Passing `true` explicitly also keeps the older behaviour of a non-inverted list scrolling to its end on layout
 - **`isScrollToBottomBadgeEnabled`** _(Bool)_ - Count new messages in a badge on the button; default `true`
 - **`scrollToBottomComponent`** _(Function)_ - Custom Scroll To Bottom Component container
+- **`renderScrollToBottomUnreadCount(count)`** _(Function)_ - Replaces the unread badge with `{ content, accessibilityLabel? }`. The button keeps its icon and scroll action. Return `content: null` to hide the badge, or omit the renderer to keep the built-in counter.
 - **`scrollToBottomOffset`** _(Integer)_ - How far to scroll before the button shows or hides; default `100`
 - **`scrollToBottomStyle`** _(Object)_ - Custom style for Scroll To Bottom wrapper (position, bottom, right, etc.)
 - **`scrollToBottomContentStyle`** _(Object)_ - Custom style for Scroll To Bottom content (size, background, shadow, etc.)
