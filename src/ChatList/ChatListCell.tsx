@@ -74,6 +74,8 @@ function ChatListCellInner<TChat extends ChatListItem> ({
   isReordering = false,
   timeFormat,
   dateFormat,
+  renderPreview,
+  renderUnreadCount,
 }: ChatListCellProps<TChat>) {
   // The gesture callbacks read shared values; React Compiler would memoize them into render.
   'use no memo'
@@ -216,6 +218,16 @@ function ChatListCellInner<TChat extends ChatListItem> ({
   const rowBackground = isSelected ? colors.selectedRow : 'transparent'
   const statusIcon = lastMessage?.pending ? 'clock' : lastMessage?.received ? 'checkAll' : 'check'
 
+  const messagePreview = (
+    <>
+      {!!preview.prefix && <Text style={[styles.message, styles.noShrink, { color: colors.senderPrefix }]}>{preview.prefix}</Text>}
+      {!!thumbnail && <Image source={{ uri: thumbnail }} onError={() => setFailedThumbnail(thumbnail)} style={styles.thumbnail} />}
+      <Text style={[styles.message, styles.shrink, { color: colors.message }]} numberOfLines={1}>
+        {preview.attachment ? <Text style={{ color: colors.attachment }}>{preview.attachment}</Text> : preview.text}
+      </Text>
+    </>
+  )
+
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View style={[styles.row, styles.liftShadow, dragStyle]}>
@@ -255,7 +267,7 @@ function ChatListCellInner<TChat extends ChatListItem> ({
           >
             <View style={styles.avatar}>
               <ChatListAvatar
-                id={chat.id}
+                id={chat.avatarId ?? chat.id}
                 title={chat.title}
                 uri={chat.avatar}
                 size={AVATAR_SIZE}
@@ -320,13 +332,7 @@ function ChatListCellInner<TChat extends ChatListItem> ({
                             </Text>
                           )
                           : (
-                            <>
-                              {!!preview.prefix && <Text style={[styles.message, styles.noShrink, { color: colors.senderPrefix }]}>{preview.prefix}</Text>}
-                              {!!thumbnail && <Image source={{ uri: thumbnail }} onError={() => setFailedThumbnail(thumbnail)} style={styles.thumbnail} />}
-                              <Text style={[styles.message, styles.shrink, { color: colors.message }]} numberOfLines={1}>
-                                {preview.attachment ? <Text style={{ color: colors.attachment }}>{preview.attachment}</Text> : preview.text}
-                              </Text>
-                            </>
+                            renderPreview ? renderPreview(messagePreview) : messagePreview
                           )}
                       </Animated.View>
                     )}
@@ -337,9 +343,9 @@ function ChatListCellInner<TChat extends ChatListItem> ({
                       <Animated.View
                         entering={FadeIn.duration(150)}
                         exiting={FadeOut.duration(150)}
-                        style={[styles.badge, { backgroundColor: chat.isMuted ? colors.badgeMuted : colors.badge }]}
+                        style={renderUnreadCount ? undefined : [styles.badge, { backgroundColor: chat.isMuted ? colors.badgeMuted : colors.badge }]}
                       >
-                        <Text style={[styles.badgeText, { color: colors.badgeText }]}>{unreadCount}</Text>
+                        {renderUnreadCount ? renderUnreadCount(unreadCount) : <Text style={[styles.badgeText, { color: colors.badgeText }]}>{unreadCount}</Text>}
                       </Animated.View>
                     )
                     : chat.isPinned && (
@@ -381,6 +387,8 @@ const arePropsEqual = (previous: ChatListCellProps, next: ChatListCellProps) =>
   previous.isReordering === next.isReordering &&
   previous.timeFormat === next.timeFormat &&
   previous.dateFormat === next.dateFormat &&
+  previous.renderPreview === next.renderPreview &&
+  previous.renderUnreadCount === next.renderUnreadCount &&
   isSameReorder(previous.reorder, next.reorder)
 
 /**
