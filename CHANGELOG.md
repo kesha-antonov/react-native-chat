@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [7.4.0] - 2026-12-06
 
 ### ✨ Features
 - `IMessage.rowKey` keeps an optimistic message's row mounted when the server replaces its `_id` ([#50](https://github.com/kesha-antonov/react-native-chat/pull/50))
