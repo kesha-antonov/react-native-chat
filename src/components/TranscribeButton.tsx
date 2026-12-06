@@ -113,11 +113,13 @@ export function TranscribeButton ({
   isLoading,
   onPress,
   color,
+  accessibilityLabel = 'transcribe',
 }: {
   isOpen: boolean
   isLoading: boolean
   onPress: () => void
   color: string
+  accessibilityLabel?: string
 }) {
   const turn = useSharedValue(isOpen ? 1 : 0)
   const loading = useSharedValue(isLoading ? 1 : 0)
@@ -154,7 +156,7 @@ export function TranscribeButton ({
     <Pressable
       onPress={onPress}
       accessibilityRole='button'
-      accessibilityLabel='transcribe'
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ expanded: isOpen, busy: isLoading }}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
       style={buttonStyles.button}
@@ -186,8 +188,10 @@ export function TranscriptionText ({
   color,
   words,
   clock,
+  children,
 }: {
-  text: string | undefined
+  text?: string
+  children?: React.ReactNode
   isOpen: boolean
   color: string
   words?: readonly TranscriptionWord[]
@@ -214,16 +218,18 @@ export function TranscriptionText ({
     opacity: open.value,
   }))
 
-  if (!isMounted || !text)
+  if (!isMounted || (!text && children == null))
     return null
 
   return (
     <Animated.View style={[textStyles.clip, style]}>
       {/* Absolute, so it lays out at its full height whatever the clip's. */}
       <View style={textStyles.measure} onLayout={onTextLayout}>
-        <Text style={[textStyles.text, { color }]} selectable>
-          {words?.length && isOpen ? <TimedTranscription text={text} words={words} clock={clock} /> : text}
-        </Text>
+        {children ?? (
+          <Text style={[textStyles.text, { color }]} selectable>
+            {text && words?.length && isOpen ? <TimedTranscription text={text} words={words} clock={clock} /> : text}
+          </Text>
+        )}
       </View>
     </Animated.View>
   )
