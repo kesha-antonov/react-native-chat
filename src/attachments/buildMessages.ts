@@ -125,7 +125,7 @@ const fromImagePickerAssets = (assets: any[] | null | undefined): PickedAttachme
     })
 
 /** The system photo picker (`expo-image-picker`), several at once. */
-export async function pickFromSystemGallery (): Promise<PickedAttachment[]> {
+export async function pickFromSystemGallery (quality = 0.8): Promise<PickedAttachment[]> {
   const picker = getExpoImagePicker()
   if (!picker?.launchImageLibraryAsync)
     return []
@@ -133,7 +133,7 @@ export async function pickFromSystemGallery (): Promise<PickedAttachment[]> {
     mediaTypes: ['images', 'videos'],
     allowsMultipleSelection: true,
     selectionLimit: 10,
-    quality: 0.8,
+    quality,
   })
   return result?.canceled ? [] : fromImagePickerAssets(result?.assets)
 }
