@@ -130,6 +130,7 @@ backend confirms. Voice notes, files and media show the same clock / ✓ / ✓�
   a viewer over your own photos: mount it while open, unmount it from `onClose`
 - `renderMessageAudio={props => <MessageAudio {...props} autoPlay={props.currentMessage._id === idToStart} onPlaybackEnded={onEnded} />}` - start one voice note as soon as it is ready and learn when it has played to its end (wrap the function in `useCallback`). `MessageVideo` takes `autoPlay` the same way through `renderMessageVideo`. A message autoplays once for the life of the chat; never pass `autoPlay` to every message
 - For an app-owned video viewer, pass `poster` and `onOpen(message)` to `MessageVideo` through `renderMessageVideo`. The regular video keeps its transfer controls and skips the inline player.
+- `MessageVideo.renderPosterControls({ message, isTransferring, playControl, transferControl })` customizes controls inside the poster. With a standalone `VideoTransferOverlay`, use `renderProgress(fraction)` for content inside the progress ring and `size` or `style` to fit the frame.
 - `VoiceWaveform` - the voice note bars alone for a custom player: `waveform`, `color`, `playedColor`, `progress` (0..1), `onSeek(fraction)`. It draws only; playback is yours
 - `transcriptionWords` - optional word timings for an open voice or round note transcript. Supply `transcription` and ordered, non-overlapping ranges with `startTime` / `endTime` in seconds and `startOffset` / `endOffset` as UTF-16 offsets into the text. Ends are exclusive.
 

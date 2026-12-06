@@ -469,6 +469,7 @@ export interface RadialProgressProps {
   isMini?: boolean
   /** Glyph size of the play/pause icon. Default 18 for a 44 circle, scaled with `size`. */
   glyphSize?: number
+  center?: React.ReactNode
   style?: StyleProp<ViewStyle>
 }
 
@@ -485,6 +486,7 @@ export function RadialProgress ({
   backgroundColor,
   isMini = false,
   glyphSize,
+  center,
   style,
 }: RadialProgressProps) {
   const code = ICON_CODES[icon]
@@ -568,15 +570,16 @@ export function RadialProgress ({
   // the derived value's own worklet, so it is subscribed to all of them; the paths subscribe to
   // the derived value. Computing the frame in each of the three paths (and once more for the
   // fallback) built every SVG path string four times a frame while the ring spun.
+  const hasCenter = center != null
   const frame = useDerivedValue(() =>
-    radialFrame(current.value, next.value, t.value, saved.value, arc.value, rad.value, size, isMini))
+    radialFrame(current.value, next.value, t.value, saved.value, arc.value, hasCenter ? RAD_OFFSET_START : rad.value, size, isMini))
   const arrowProps = useAnimatedProps(() => {
     const r = frame.value
     return { d: r.arrow || 'M0 0', opacity: r.arrowAlpha }
   })
   const crossProps = useAnimatedProps(() => {
     const r = frame.value
-    return { d: r.cross || 'M0 0', opacity: r.crossAlpha }
+    return { d: r.cross || 'M0 0', opacity: hasCenter ? 0 : r.crossAlpha }
   })
   const arcProps = useAnimatedProps(() => {
     const r = frame.value
@@ -611,9 +614,13 @@ export function RadialProgress ({
       {backgroundColor != null && (
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor, borderRadius: size / 2 }, circleStyle]} />
       )}
-      <Animated.View style={[StyleSheet.absoluteFill, styles.center, glyphStyle]}>
-        <PlayPauseIcon isPlaying={icon === 'pause'} color={color} size={glyph} />
-      </Animated.View>
+      {hasCenter
+        ? <View style={[StyleSheet.absoluteFill, styles.center]}>{center}</View>
+        : (
+          <Animated.View style={[StyleSheet.absoluteFill, styles.center, glyphStyle]}>
+            <PlayPauseIcon isPlaying={icon === 'pause'} color={color} size={glyph} />
+          </Animated.View>
+        )}
       {Svg && AnimatedPath && (
         <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
           <AnimatedPath
@@ -645,7 +652,7 @@ export function RadialProgress ({
           {[0, 1, 2].map(index => (
             <FallbackStroke key={`arrow${index}`} frame={frame} isCross={false} index={index} color={color} width={strokeWidth} />
           ))}
-          {[0, 1].map(index => (
+          {!hasCenter && [0, 1].map(index => (
             <FallbackStroke key={`cross${index}`} frame={frame} isCross index={index} color={color} width={strokeWidth} />
           ))}
         </>
