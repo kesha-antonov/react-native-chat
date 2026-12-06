@@ -27,7 +27,10 @@ export interface NotePlayer {
   status?: string
   /** Seconds buffered ahead. */
   bufferedPosition?: number
-  addListener?: (event: string, listener: (payload?: any) => void) => { remove?: () => void } | undefined
+  addListener?: {
+    (event: 'statusChange', listener: (payload: { status: string }) => void): { remove?: () => void } | undefined
+    (event: 'playToEnd', listener: () => void): { remove?: () => void } | undefined
+  }
 }
 
 /** A detached note, waiting for its row to come back or for playback to end. */

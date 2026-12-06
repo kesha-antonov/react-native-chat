@@ -38,7 +38,7 @@ function createViewabilityRelay (
       if (message)
         ids.push(message._id)
     }
-    mediaController.setViewableMessages(ids)
+    mediaController.setViewableMessages(ids, visibleKeys)
   }
   const onRowsViewable: ViewableItemsChanged = ({ viewableItems }) => {
     const keys: string[] = []
