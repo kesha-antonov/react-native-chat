@@ -49,6 +49,7 @@ export function BubbleContent<TMessage extends IMessage> ({ bubble, layout, time
   const { currentMessage, position } = bubble
   const {
     metaMode,
+    hasVideo,
     isBigEmoji,
     bigEmojiCount,
     hasLinkPreview,
@@ -71,7 +72,7 @@ export function BubbleContent<TMessage extends IMessage> ({ bubble, layout, time
     // grouped under the sender's previous message has none, and took the 4pt corners anyway,
     // poking past the bubble's 17pt curve.
     const hasAbove = isUsernameShown || !!currentMessage?.replyMessage
-    const hasBelow = !!currentMessage?.text || hasDefaultReactions || !!currentMessage?.audio || !!currentMessage?.location || !!currentMessage?.video
+    const hasBelow = !!currentMessage?.text || hasDefaultReactions || !!currentMessage?.audio || !!currentMessage?.location || hasVideo
     const tailTop = hasAbove ? inner : (isGroupedWithPrevious ? near : outer)
     const otherTop = hasAbove ? inner : outer
     const tailBottom = hasBelow ? inner : (isGroupedWithNext ? near : outer)
@@ -80,7 +81,7 @@ export function BubbleContent<TMessage extends IMessage> ({ bubble, layout, time
     return visualPosition === 'right'
       ? { borderTopLeftRadius: otherTop, borderTopRightRadius: tailTop, borderBottomLeftRadius: otherBottom, borderBottomRightRadius: tailBottom }
       : { borderTopLeftRadius: tailTop, borderTopRightRadius: otherTop, borderBottomLeftRadius: tailBottom, borderBottomRightRadius: otherBottom }
-  }, [theme, isUsernameShown, currentMessage, hasDefaultReactions, isGroupedWithPrevious, isGroupedWithNext, visualPosition])
+  }, [theme, isUsernameShown, currentMessage, hasDefaultReactions, hasVideo, isGroupedWithPrevious, isGroupedWithNext, visualPosition])
 
   const customView = bubble.renderCustomView ? renderComponentOrElement(bubble.renderCustomView, bubble) : null
 
@@ -127,7 +128,7 @@ export function BubbleContent<TMessage extends IMessage> ({ bubble, layout, time
   }
 
   const renderMessageVideo = () => {
-    if (!currentMessage?.video)
+    if (!hasVideo)
       return null
 
     const messageVideoProps = contentProps(bubble)

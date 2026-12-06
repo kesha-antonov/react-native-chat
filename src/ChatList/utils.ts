@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 
+import { hasVideoContent } from '../components/mediaTransfer'
 import { ChatLabels } from '../i18n'
 import { IMessage, User } from '../Models'
 import { ChatListItem } from './types'
@@ -95,7 +96,7 @@ export function getChatPreview (chat: ChatListItem, labels: ChatLabels, user?: U
     ? labels.chatListPhoto
     : message.videoNote
       ? labels.videoMessage
-      : message.video
+      : hasVideoContent(message)
         ? labels.video
         : message.audio
           ? labels.voiceMessage
