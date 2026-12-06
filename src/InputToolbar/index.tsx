@@ -113,6 +113,15 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   const sendFragment = useSendFragment(props, isSendAlwaysVisible)
 
   const take = useRecordTake<TMessage>({ videoConfig, onSend, closeEmoji })
+  const { isTakeInProgress } = take
+  const { onRecordingTakeChange } = props
+  useEffect(() => {
+    if (!isTakeInProgress || !onRecordingTakeChange)
+      return
+
+    onRecordingTakeChange(true)
+    return () => onRecordingTakeChange(false)
+  }, [isTakeInProgress, onRecordingTakeChange])
   const {
     meter,
     videoSession,
@@ -130,7 +139,7 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   } = take
 
   const { mode, recordHint, toggleRecordMode, onVoiceQuickRelease, onVideoQuickRelease } =
-    useRecordMode({ canToggleMode, isVoiceEnabled, isTakeInProgress: take.isTakeInProgress })
+    useRecordMode({ canToggleMode, isVoiceEnabled, isTakeInProgress })
 
   const { rightControl, kind: rightControlKind } = useRightControl<TMessage>({
     mode,

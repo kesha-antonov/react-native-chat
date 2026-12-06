@@ -179,6 +179,7 @@ Each is inert until you install its peer; most then turn on by themselves, and e
 | Block recording (a call) | `audioRecording={{ canUseAudioSession: () => !isInCall }}`, `videoRecording={{ canUseCapture: () => !isInCall }}`: no take starts, one in progress is dropped | none |
 | Review a take before it is sent | `audioRecording={{ isPreviewAtLimitEnabled: true }}` (at `maxDurationMs`), `videoRecording={{ isPreviewBeforeSendEnabled: true }}` (every round take) | `expo-video` for the round preview |
 | Recording file name / video quality | `audioRecording={{ recordingFileName: () => name }}` (new name per call), `videoRecording={{ targetResolution: { width, height }, targetBitRate }}` | none |
+| Recording lifecycle | `onRecordingTakeChange(inProgress)` reports voice and video takes including preview; `audioRecording.onAudioSessionChange(held)` brackets the voice recorder’s audio-session claim and cleanup | none |
 | Audio session after a voice take | switched back to playback; `audioRecording={{ canReleaseAudioSession: () => !isInCall }}` leaves it alone | none |
 | Location messages | `IMessage.location` | none |
 | Link previews | `IMessage.linkPreview`, or `fetchLinkPreview(url)` | none |
