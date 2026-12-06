@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import {
   MEDIA_BUTTON_SIZE,
   MEDIA_LOADER_BACKGROUND,
@@ -17,6 +17,9 @@ export interface VideoTransferOverlayProps {
   message: IMessage
   /** Replaces the button's built-in English label ("cancel upload", "cancel download", "download video"). */
   accessibilityLabel?: string
+  size?: number
+  style?: StyleProp<ViewStyle>
+  renderProgress?: (progress: number) => React.ReactNode
 }
 
 /**
@@ -24,7 +27,7 @@ export interface VideoTransferOverlayProps {
  * `isDownloadRequired`): a 48 ring over the frame and the size pill. A tap on the
  * video is then the button's.
  */
-export const VideoTransferOverlay = ({ message, accessibilityLabel }: VideoTransferOverlayProps) => {
+export const VideoTransferOverlay = ({ message, accessibilityLabel, size = MEDIA_BUTTON_SIZE, style, renderProgress }: VideoTransferOverlayProps) => {
   const mediaTransfer = useMediaTransfer()
   const state = transferState(message)
   const canPress = useCanTransfer(state?.icon)
@@ -37,10 +40,12 @@ export const VideoTransferOverlay = ({ message, accessibilityLabel }: VideoTrans
   const defaultLabel = state?.icon === 'cancel'
     ? message.transfer?.type === 'upload' ? 'cancel upload' : 'cancel download'
     : 'download video'
-  const label = message.transfer ? transferLabel(state?.progress ?? 0, message.transfer.totalBytes) : null
+  const progress = state?.progress ?? 0
+  const progressLabel = message.transfer ? renderProgress?.(progress) : undefined
+  const label = message.transfer && progressLabel == null ? transferLabel(progress, message.transfer.totalBytes) : null
   return (
     <Pressable
-      style={[StyleSheet.absoluteFill, styles.videoOverlay]}
+      style={[StyleSheet.absoluteFill, styles.videoOverlay, style]}
       pointerEvents={canPress ? 'auto' : 'none'}
       disabled={!canPress}
       accessible={canPress}
@@ -57,8 +62,9 @@ export const VideoTransferOverlay = ({ message, accessibilityLabel }: VideoTrans
     >
       <RadialProgress
         icon={state?.icon ?? 'none'}
-        progress={state?.progress ?? 0}
-        size={MEDIA_BUTTON_SIZE}
+        progress={progress}
+        size={size}
+        center={progressLabel}
         color={MEDIA_LOADER_ICON}
         backgroundColor={MEDIA_LOADER_BACKGROUND}
       />

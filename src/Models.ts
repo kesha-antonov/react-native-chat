@@ -217,6 +217,12 @@ export interface MessageVideoProps<TMessage extends IMessage> {
   poster?: React.ReactNode
   /** Opens a regular video from its poster instead of mounting an inline player. */
   onOpen?: (message: TMessage) => void
+  renderPosterControls?: (options: {
+    message: TMessage
+    isTransferring: boolean
+    playControl: React.ReactNode
+    transferControl: React.ReactNode
+  }) => React.ReactNode
   /**
    * Start playing, with sound, as soon as the video or round note is ready. Once per message
    * for the life of the chat. Pass it for the one message that should start, from
