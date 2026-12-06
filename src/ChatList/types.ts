@@ -21,6 +21,7 @@ export interface ChatListItem {
   kind?: ChatListItemKind
   /** A photo URL; initials on a per-chat color otherwise. */
   avatar?: string
+  avatarId?: ChatListItem['id']
   /** The newest message: its preview, time and (when it is yours) its sent / read checks. */
   lastMessage?: IMessage
   unreadCount?: number
@@ -58,6 +59,8 @@ export interface ChatListCellProps<TChat extends ChatListItem = ChatListItem> {
   timeFormat?: string
   /** The row's date before this week (dayjs format); the month name this year, the locale's date before. */
   dateFormat?: string
+  renderPreview?: (content: React.ReactNode) => React.ReactNode
+  renderUnreadCount?: (count: number) => React.ReactNode
 }
 
 /** A pinned row's part in a drag. */
@@ -139,6 +142,7 @@ export interface ChatListProps<TChat extends ChatListItem = ChatListItem> {
   /** Shows the archived chats instead of the main list; controlled when set. */
   isArchiveOpen?: boolean
   onArchiveOpenChange?: (isOpen: boolean) => void
+  onSelectionModeChange?: (active: boolean) => void
 
   /** Replaces a row; `ChatListCell` is the built-in one. */
   renderChat?: (props: ChatListCellProps<TChat>) => React.ReactNode

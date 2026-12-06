@@ -129,6 +129,7 @@ function ChatListContent<TChat extends ChatListItem> ({
   onSearchChange,
   isArchiveOpen: isArchiveOpenProp,
   onArchiveOpenChange,
+  onSelectionModeChange,
   renderChat,
   renderEmpty,
   listProps,
@@ -155,6 +156,9 @@ function ChatListContent<TChat extends ChatListItem> ({
     onSearchChange?.(next)
   }, [onSearchChange])
   const isSelectionMode = selectedIds.length > 0
+  useLayoutEffect(() => {
+    onSelectionModeChange?.(isSelectionMode)
+  }, [isSelectionMode, onSelectionModeChange])
 
   const sorted = useMemo(() => (isSortEnabled ? sortChats(chats) : chats), [chats, isSortEnabled])
   const mainChats = useMemo(() => sorted.filter(chat => !chat.isArchived), [sorted])
