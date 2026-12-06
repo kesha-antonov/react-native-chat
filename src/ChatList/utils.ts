@@ -64,7 +64,7 @@ export interface ChatPreview {
   thumbnail?: string
 }
 
-const firstName = (name?: string) => (name ?? '').split(' ')[0]
+const firstName = (name?: string) => (name ?? '').trim().split(/\s+/)[0]
 
 // A row shows one line, so the start of the message is enough. Cut first, because several
 // patterns below cost the square of the text and a message is whatever its sender typed.
@@ -88,9 +88,8 @@ export function getChatPreview (chat: ChatListItem, labels: ChatLabels, user?: U
     return { text: '' }
 
   const isMine = user != null && message.user?._id === user._id
-  const prefix = chat.kind === 'group' && !message.system
-    ? `${isMine ? labels.chatListYou : firstName(message.user?.name)}: `
-    : undefined
+  const sender = isMine ? labels.chatListYou : firstName(message.user?.name)
+  const prefix = chat.kind === 'group' && !message.system && sender ? `${sender}: ` : undefined
 
   const attachment = message.image
     ? labels.chatListPhoto
