@@ -74,6 +74,20 @@ export function useViewabilityPairs<TMessage extends IMessage> (
         viewabilityConfig: listProps.viewabilityConfig ?? { viewAreaCoveragePercentThreshold: 0 },
         onViewableItemsChanged: viewabilityRelay.onConsumerViewable,
       })
+    if (pairs.length === 1)
+      return pairs
+
+    const usedIds = new Set(pairs.map(pair => pair.viewabilityConfig.id))
+    let nextId = 0
+    for (const [index, pair] of pairs.entries()) {
+      if (pair.viewabilityConfig.id !== undefined)
+        continue
+
+      let id = `chat-viewability-${nextId++}`
+      while (usedIds.has(id))
+        id = `chat-viewability-${nextId++}`
+      pairs[index] = { ...pair, viewabilityConfig: { ...pair.viewabilityConfig, id } }
+    }
     return pairs
   })
 
