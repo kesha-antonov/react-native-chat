@@ -153,6 +153,11 @@ export function useComposerHandlers<TMessage extends IMessage> ({
 
   const _onChangeText = useCallback(
     (text: string) => {
+      if (props.text !== undefined && editStore.get()) {
+        textStore.set(text)
+        return
+      }
+
       props.textInputProps?.onChangeText?.(text)
 
       // Only set state if it's not being overridden by a prop.
@@ -160,7 +165,7 @@ export function useComposerHandlers<TMessage extends IMessage> ({
         textStore.set(text)
       notifyDraft(text)
     },
-    [props.text, props.textInputProps, notifyDraft, textStore]
+    [props.text, props.textInputProps, notifyDraft, textStore, editStore]
   )
   useInsertionEffect(() => {
     changeTextRef.current = _onChangeText
@@ -224,9 +229,9 @@ export function useComposerHandlers<TMessage extends IMessage> ({
   ])
 
   useEffect(() => {
-    if (props.text != null)
+    if (props.text !== undefined && !editStore.get())
       textStore.set(props.text)
-  }, [props.text, textStore])
+  }, [props.text, textStore, editStore])
 
   return { inputToolbarFragment, sendGreeting, notifyInputTextReset }
 }
