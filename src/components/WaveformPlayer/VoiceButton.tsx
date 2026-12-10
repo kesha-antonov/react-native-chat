@@ -11,16 +11,16 @@ import { WaveformPlayerStyles } from './styles'
 interface VoiceButtonProps {
   icon: MediaActionIcon
   label: string
-  onPress: () => void
+  onPress?: () => void
   /** The transfer's progress, for the ring around the cancel ✕. */
   progress: number | SharedValue<number>
   isDisabled: boolean
   isViewOnce: boolean
   hasViewOnceStarted: boolean
   styles: WaveformPlayerStyles
-  playRef: React.RefObject<React.ComponentRef<typeof View> | null>
-  onPlayLayout: () => void
-  playRevealStyle: React.ComponentProps<typeof Animated.View>['style']
+  playRef?: React.RefObject<React.ComponentRef<typeof View> | null>
+  onPlayLayout?: () => void
+  playRevealStyle?: React.ComponentProps<typeof Animated.View>['style']
 }
 
 /** The round voice button: download, cancel with a progress ring, play or pause. */
