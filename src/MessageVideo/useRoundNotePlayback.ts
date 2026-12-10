@@ -20,7 +20,8 @@ interface RoundNotePlaybackOptions {
   player: any
   playerKey: string
   playerId: string
-  playerCache: ReturnType<typeof useNotePlayerCache>
+  playerCache?: ReturnType<typeof useNotePlayerCache>
+  onRequestPlay?: (stop: () => void) => false | (() => void)
   messageId?: string | number
   /** Length in seconds, from the message, until the player knows its own. */
   duration?: number
@@ -48,6 +49,7 @@ export const useRoundNotePlayback = ({
   playerKey,
   playerId,
   playerCache,
+  onRequestPlay,
   messageId,
   duration,
   isAutoplay,
@@ -78,6 +80,12 @@ export const useRoundNotePlayback = ({
   const [timeShift, setTimeShift] = useState(0)
   const tickTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const rateRef = useRef(1)
+  const externalClaim = useRef<(() => void) | undefined>(undefined)
+  const releaseClaim = useCallback(() => {
+    const release = externalClaim.current
+    externalClaim.current = undefined
+    release?.()
+  }, [])
 
   const total = player.duration || duration || 0
   const totalRef = useRef(total)
@@ -125,7 +133,8 @@ export const useRoundNotePlayback = ({
   /** Back to rest at the original size: the silent loop, or paused. */
   const reset = useCallback(() => {
     stopRaf()
-    playerCache.keep(playerKey, false)
+    releaseClaim()
+    playerCache?.keep(playerKey, false)
     isCurrentRef.current = false
     setIsCurrent(false)
     setIsPlaying(false)
@@ -143,7 +152,7 @@ export const useRoundNotePlayback = ({
     } catch {
       // player already torn down
     }
-  }, [player, isAutoplay, isReady, stopRaf, playerCache, playerKey])
+  }, [player, isAutoplay, isReady, stopRaf, releaseClaim, playerCache, playerKey])
 
   const pause = useCallback(() => {
     try {
@@ -167,23 +176,43 @@ export const useRoundNotePlayback = ({
     }
   }, [reset, pause, viewOnceRef])
 
+  const requestPlay = useCallback(() => {
+    if (!onRequestPlay || externalClaim.current)
+      return true
+
+    const claim = onRequestPlay(() => {
+      releasePlayback(playerId)
+      onStop('replaced')
+    })
+    if (claim === false)
+      return false
+
+    externalClaim.current = claim
+    return true
+  }, [onRequestPlay, playerId, onStop])
+
   const resume = useCallback(() => {
+    if (!requestPlay())
+      return false
+
     try {
       setPlayer(player, { playbackRate: rate })
       player.play()
     } catch {
-      return
+      releaseClaim()
+      return false
     }
     rateRef.current = rate
     setIsPlaying(true)
     claimPlayback(playerId, onStop)
     startTicking()
-  }, [player, rate, playerId, onStop, startTicking])
+    return true
+  }, [player, rate, playerId, onStop, startTicking, requestPlay, releaseClaim])
 
   /** Current and grown, kept alive past this row until it stops. */
   const becomeCurrent = useCallback(() => {
     if (canFloat)
-      playerCache.keep(playerKey, true)
+      playerCache?.keep(playerKey, true)
     hasStarted.current = true
     isCurrentRef.current = true
     setIsCurrent(true)
@@ -209,12 +238,18 @@ export const useRoundNotePlayback = ({
   /** Play with sound from the start, as a tap on a looping note does. */
   const playFromStart = useCallback(() => {
     // A view-once note that has played does not play again.
-    if (!viewOnceRef.current.onStart())
+    if (viewOnceRef.current.isSpent || !requestPlay())
       return
+
+    if (!viewOnceRef.current.onStart()) {
+      releaseClaim()
+      return
+    }
 
     try {
       setPlayer(player, { loop: false, muted: false, currentTime: 0 })
     } catch {
+      releaseClaim()
       return
     }
     setCurrentTime(0)
@@ -222,20 +257,22 @@ export const useRoundNotePlayback = ({
     // it only snaps back to 12 o'clock when the note starts again.
     chrome.progress.set(0)
     chrome.wrapAlpha.set(0)
+    if (!resume())
+      return
+
     becomeCurrent()
-    resume()
 
     if (isIncoming && isMediaUnread) {
       setIsHeard(true)
       markReadRef.current()
     }
-  }, [player, resume, becomeCurrent, isIncoming, isMediaUnread, markReadRef, chrome, viewOnceRef])
+  }, [player, resume, becomeCurrent, isIncoming, isMediaUnread, markReadRef, chrome, viewOnceRef, requestPlay, releaseClaim])
 
   // The note was current when its row unmounted and kept playing (or stayed
   // paused) floating over the list. Back on screen, the row takes it over
   // where the player is, without restarting it.
   const adoptDetached = useCallback(() => {
-    const detached = playerCache.takeDetached(playerKey)
+    const detached = playerCache?.takeDetached(playerKey)
     if (!detached)
       return
 
@@ -313,7 +350,8 @@ export const useRoundNotePlayback = ({
   useEffect(() => () => {
     stopRaf()
     releasePlayback(playerId)
-  }, [stopRaf, playerId])
+    releaseClaim()
+  }, [stopRaf, playerId, releaseClaim])
 
   const onPress = useCallback(() => {
     if (viewOnceRef.current.isSpent)
