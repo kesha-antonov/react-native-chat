@@ -8,8 +8,6 @@ import { useIsRTL } from '../../hooks/useIsRTL'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
 import { formatLabel } from '../../i18n'
-import { hasImagePicker } from '../../optional'
-import { pickFromSystemGallery } from '../buildMessages'
 import { GalleryStatus } from '../gallery'
 import { AttachmentTab, CurrentLocation, PickedAttachment } from '../types'
 import { createStyles } from './styles'
@@ -25,7 +23,6 @@ export function TabPanel ({ activeTab, location, onSendLocation, hasGrid, galler
   hasGrid: boolean
   galleryStatus: GalleryStatus
   runPicker: (picker: () => Promise<PickedAttachment[]>) => void
-  /** The app's own gallery picker, opened instead of expo-image-picker when there is no in-sheet grid. */
   pickGallery?: () => Promise<PickedAttachment[]>
 }) {
   const styles = useThemedStyles(createStyles)
@@ -62,8 +59,8 @@ export function TabPanel ({ activeTab, location, onSendLocation, hasGrid, galler
   return (
     <View style={styles.galleryPanel}>
       {!!message && <Text style={styles.panelText}>{message}</Text>}
-      {(hasImagePicker() || !!pickGallery) && (
-        <Pressable onPress={() => runPicker(pickGallery ?? pickFromSystemGallery)} style={styles.panelButton} accessibilityRole='button'>
+      {pickGallery && (
+        <Pressable onPress={() => runPicker(pickGallery)} style={styles.panelButton} accessibilityRole='button'>
           <Text style={styles.panelButtonText}>{labels.attachChooseFromGallery}</Text>
         </Pressable>
       )}

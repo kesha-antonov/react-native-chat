@@ -21,7 +21,7 @@ import { useWindowInsets } from '../../components/windowInsets'
 import { useColorScheme } from '../../hooks/useColorScheme'
 import { useThemedStyles } from '../../hooks/useTheme'
 import { warning } from '../../logging'
-import { hasImagePickerCamera, hasMediaLibrary } from '../../optional'
+import { hasImagePicker, hasImagePickerCamera, hasMediaLibrary } from '../../optional'
 import { getCurrentLocation, pickDocuments, pickFromSystemGallery, takePhoto } from '../buildMessages'
 import { GalleryAsset, toPickedAttachment, useGallery } from '../gallery'
 import { AttachmentPickers, AttachmentTab, CurrentLocation, PickedAttachment } from '../types'
@@ -59,6 +59,8 @@ export interface AttachmentMenuProps {
   pickers?: AttachmentPickers
   /** `false` leaves the Gallery tab to the system picker instead of the in-sheet grid. */
   isGalleryGridEnabled?: boolean
+  galleryQuality?: number
+  renderBackground?: () => React.ReactNode
 }
 
 /**
@@ -66,11 +68,12 @@ export interface AttachmentMenuProps {
  * over a floating pill of tabs. Picking photos numbers them and swaps the tabs for a caption and
  * a "Send N" button; File, Camera and (without the grid) Gallery hand over to the system pickers.
  */
-export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGalleryGridEnabled = true, inline = false }: AttachmentMenuProps) {
+export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGalleryGridEnabled = true, inline = false, galleryQuality, renderBackground }: AttachmentMenuProps) {
   const pickFile = pickers?.file ?? pickDocuments
   const pickCamera = pickers?.camera ?? (hasImagePickerCamera() ? takePhoto : undefined)
   const pickLocation = pickers?.location ?? getCurrentLocation
-  const pickGallery = pickers?.gallery ?? pickFromSystemGallery
+  const pickSystemGallery = useCallback(() => pickFromSystemGallery(galleryQuality), [galleryQuality])
+  const pickGallery = pickers?.gallery ?? (hasImagePicker() ? pickSystemGallery : undefined)
   const styles = useThemedStyles(createStyles)
   const isDark = useColorScheme() === 'dark'
   const insets = useWindowInsets()
@@ -209,7 +212,7 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
     if (tab === 'camera')
       return runPicker(pickCamera ?? takePhoto)
     if (tab === 'gallery' && !hasGrid && activeTab === 'gallery')
-      return runPicker(pickGallery)
+      return pickGallery && runPicker(pickGallery)
     if (tab === activeTab)
       return
     setActiveTab(tab)
@@ -277,12 +280,17 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
   if (!isMounted)
     return null
 
+  const backgroundHeight = renderBackground && !hasGrid ? bottomArea + PANEL_HEIGHT + HEADER : screenHeight + 100
   const sheet = (
     <>
       <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} pointerEvents='none' />
       <Animated.View style={[StyleSheet.absoluteFill, sheetStyle]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel='dismiss' />
-        <Animated.View style={[styles.background, { height: screenHeight + 100 }, backgroundStyle]} pointerEvents='none'>
+        <Animated.View
+          style={[styles.background, { height: backgroundHeight }, backgroundStyle, renderBackground && styles.customBackground]}
+          pointerEvents='none'
+        >
+          {renderBackground?.()}
           <View style={styles.handle} />
         </Animated.View>
 
@@ -313,7 +321,7 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
                 hasGrid={hasGrid}
                 galleryStatus={gallery.status}
                 runPicker={runPicker}
-                pickGallery={pickers?.gallery}
+                pickGallery={pickGallery}
               />
             </Animated.View>
           )}

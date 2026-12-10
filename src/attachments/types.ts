@@ -75,6 +75,8 @@ export interface AttachmentsProps<TMessage extends IMessage = IMessage> {
    * does not hold Android's `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO`.
    */
   isGalleryGridEnabled?: boolean
+  galleryQuality?: number
+  renderBackground?: () => React.ReactNode
   /**
    * Intercept picked attachments, e.g. to upload them first. Return the messages to send, `null`
    * to send nothing (you handle it), or nothing for the default: one message per image, video
