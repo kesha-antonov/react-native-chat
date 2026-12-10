@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react-native'
 
 import { AnimatedList } from '../MessagesContainer'
+import { scrollToMessageKey } from '../MessagesContainer/scrollToMessageKey'
 import { useHoldRowsOnPrepend } from '../MessagesContainer/useHoldRowsOnPrepend'
 import { IMessage } from '../Models'
 
@@ -16,16 +17,20 @@ const messages = (from: number, count: number, start = DAY): IMessage[] =>
     user: { _id: (from + k) % 2 },
   }))
 
-const setup = async (state: { start: number, isFollowingEnd?: boolean }) => {
+const setup = async (state: { start: number | null, isFollowingEnd?: boolean }, loaded = messages(40, 40)) => {
   const anchorVisibleContent = jest.fn()
-  const list = { getState: () => ({ isFollowingEnd: false, ...state }), anchorVisibleContent }
+  // A scroll to a message runs until the test settles it.
+  let settleScroll = () => {}
+  const scrollToKey = () => new Promise<void>(resolve => {
+    settleScroll = resolve
+  })
+  const list = { getState: () => ({ isFollowingEnd: false, ...state }), anchorVisibleContent, scrollToKey }
   const forwardRef = { current: list as unknown as AnimatedList }
-  const loaded = messages(40, 40)
   const { rerender } = await renderHook(
     ({ data }: { data: IMessage[] }) => useHoldRowsOnPrepend(forwardRef, data),
     { initialProps: { data: loaded } }
   )
-  return { anchorVisibleContent, loaded, rerender }
+  return { anchorVisibleContent, list: forwardRef.current, loaded, rerender, settleScroll: () => settleScroll() }
 }
 
 // #66: the date separator lives in the row of the first message of its day. An earlier page of
@@ -51,6 +56,38 @@ describe('useHoldRowsOnPrepend', () => {
     const { anchorVisibleContent, loaded, rerender } = await setup({ start: 19 })
     await rerender({ data: [...messages(20, 20, PREVIOUS_DAY - 40 * 60000), ...loaded] })
     expect(anchorVisibleContent).toHaveBeenCalledWith({ key: '41' })
+  })
+
+  it('also when the newest messages are let go in the same update', async () => {
+    const { anchorVisibleContent, loaded, rerender } = await setup({ start: 19 })
+    await rerender({ data: [...messages(20, 20), ...loaded.slice(0, 20)] })
+    expect(anchorVisibleContent).toHaveBeenCalledWith({ key: '41' })
+  })
+
+  // Legend List would leave the hold aside until the scroll is over, then take the list back to
+  // where the page landed, away from the message it scrolled to.
+  it('leaves the list alone while it scrolls to a message', async () => {
+    const { anchorVisibleContent, list, loaded, rerender, settleScroll } = await setup({ start: 20 })
+    scrollToMessageKey(list, { key: '45', animated: true })
+    await rerender({ data: [...messages(20, 20), ...loaded] })
+    expect(anchorVisibleContent).not.toHaveBeenCalled()
+
+    settleScroll()
+    await Promise.resolve()
+    await rerender({ data: [...messages(0, 20), ...messages(20, 20), ...loaded] })
+    expect(anchorVisibleContent).toHaveBeenCalledWith({ key: '21' })
+  })
+
+  it('leaves the list alone with no row on screen', async () => {
+    const { anchorVisibleContent, loaded, rerender } = await setup({ start: null })
+    await rerender({ data: [...messages(20, 20), ...loaded] })
+    expect(anchorVisibleContent).not.toHaveBeenCalled()
+  })
+
+  it('leaves the list alone with a single message loaded: there is no row after it to hold', async () => {
+    const { anchorVisibleContent, loaded, rerender } = await setup({ start: 0 }, messages(40, 1))
+    await rerender({ data: [...messages(20, 20), ...loaded] })
+    expect(anchorVisibleContent).not.toHaveBeenCalled()
   })
 
   it('leaves the list alone once that row has been scrolled past', async () => {
