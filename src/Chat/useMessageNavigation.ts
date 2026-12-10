@@ -3,6 +3,7 @@ import { MediaPlaybackController } from '../components/mediaPlayback'
 import { createMessageHighlightStore } from '../components/messageHighlight'
 import { AnimatedList } from '../MessagesContainer'
 import { PageDownReturn } from '../MessagesContainer/pageDownReturn'
+import { scrollToMessageKey } from '../MessagesContainer/scrollToMessageKey'
 import { IMessage, ReplyMessage } from '../Models'
 import { getMessageRowKey } from '../utils'
 
@@ -35,7 +36,7 @@ export function useMessageNavigation<TMessage extends IMessage> ({
       return
 
     // By key: the list reaches a row it has not measured yet, far up the history, too.
-    messagesContainerRef.current?.scrollToKey({ key: getMessageRowKey(message), animated: true, viewPosition: 0.5 })
+    scrollToMessageKey(messagesContainerRef.current, { key: getMessageRowKey(message), animated: true, viewPosition: 0.5 })
   }, [messagesContainerRef, messagesRef])
 
   // Tapping a quote jumps to the message it quotes and flashes it. The scroll-to-bottom button
