@@ -312,3 +312,5 @@ Same props, same `IMessage`. Swap the package and rename: `GiftedChat` → `Chat
 - [Streaming guide](https://github.com/kesha-antonov/react-native-chat/blob/main/docs/STREAMING.md)
 - [Example app](https://github.com/kesha-antonov/react-native-chat/tree/main/example)
 - [Expo Snack playground](https://snack.expo.dev/@kesha-antonov/react-native-chat-playground)
+
+Use `renderChat` with `ChatListCell` to customize `renderPreview(defaultContent)` and `renderUnreadCount(count)` while keeping the built-in row interactions. The preview renderer applies when the row is showing neither typing nor a draft. Set `chat.avatarId` to match the avatar color to a user ID. `onSelectionModeChange` reports when the list enters or leaves selection mode.
