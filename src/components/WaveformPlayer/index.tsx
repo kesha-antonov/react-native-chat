@@ -1,12 +1,11 @@
 import React, { useCallback, useId, useMemo, useState } from 'react'
-import { LayoutChangeEvent, Text, View } from 'react-native'
+import { LayoutChangeEvent, View } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 
 import { useThemedStyles } from '../../hooks/useTheme'
 import { MediaCard } from '../MediaCard'
 import { useNotePlaybackOptions } from '../mediaPlayback'
 import { clampProgress, useMediaTransfer } from '../mediaTransfer'
-import { UnreadDot } from '../NoteIndicators'
 import { MediaActionIcon } from '../RadialProgress'
 import { TranscribeButton, TranscriptionText, useTranscription } from '../TranscribeButton'
 import { useViewOnce } from '../viewOnce'
@@ -20,6 +19,7 @@ import { useVoiceSource } from './useVoiceSource'
 import { useWaveformMotion } from './useWaveformMotion'
 import { useWaveformScrub } from './useWaveformScrub'
 import { VoiceButton } from './VoiceButton'
+import { VoiceMessageLayout } from './VoiceMessageLayout'
 import { WaveformTrack } from './WaveformTrack'
 
 export { isWaveformAvailable } from './audio'
@@ -180,8 +180,12 @@ export function WaveformPlayer ({
       : isPlaying ? 'pause' : 'play'
 
   return (
-    <View style={[styles.container, { width: contentWidth }]}>
-      <View style={styles.row}>
+    <VoiceMessageLayout
+      styles={styles}
+      width={contentWidth}
+      timeLabel={timeLabel}
+      isUnread={isUnread}
+      control={(
         <VoiceButton
           icon={buttonIcon}
           label={buttonLabel}
@@ -195,56 +199,39 @@ export function WaveformPlayer ({
           onPlayLayout={flight.onPlayLayout}
           playRevealStyle={flight.playRevealStyle}
         />
-
-        <View style={styles.column}>
-          <View style={styles.waveformRow}>
-            <WaveformTrack
-              gesture={waveformGesture}
-              style={styles.waveform}
-              onLayout={onTrackLayout}
-              shownProgress={shownProgress}
-              heights={heights}
-              trackColor={styles.colors.borderColor}
-              playedColor={styles.colors.backgroundColor}
-              trackWidth={trackWidth}
-              trackWidthSV={trackWidthSV}
-              progress={progress}
-              isAppearing={motion.isAppearing}
-              appear={motion.appear}
-              isSweepMounted={motion.isSweepMounted}
-              sweep={motion.sweep}
-              loading={motion.loading}
-              isUnread={isUnread}
-              isViewOnce={isViewOnce}
-              isViewOnceSpent={viewOnce.isSpent}
-              hasViewOnceStarted={viewOnce.hasStarted}
-            />
-
-            {/* The transcribe button at the end of the waveform row. */}
-            {transcribe.isVisible && (
-              <View style={styles.transcribeSlot}>
-                <TranscribeButton
-                  isOpen={transcribe.isOpen}
-                  isLoading={transcribe.isLoading}
-                  onPress={transcribe.onPress}
-                  color={styles.playCircle.backgroundColor as string}
-                />
-              </View>
-            )}
-          </View>
-
-          <View style={styles.timeRow}>
-            <Text style={styles.time}>{timeLabel}</Text>
-            {/* The unread dot: 6 across, centred 6 past the time, in the
-                played color. */}
-            <View style={styles.dotSlot}>
-              <UnreadDot isVisible={isUnread} color={styles.colors.backgroundColor} />
-            </View>
-          </View>
-        </View>
-      </View>
-
-      {transcribe.isVisible && (
+      )}
+      waveform={(
+        <WaveformTrack
+          gesture={waveformGesture}
+          style={styles.waveform}
+          onLayout={onTrackLayout}
+          shownProgress={shownProgress}
+          heights={heights}
+          trackColor={styles.colors.borderColor}
+          playedColor={styles.colors.backgroundColor}
+          trackWidth={trackWidth}
+          trackWidthSV={trackWidthSV}
+          progress={progress}
+          isAppearing={motion.isAppearing}
+          appear={motion.appear}
+          isSweepMounted={motion.isSweepMounted}
+          sweep={motion.sweep}
+          loading={motion.loading}
+          isUnread={isUnread}
+          isViewOnce={isViewOnce}
+          isViewOnceSpent={viewOnce.isSpent}
+          hasViewOnceStarted={viewOnce.hasStarted}
+        />
+      )}
+      transcriptionButton={transcribe.isVisible ? (
+        <TranscribeButton
+          isOpen={transcribe.isOpen}
+          isLoading={transcribe.isLoading}
+          onPress={transcribe.onPress}
+          color={styles.playCircle.backgroundColor as string}
+        />
+      ) : undefined}
+      transcription={transcribe.isVisible && (
         <View style={[styles.transcription, transcribe.isOpen && styles.metaSpacer]}>
           <TranscriptionText
             text={transcription}
@@ -255,6 +242,6 @@ export function WaveformPlayer ({
           />
         </View>
       )}
-    </View>
+    />
   )
 }
