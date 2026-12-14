@@ -17,6 +17,7 @@ import { MediaViewerHost } from '../components/mediaViewer/MediaViewerHost'
 import { TextHighlightContext } from '../components/textHighlight'
 import { TEST_ID } from '../Constant'
 import { AnimatedList } from '../MessagesContainer'
+import { scrollToMessageKey } from '../MessagesContainer/scrollToMessageKey'
 import { IMessage, User } from '../Models'
 import { sanitizeMessages } from '../sanitizeMessage'
 import stylesCommon from '../styles'
@@ -102,7 +103,7 @@ export function Chat<TMessage extends IMessage = IMessage> (
   useImperativeHandle(props.chatRef, () => ({
     scrollToMessage: (messageId, options) => {
       const message = messagesRef.current.find(message => message._id === messageId)
-      messagesContainerRef.current?.scrollToKey({
+      scrollToMessageKey(messagesContainerRef.current, {
         key: message ? getMessageRowKey(message) : String(messageId),
         animated: options?.animated ?? true,
         viewPosition: options?.viewPosition ?? 0.5,

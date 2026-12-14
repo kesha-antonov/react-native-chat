@@ -23,6 +23,7 @@ import { MessagesContainerProps, DaysPositions } from './types'
 import { useCellLayouts } from './useCellLayouts'
 import { useChained } from './useChained'
 import { useDaysPositions } from './useDaysPositions'
+import { useHoldRowsOnPrepend } from './useHoldRowsOnPrepend'
 import { useKeepBottomEdge } from './useKeepBottomEdge'
 import { useListChrome } from './useListChrome'
 import { useListMetrics, useRowsHeight } from './useListMetrics'
@@ -154,6 +155,8 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     floatingRenderedDate,
     floatingDayOpacity,
   })
+
+  useHoldRowsOnPrepend(forwardRef, orderedData)
 
   const { unreadCount, markRowsSeen } = usePageDownUnread({
     messages,
