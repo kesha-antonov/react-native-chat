@@ -156,7 +156,13 @@ function ChatListContent<TChat extends ChatListItem> ({
     onSearchChange?.(next)
   }, [onSearchChange])
   const isSelectionMode = selectedIds.length > 0
+  // Reported on a change only: not the `false` the list mounts with, nor again when the app
+  // passes a new callback.
+  const reportedSelectionModeRef = useRef(false)
   useLayoutEffect(() => {
+    if (reportedSelectionModeRef.current === isSelectionMode)
+      return
+    reportedSelectionModeRef.current = isSelectionMode
     onSelectionModeChange?.(isSelectionMode)
   }, [isSelectionMode, onSelectionModeChange])
 

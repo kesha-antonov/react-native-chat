@@ -23,6 +23,7 @@ import { useEmojiButton } from './useEmojiButton'
 import { useKeyboardInset } from './useKeyboardInset'
 import { useRecordMode } from './useRecordMode'
 import { useRecordTake } from './useRecordTake'
+import { useReportTake } from './useReportTake'
 import { useReturnAnimations } from './useReturnAnimations'
 import { useRightControl } from './useRightControl'
 
@@ -114,14 +115,7 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
 
   const take = useRecordTake<TMessage>({ videoConfig, onSend, closeEmoji })
   const { isTakeInProgress } = take
-  const { onRecordingTakeChange } = props
-  useEffect(() => {
-    if (!isTakeInProgress || !onRecordingTakeChange)
-      return
-
-    onRecordingTakeChange(true)
-    return () => onRecordingTakeChange(false)
-  }, [isTakeInProgress, onRecordingTakeChange])
+  useReportTake(isTakeInProgress, props.onRecordingTakeChange)
   const {
     meter,
     videoSession,
