@@ -59,7 +59,7 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
   // circle floats on its own. Its meta row then has no bubble to sit on,
   // so it moves into a translucent pill over the circle instead.
   const hasVideo = hasVideoContent(currentMessage)
-  const isVideoNote = hasVideo && !!currentMessage?.videoNote && !currentMessage.text
+  const isVideoNote = !!currentMessage?.videoNote && !currentMessage.text && (hasVideo || !!props.renderCustomView)
 
   // A bare voice note keeps its time on the duration's line, at the bubble's
   // bottom-right, rather than on a row of its own under
@@ -99,8 +99,9 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
 
   // Photos, videos and maps without a caption are media bubbles: all four corners rounded
   // and no tail.
-  const isMediaBubble = !currentMessage?.text &&
-    (!!currentMessage?.image || hasVideo || !!currentMessage?.location)
+  const hasMediaOverlay = props.mediaOverlay !== undefined && !currentMessage?.text?.trim()
+  const isMediaBubble = hasMediaOverlay || (!currentMessage?.text &&
+    (!!currentMessage?.image || hasVideo || !!currentMessage?.location))
   const hasTail = theme.bubble.hasTail && !isGroupedWithNext && !isVideoNote && !isMediaBubble && !isBigEmoji
 
   // Corners: 17 everywhere, 6 on the tail side
@@ -108,13 +109,13 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
   const cornerStyle = useMemo((): ViewStyle => {
     const outer = theme.radii.bubble
     const near = theme.radii.bubbleGrouped
-    const top = isGroupedWithPrevious ? near : outer
-    const bottom = hasTail ? 0 : (isGroupedWithNext ? near : outer)
+    const top = !hasMediaOverlay && isGroupedWithPrevious ? near : outer
+    const bottom = hasTail ? 0 : (!hasMediaOverlay && isGroupedWithNext ? near : outer)
 
     return visualPosition === 'right'
       ? { borderTopLeftRadius: outer, borderBottomLeftRadius: outer, borderTopRightRadius: top, borderBottomRightRadius: bottom }
       : { borderTopRightRadius: outer, borderBottomRightRadius: outer, borderTopLeftRadius: top, borderBottomLeftRadius: bottom }
-  }, [theme, isGroupedWithPrevious, isGroupedWithNext, hasTail, visualPosition])
+  }, [theme, isGroupedWithPrevious, isGroupedWithNext, hasTail, visualPosition, hasMediaOverlay])
 
   const styledBubbleToNext = position && isGroupedWithNext ? containerToNextStyle?.[position] : null
   const styledBubbleToPrevious = position && isGroupedWithPrevious ? containerToPreviousStyle?.[position] : null
@@ -158,6 +159,8 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
   const metaMode: MetaMode = useMemo(() => {
     if (isVideoNote)
       return 'note'
+    if (hasMediaOverlay)
+      return 'overlay'
     if (isBigEmoji && !props.renderTime)
       return 'emoji'
     if (isVoiceNote || isFileNote)
@@ -172,7 +175,7 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
     if (currentMessage?.image && !hasVideo && !currentMessage.location && !currentMessage.audio && !props.renderMessageImage)
       return 'overlay'
     return 'row'
-  }, [isVideoNote, isBigEmoji, hasLinkPreview, isVoiceNote, isFileNote, theme, props.renderTime, props.isCustomViewBottom, props.renderCustomView, props.renderMessageText, props.renderMessageImage, hasDefaultReactions, hasVideo, currentMessage])
+  }, [isVideoNote, hasMediaOverlay, isBigEmoji, hasLinkPreview, isVoiceNote, isFileNote, theme, props.renderTime, props.isCustomViewBottom, props.renderCustomView, props.renderMessageText, props.renderMessageImage, hasDefaultReactions, hasVideo, currentMessage])
 
   // The sender's name shows on the first message of someone else's run, in chats that name
   // senders; like a sticker, big emoji go without it.

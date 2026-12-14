@@ -53,7 +53,7 @@ export function useTimeSpacer<TMessage extends IMessage> (bubble: BubbleProps<TM
   const context = useChatContext()
   const labels = useLabels()
   const styles = useThemedStyles(createBubbleStyles)
-  const { currentMessage, position } = bubble
+  const { currentMessage, position, formatTimeLabel } = bubble
   const { metaMode, timeFormat, hasStatus, isRTL, timeTextStyle } = layout
 
   return useMemo(() => {
@@ -62,7 +62,8 @@ export function useTimeSpacer<TMessage extends IMessage> (bubble: BubbleProps<TM
     if (!currentMessage?.createdAt)
       return null
 
-    const label = formatMessageTime(currentMessage, context.getLocale(), timeFormat, labels.edited)
+    const defaultLabel = formatMessageTime(currentMessage, context.getLocale(), timeFormat, labels.edited)
+    const label = formatTimeLabel?.(currentMessage, defaultLabel) ?? defaultLabel
     const padding = hasStatus ? STATUS_SPACES : GAP_SPACES
     const breakBefore = metaMode === 'inline' && !!currentMessage.text && isTextRTL(currentMessage.text) !== isRTL
       ? '\n'
@@ -73,7 +74,7 @@ export function useTimeSpacer<TMessage extends IMessage> (bubble: BubbleProps<TM
         {(metaMode === 'inline' ? breakBefore : '') + padding + label}
       </Text>
     )
-  }, [metaMode, currentMessage, context, timeFormat, labels.edited, hasStatus, isRTL, styles, timeTextStyle, position])
+  }, [metaMode, currentMessage, context, timeFormat, labels.edited, formatTimeLabel, hasStatus, isRTL, styles, timeTextStyle, position])
 }
 
 /** The message's time and status ticks, placed where `layout.metaMode` says. */
@@ -178,16 +179,19 @@ export function BubbleMeta<TMessage extends IMessage> ({ bubble, layout }: { bub
       </View>
     )
 
-  if (metaMode === 'overlay')
+  if (metaMode === 'overlay') {
+    const background = bubble.mediaOverlay?.background
     return (
       <View
-        style={[styles.mediaMeta, isRTL ? styles.mediaMetaStart : styles.mediaMetaEnd, bottomContainerStyle?.[position]]}
+        style={[styles.mediaMeta, isRTL ? styles.mediaMetaStart : styles.mediaMetaEnd, background != null && styles.customMediaMeta, bottomContainerStyle?.[position]]}
         pointerEvents='none'
       >
+        {background}
         {renderTime('media')}
         {renderTicks('media')}
       </View>
     )
+  }
 
   const metaStyle = [
     styles.bottom,

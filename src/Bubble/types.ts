@@ -116,6 +116,8 @@ export interface BubbleProps<TMessage extends IMessage> {
   renderMessageText?: (props: RenderMessageTextProps<TMessage>) => React.ReactNode
   renderCustomView?: (bubbleProps: BubbleProps<TMessage>) => React.ReactNode
   renderTime?: (timeProps: TimeProps<TMessage>) => React.ReactNode
+  formatTimeLabel?: TimeProps<TMessage>['formatTimeLabel']
+  mediaOverlay?: { background?: React.ReactNode }
   renderTicks?: (currentMessage: TMessage) => React.ReactNode
   renderUsername?: (user?: TMessage['user']) => React.ReactNode
   renderQuickReplySend?: () => React.ReactNode
