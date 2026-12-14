@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [7.5.0] - 2026-12-14
 
 ### ✨ Features
 - `onRecordingTakeChange(inProgress)` reports when a voice or round take starts and ends; `audioRecording.onAudioSessionChange(held)` when a voice take holds and hands back the audio session ([#59](https://github.com/kesha-antonov/react-native-chat/pull/59))
