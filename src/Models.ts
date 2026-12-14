@@ -301,6 +301,7 @@ export interface AudioRecordingProps {
    * as it is, e.g. while the app has a call or its own recorder running. Default: switch back.
    */
   canReleaseAudioSession?: () => boolean
+  onAudioSessionChange?: (held: boolean) => void
   /**
    * Show the "view once" toggle above the lock while a take is locked.
    * A take sent with it on arrives in `onSend` with `isViewOnce: true`.

@@ -390,6 +390,7 @@ export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<Messa
    * installed; `false` turns them off, an object configures them (`minDurationMs`, ...).
    */
   audioRecording?: boolean | AudioRecordingProps
+  onRecordingTakeChange?: (inProgress: boolean) => void
   /**
    * Round video notes, recorded in the chat. On by default when `react-native-vision-camera`
    * is installed (the mic button then toggles to the camera with a tap);

@@ -47,6 +47,7 @@ export interface InputToolbarProps<TMessage extends IMessage> {
    * installed; `false` turns them off, an object configures them.
    */
   audioRecording?: boolean | AudioRecordingProps
+  onRecordingTakeChange?: (inProgress: boolean) => void
   /**
    * Round video notes. On by default when `react-native-vision-camera` is installed; `false`
    * turns them off. `{ isEnabled: true }` also offers the system camera (`expo-image-picker`)

@@ -339,8 +339,14 @@ export function useVoiceTake (
         return
       }
 
-      releaseSessionRef.current = () => releaseAudioSession(config?.canReleaseAudioSession)
-      await acquireAudioSession()
+      const onAudioSessionChange = configRef.current?.onAudioSessionChange
+      const sessionReady = acquireAudioSession()
+      releaseSessionRef.current = async () => {
+        await releaseAudioSession(() => configRef.current?.canReleaseAudioSession?.() !== false)
+        onAudioSessionChange?.(false)
+      }
+      onAudioSessionChange?.(true)
+      await sessionReady
       if (!isCurrent())
         return
       // Passing the options makes iOS build a new recorder, and so a new file.
