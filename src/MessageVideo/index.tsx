@@ -6,6 +6,7 @@ import { LiftedPlaybackContext } from '../components/mediaPlayback'
 import { transferState } from '../components/mediaTransfer'
 import { suppressPressAfterHold } from '../components/messagePress'
 import { RadialProgress } from '../components/RadialProgress'
+import { VideoNoteMeta } from '../components/VideoNoteOverlay'
 import { isFreshOutgoingNote } from '../components/voiceWaveform'
 import { useLabels } from '../hooks/useLabels'
 import { IMessage, MessageVideoProps } from '../Models'
@@ -26,6 +27,7 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
   autoPlay,
   poster,
   onOpen,
+  renderPosterControls,
 }: Partial<MessageVideoProps<TMessage>>) {
   const { width, height } = useWindowDimensions()
   const labels = useLabels()
@@ -45,7 +47,7 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
 
   const isExternal = !isNote && !!onOpen
   const isTransferring = !!transferState(currentMessage)
-  if (!currentMessage || (!uri && !isTransferring && !isExternal))
+  if (!currentMessage || (!uri && !isTransferring && !isExternal && poster == null && !renderPosterControls))
     return null
 
   const noteStyle = { width: noteSize, height: noteSize, borderRadius: noteSize / 2 }
@@ -58,7 +60,19 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
     containerStyle,
   ]
 
-  if (!uri || isExternal)
+  if (!uri || isExternal) {
+    const playControl = isExternal && !isTransferring && (
+      <Pressable
+        {...suppressPressAfterHold}
+        accessibilityRole='button'
+        accessibilityLabel={labels.video}
+        onPress={() => onOpen(currentMessage)}
+        style={[StyleSheet.absoluteFill, styles.noteButton]}
+      >
+        <RadialProgress icon='play' size={MEDIA_BUTTON_SIZE} color={MEDIA_LOADER_ICON} backgroundColor={MEDIA_LOADER_BACKGROUND} />
+      </Pressable>
+    )
+    const transferControl = <VideoTransferOverlay message={currentMessage} />
     return (
       <View style={messageStyle}>
         <View>
@@ -66,22 +80,23 @@ export function MessageVideo<TMessage extends IMessage = IMessage> ({
             <View style={StyleSheet.absoluteFill} pointerEvents='none' accessibilityElementsHidden importantForAccessibility='no-hide-descendants'>
               {poster}
             </View>
-            {isExternal && !isTransferring && (
-              <Pressable
-                {...suppressPressAfterHold}
-                accessibilityRole='button'
-                accessibilityLabel={labels.video}
-                onPress={() => onOpen(currentMessage)}
-                style={[StyleSheet.absoluteFill, styles.noteButton]}
-              >
-                <RadialProgress icon='play' size={MEDIA_BUTTON_SIZE} color={MEDIA_LOADER_ICON} backgroundColor={MEDIA_LOADER_BACKGROUND} />
-              </Pressable>
-            )}
+            {renderPosterControls
+              ? renderPosterControls({ message: currentMessage, isTransferring, playControl, transferControl })
+              : playControl}
           </View>
-          <VideoTransferOverlay message={currentMessage} />
+          {!renderPosterControls && transferControl}
         </View>
+        {isNote && (
+          <VideoNoteMeta
+            duration={currentMessage.duration}
+            isWatched={!currentMessage.isMediaUnread}
+            isPlaying={false}
+            isOutgoing={position === 'right'}
+          />
+        )}
       </View>
     )
+  }
 
   return (
     <View style={messageStyle}>
