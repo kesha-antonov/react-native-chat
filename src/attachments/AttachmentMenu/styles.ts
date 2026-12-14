@@ -34,6 +34,7 @@ export const createStyles = (theme: ChatTheme) => {
       backgroundColor: colors.background,
       alignItems: 'center',
     },
+    customBackground: { backgroundColor: 'transparent', overflow: 'hidden' },
     handle: {
       width: 36,
       height: 4,
