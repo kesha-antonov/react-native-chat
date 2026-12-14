@@ -55,11 +55,14 @@ export const RoundNotePlayer = ({
   message,
   isViewOnce = false,
   transcription,
+  externalPlayer,
+  onRequestPlay,
+  poster,
 }: RoundNotePlayerProps) => {
   const { isRoundVideoAutoplayEnabled, markReadRef, onTranscribe, onViewOnceEnd } = useNotePlaybackOptions(messageId)
   // A view-once note never autoplays in the list: it rests on a play
   // button with its "1" marker, so nothing of it is seen before it is opened.
-  const isAutoplay = isRoundVideoAutoplayEnabled && !isViewOnce
+  const isAutoplay = isRoundVideoAutoplayEnabled && !isViewOnce && !externalPlayer
   const transcribe = useTranscription(message, messageId, transcription, onTranscribe)
   const viewOnce = useViewOnce(message, messageId, isViewOnce, onViewOnceEnd)
   const viewOnceRef = useRef(viewOnce)
@@ -75,7 +78,7 @@ export const RoundNotePlayer = ({
     isReady,
     isPlayerLoading,
     bufferProgress,
-  } = useNotePlayer(uri, messageId, duration)
+  } = useNotePlayer(uri, messageId, duration, externalPlayer)
   const roundTransfer = transferState(message)
   const mediaTransfer = useMediaTransfer()
 
@@ -112,7 +115,8 @@ export const RoundNotePlayer = ({
     isAutoplay,
     autoPlay: autoPlay && !isViewOnce && !roundTransfer,
     isReady,
-    canFloat: !isViewOnce && !!controller && messageId != null && controller.getOptions().isFloatingRoundNoteEnabled !== false,
+    onRequestPlay,
+    canFloat: !externalPlayer && !isViewOnce && !!controller && messageId != null && controller.getOptions().isFloatingRoundNoteEnabled !== false,
     isIncoming,
     isMediaUnread,
     playingNoteSize,
@@ -175,7 +179,13 @@ export const RoundNotePlayer = ({
   // it - even when it mounts again off screen - so the floating circle keeps
   // the picture; once that is gone the row attaches it again.
   const isFloating = useIsNoteFloating(messageId)
-  const viewPlayer = isFloating && Platform.OS === 'android' ? null : player
+  const viewPlayer = !externalPlayer && isFloating && Platform.OS === 'android' ? null : player
+  const [firstFramePlayer, setFirstFramePlayer] = useState<typeof player>()
+  const onFirstFrameRender = () => {
+    setFirstFramePlayer(player)
+    if (videoProps && 'onFirstFrameRender' in videoProps && typeof videoProps.onFirstFrameRender === 'function')
+      videoProps.onFirstFrameRender()
+  }
   // A long-press copy of this message takes the picture while it is up (see the hook).
   const liftEpoch = useReattachAfterLift(playerKey)
   // Where the grown circle sits, for that copy to sit exactly over it.
@@ -192,11 +202,20 @@ export const RoundNotePlayer = ({
   })
   useEffect(() => () => {
     const live = liveRef.current
-    if (live.isCurrent) {
-      const source = sourceRef.current
-      const replaced = source.messageId === messageId && source.uri !== uri
-      detachRoundNoteFromRow(controller, playerCache, playerKey, messageId, player, live.isPlaying, !live.isViewOnce && !replaced)
+    if (!live.isCurrent)
+      return
+
+    if (!playerCache) {
+      try {
+        player.pause()
+      } catch {
+        return
+      }
+      return
     }
+    const source = sourceRef.current
+    const replaced = source.messageId === messageId && source.uri !== uri
+    detachRoundNoteFromRow(controller, playerCache, playerKey, messageId, player, live.isPlaying, !live.isViewOnce && !replaced)
   }, [controller, playerCache, playerKey, messageId, player, sourceRef, uri])
 
   const isPlayDisabled = viewOnce.isSpent
@@ -268,7 +287,13 @@ export const RoundNotePlayer = ({
                 nativeControls={false}
                 contentFit='cover'
                 {...videoProps}
+                {...(poster != null ? { onFirstFrameRender } : undefined)}
               />
+              {poster != null && firstFramePlayer !== player && (
+                <View pointerEvents='none' accessibilityElementsHidden importantForAccessibility='no-hide-descendants' style={StyleSheet.absoluteFill}>
+                  {poster}
+                </View>
+              )}
               <VideoNoteOverlay
                 size={sizeSV}
                 maxSize={playingNoteSize}

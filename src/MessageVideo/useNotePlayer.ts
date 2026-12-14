@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { useMediaPlaybackController, useNotePlayerCache } from '../components/mediaPlayback'
+import { NotePlayer } from '../components/roundNotePlayers'
 import { useVideoStatus } from './useVideoStatus'
 import { expoVideo } from './videoPlayers'
 
@@ -11,23 +12,28 @@ import { expoVideo } from './videoPlayers'
 export const useNotePlayer = (
   uri: string,
   messageId: string | number | undefined,
-  duration: number | undefined
+  duration: number | undefined,
+  externalPlayer?: Omit<NotePlayer, 'release'>
 ) => {
   const controller = useMediaPlaybackController()
   const playerCache = useNotePlayerCache()
   const playerId = useId()
   // Keyed by message (and source) inside a chat, so a row that scrolled away
   // and back finds the player its note kept playing on.
-  const playerKey = controller && messageId != null ? `${String(messageId)}\u0000${uri}` : playerId
-  const [player] = useState(() => playerCache.get(playerKey, () => {
+  const playerKey = !externalPlayer && controller && messageId != null ? `${String(messageId)}\u0000${uri}` : playerId
+  const [initialPlayer] = useState(() => externalPlayer ?? playerCache.get(playerKey, () => {
     const created = expoVideo.createVideoPlayer(uri)
     created.muted = true
     return created
   }))
+  const player = externalPlayer ?? initialPlayer
   useEffect(() => {
+    if (externalPlayer)
+      return
+
     playerCache.retain(playerKey)
     return () => playerCache.release(playerKey)
-  }, [playerCache, playerKey])
+  }, [externalPlayer, playerCache, playerKey])
   // The round note's button while the file is not here: the cancel ✕ with a ring as it
   // downloads, the arrow when it waits for a tap. expo-video
   // streams, so the ring follows how much of the clip is buffered until it can play.
@@ -46,5 +52,5 @@ export const useNotePlayer = (
     return () => clearInterval(timer)
   }, [isPlayerLoading, player, duration, bufferProgress])
 
-  return { controller, playerCache, playerId, playerKey, player, isReady, isPlayerLoading, bufferProgress }
+  return { controller, playerCache: externalPlayer ? undefined : playerCache, playerId, playerKey, player, isReady, isPlayerLoading, bufferProgress }
 }

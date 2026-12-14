@@ -1,5 +1,6 @@
 import { RefObject } from 'react'
 import { StyleProp, ViewStyle } from 'react-native'
+import { NotePlayer } from '../components/roundNotePlayers'
 import { IMessage } from '../Models'
 
 export interface InlinePlayerProps {
@@ -11,6 +12,9 @@ export interface InlinePlayerProps {
 }
 
 export interface RoundNotePlayerProps {
+  externalPlayer?: Omit<NotePlayer, 'release'>
+  onRequestPlay?: (stop: () => void) => false | (() => void)
+  poster?: React.ReactNode
   uri: string
   autoPlay?: boolean
   videoProps?: object
