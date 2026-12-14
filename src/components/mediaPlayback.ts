@@ -226,6 +226,8 @@ export interface NowPlayingEntry {
 const isPlayableNote = (message: PlaylistMessage) =>
   !!message.audio || (!!message.video && !!message.videoNote)
 
+const isSameSet = <T>(a: Set<T>, b: Set<T>) => a.size === b.size && [...b].every(item => a.has(item))
+
 export const createMediaPlaybackController = (): MediaPlaybackController => {
   let messages: readonly PlaylistMessage[] = []
   let isInverted = true
@@ -244,7 +246,6 @@ export const createMediaPlaybackController = (): MediaPlaybackController => {
   const nowPlayingListeners = new Set<() => void>()
   const notifyNowPlaying = () => nowPlayingListeners.forEach(listener => listener())
   let viewable: Set<string | number> | null = null
-  let lastRowKeys: readonly string[] | undefined
   let viewableRows: Set<string> | undefined
   const viewableListeners = new Set<() => void>()
   let floatingNote: string | number | null = null
@@ -255,13 +256,11 @@ export const createMediaPlaybackController = (): MediaPlaybackController => {
     notePlayers,
     setViewableMessages (messageIds, rowKeys) {
       const next = new Set(messageIds)
-      if (rowKeys !== lastRowKeys) {
-        lastRowKeys = rowKeys
-        viewableRows = rowKeys && new Set(rowKeys)
-      } else if (viewable && viewable.size === next.size && [...next].every(id => viewable!.has(id))) {
+      const nextRows = rowKeys && new Set(rowKeys)
+      if (viewable && isSameSet(viewable, next) && (nextRows === viewableRows || (!!nextRows && !!viewableRows && isSameSet(viewableRows, nextRows))))
         return
-      }
       viewable = next
+      viewableRows = nextRows
       viewableListeners.forEach(listener => listener())
     },
     isMessageViewable (messageId) {
