@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Features
+- `onRecordingTakeChange(inProgress)` reports when a voice or round take starts and ends; `audioRecording.onAudioSessionChange(held)` when a voice take holds and hands back the audio session ([#59](https://github.com/kesha-antonov/react-native-chat/pull/59))
+- `ChatListCell` takes `renderPreview` and `renderUnreadCount`; `ChatListItem.avatarId` picks the avatar color; `ChatList` takes `onSelectionModeChange` ([#60](https://github.com/kesha-antonov/react-native-chat/pull/60))
+- `attachments.renderBackground` draws the attachment sheet's surface and `attachments.galleryQuality` sets the system photo picker's quality, also on `AttachmentMenu` ([#61](https://github.com/kesha-antonov/react-native-chat/pull/61))
+- `Bubble` takes `formatTimeLabel` (also on `Time`) and `mediaOverlay={{ background }}` for media drawn by `renderCustomView` ([#62](https://github.com/kesha-antonov/react-native-chat/pull/62))
+- `MessageVideo` takes `renderPosterControls`; `VideoTransferOverlay` takes `size`, `style` and `renderProgress` ([#63](https://github.com/kesha-antonov/react-native-chat/pull/63))
+- `VoiceMessageView`: the built-in voice note layout around a player the app owns ([#64](https://github.com/kesha-antonov/react-native-chat/pull/64))
+- `RoundVideoNote` plays a round note on an expo-video player the app owns, with `onRequestPlay`; `useIsMessageViewable` is exported ([#65](https://github.com/kesha-antonov/react-native-chat/pull/65))
+
+### 🐛 Fixes
+- Loading an earlier page of the same day no longer shifts the rows on screen by the height of the date separator ([#66](https://github.com/kesha-antonov/react-native-chat/issues/66), [#67](https://github.com/kesha-antonov/react-native-chat/pull/67))
+- A group chat's preview leaves out the sender prefix when the sender has no name ([#58](https://github.com/kesha-antonov/react-native-chat/pull/58))
+
 ## [7.4.0] - 2026-12-06
 
 ### ✨ Features
