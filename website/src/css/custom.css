@@ -29,7 +29,9 @@
 }
 
 /* The feature showcase: a GIF in the README, the live scene here. Once the
-   scene mounts (data-live) the GIF it replaces is hidden. */
+   scene mounts (data-live) the clip it replaces is hidden. The clip does not
+   autoplay and loads nothing up front (preload="none"); without scripts it
+   shows its first frame as the poster. */
 .chat-showcase {
   margin: 0 auto 2rem;
   max-width: 760px;

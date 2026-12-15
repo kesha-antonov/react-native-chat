@@ -24,7 +24,7 @@ npx expo install @kesha-antonov/react-native-chat react-native-reanimated react-
 
 <div class="chat-showcase">
 <p align="center">
-  <video autoplay muted loop playsinline width="760" height="600" aria-label="A chat with an assistant, opened on a big waving emoji and quick replies: a long press adds a heart reaction, a swipe quotes the message in the composer, the reply is sent and its ticks turn to read, the assistant's answer streams in word by word with a link preview, a held mic sends a voice note, a round video note is filmed and sent, a photo is picked from the attachment sheet, then the same chat switches to the dark theme. Beside it, the features list and the other built-in features">
+  <video muted loop playsinline preload="none" width="760" height="600" poster="/react-native-chat/media/features-light.jpg" aria-label="A chat with an assistant, opened on a big waving emoji and quick replies: a long press adds a heart reaction, a swipe quotes the message in the composer, the reply is sent and its ticks turn to read, the assistant's answer streams in word by word with a link preview, a held mic sends a voice note, a round video note is filmed and sent, a photo is picked from the attachment sheet, then the same chat switches to the dark theme. Beside it, the features list and the other built-in features">
     <source media="(prefers-color-scheme: light)" src="/react-native-chat/media/features-light.mp4" type="video/mp4" />
     <source src="/react-native-chat/media/features-dark.mp4" type="video/mp4" />
   </video>
