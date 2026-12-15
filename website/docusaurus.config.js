@@ -19,7 +19,7 @@ const structuredData = {
   runtimePlatform: 'React Native',
   license: 'https://opensource.org/licenses/MIT',
   url: SITE,
-  author: { '@type': 'Person', name: 'Kesha Antonov', url: 'https://kesha-antonov.com/' },
+  author: { '@type': 'Person', '@id': 'https://kesha-antonov.com/#person', name: 'Kesha Antonov', url: 'https://kesha-antonov.com/' },
 }
 
 // The sitemap gives every page the date of the last commit that touched the
