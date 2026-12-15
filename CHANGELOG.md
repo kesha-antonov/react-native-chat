@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### 📝 Docs
+- The README (and so the npm page) is short: pitch, features, install, one example and links to every page of the docs site, which now holds the full props reference and the guides
+
 ## [7.5.0] - 2026-12-14
 
 ### ✨ Features
