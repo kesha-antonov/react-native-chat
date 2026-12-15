@@ -93,6 +93,7 @@ example/                 Expo demo app - separate yarn project, consumes the bui
 expoSnack/               single-file demo for snack.expo.dev; not linted or built by CI
 docs/                    ARCHITECTURE.md (rules the library is built to), MIGRATION.md, STREAMING.md
 llms.txt                 integration guide for agents using the library - update it with the API
+website/                 docs site (Docusaurus, its own yarn project); pages are website/docs/*.md
 ```
 
 A day separator is rendered by the list itself (`MessagesContainer/components/Item`), guarded
@@ -167,8 +168,9 @@ handlers) in `additionalHooks`, but it only fires when an array is already prese
 will never ask you to add one.
 
 Public API changes go through `src/index.ts` / `src/types.ts`. Adding a prop means updating
-the README's props reference (`## 📖 Props Reference`), and `llms.txt` when it changes how an app
-uses the library, in the same change.
+the props reference on the docs site (`website/docs/props.md`), and `llms.txt` when it changes how an app
+uses the library, in the same change. The README is short on purpose (pitch, install, one
+example, links to the docs pages); the full reference and the guides live only in `website/docs/`.
 
 ## Testing
 
@@ -344,7 +346,7 @@ Land the content first as normal commits, then cut the release as its own commit
    (`media/showcase.gif`, `media/features-light.gif`, `media/features-dark.gif`) at the new tag,
    `.../react-native-chat/vX.Y.Z/media/...`: GitHub and npm cache README images by URL, so a
    GIF re-recorded under the same `main` URL keeps showing the old one, and a tag URL also gives
-   each npm version the GIF it shipped with. The website reads the tag from `package.json` itself
+   each npm version the GIF it shipped with.
 3. `yarn prepublishOnly` (lint + test + build) must pass
 4. Commit as `chore: release X.Y.Z`, touching only those files (and the README's GIF URLs), with a body explaining the
    version choice and a `Verified:` line

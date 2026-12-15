@@ -22,15 +22,14 @@ const structuredData = {
   author: { '@type': 'Person', name: 'Kesha Antonov', url: 'https://kesha-antonov.com/' },
 }
 
-// The docs pages are generated from the README and the docs folder at build
-// time, so git has no date for the pages themselves. The sitemap takes the date
-// of the last commit that touched their sources. Without git history (a tarball,
-// a shallow clone with no match) the dates are left out.
+// The sitemap gives every page the date of the last commit that touched the
+// site. Without git history (a tarball, a shallow clone with no match) the
+// dates are left out.
 function docsLastModified() {
   try {
     const date = execFileSync(
       'git',
-      ['log', '-1', '--format=%cs', '--', '../README.md', '../docs', '../MIGRATION.md', '.'],
+      ['log', '-1', '--format=%cs', '--', '.'],
       { cwd: fileURLToPath(new URL('.', import.meta.url)), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] },
     ).trim()
     return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined
@@ -71,8 +70,8 @@ const config = {
   onBrokenLinks: 'throw',
 
   markdown: {
-    // The pages are generated from README.md, which contains raw HTML that
-    // MDX would reject, so they stay CommonMark.
+    // The pages came from README.md and carry raw HTML that MDX would reject,
+    // so they stay CommonMark.
     format: 'detect',
     hooks: { onBrokenMarkdownLinks: 'throw' },
   },
@@ -87,8 +86,7 @@ const config = {
         docs: {
           routeBasePath: '/',
           sidebarPath: './sidebars.js',
-          // Every page is generated from the README, so that is the file to edit.
-          editUrl: () => `${REPO}/edit/main/README.md`,
+          editUrl: `${REPO}/edit/main/website/`,
         },
         blog: false,
         sitemap: sitemapWithDates,

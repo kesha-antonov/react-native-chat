@@ -4,7 +4,7 @@ import { useColorMode } from '@docusaurus/theme-common'
 import ChatShowcase from './ChatShowcase'
 
 /**
- * The README carries the showcase as a GIF; sync-docs.mjs turns it into a
+ * The README carries the showcase as a GIF; the introduction page has it as a
  * clip inside a `.chat-showcase` block. On the site the live scene takes its
  * place, so it stays sharp at any size and follows the site's color mode.
  */

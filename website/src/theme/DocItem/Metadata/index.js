@@ -4,7 +4,7 @@ import { useDoc } from '@docusaurus/plugin-content-docs/client'
 import Metadata from '@theme-original/DocItem/Metadata'
 
 // A page may carry a longer title for search results than the heading it
-// shows (head_title in its frontmatter, set by scripts/sync-docs.mjs). It
+// shows (head_title in its frontmatter). It
 // replaces the stock "<page> | <site>" title.
 export default function MetadataWrapper (props) {
   const { frontMatter } = useDoc()
