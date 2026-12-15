@@ -1,0 +1,36 @@
+# React Native Chat
+
+> The most complete chat UI for React Native and Web, with streaming AI messages. A maintained, drop-in replacement for react-native-gifted-chat: the same IMessage model and props, with Chat in place of GiftedChat.
+
+`@kesha-antonov/react-native-chat` renders a full messenger from `<Chat messages onSend user />`: long-press menu, emoji reactions, swipe to reply, emoji keyboard, attachment menu, voice and round video notes, photo viewer, multi-select, streaming AI replies, light and dark themes, and a ChatList component for the list of chats. TypeScript, Expo and react-native-web are supported. Requires React Native 0.82+, React 19 and Expo SDK 55+ in Expo projects.
+
+Install with its required peers:
+
+```bash
+npx expo install @kesha-antonov/react-native-chat react-native-reanimated react-native-gesture-handler react-native-safe-area-context react-native-keyboard-controller
+```
+
+## Docs
+
+- [Introduction](https://kesha-antonov.com/react-native-chat): features, quick start and screenshots
+- [Installation](https://kesha-antonov.com/react-native-chat/installation): requirements, Expo and bare React Native setup, optional peers
+- [Usage and data structure](https://kesha-antonov.com/react-native-chat/usage): a basic example and the IMessage shape
+- [Props reference](https://kesha-antonov.com/react-native-chat/props): every prop of Chat, by group
+- [Migrating from Gifted Chat](https://kesha-antonov.com/react-native-chat/migration): what to rename, and the codemod
+- [What's new vs Gifted Chat](https://kesha-antonov.com/react-native-chat/whats-new): theming, voice, video and location, emoji keyboard, custom icons
+- [Guides](https://kesha-antonov.com/react-native-chat/guides): scroll position, link parsing, long-press menu, i18n, message status, TypeScript
+- [Chat list](https://kesha-antonov.com/react-native-chat/chat-list): the list of chats with search, archive and pinned chats
+- [Reply to messages](https://kesha-antonov.com/react-native-chat/reply-to-messages): swipe to reply and the reply preview
+- [Streaming AI messages](https://kesha-antonov.com/react-native-chat/streaming-ai-messages): token by token replies, a caret and a Stop control
+- [Emoji reactions](https://kesha-antonov.com/react-native-chat/emoji-reactions): the quick picker and reaction pills
+- [Theming and dark mode](https://kesha-antonov.com/react-native-chat/theming): appearances and theme tokens
+- [Platform notes](https://kesha-antonov.com/react-native-chat/platform-notes): Android keyboard, react-native-web, React Strict DOM
+- [Troubleshooting](https://kesha-antonov.com/react-native-chat/troubleshooting): fixes for common problems
+
+## Optional
+
+- [Integration guide for AI agents](https://github.com/kesha-antonov/react-native-chat/blob/main/llms.txt): the condensed API guide shipped in the npm package
+- [Security](https://kesha-antonov.com/react-native-chat/security), [Performance](https://kesha-antonov.com/react-native-chat/performance), [Testing](https://kesha-antonov.com/react-native-chat/testing), [Example app](https://kesha-antonov.com/react-native-chat/example-app)
+- [npm package](https://www.npmjs.com/package/@kesha-antonov/react-native-chat)
+- [GitHub repository](https://github.com/kesha-antonov/react-native-chat)
+- [Changelog](https://github.com/kesha-antonov/react-native-chat/blob/main/CHANGELOG.md)

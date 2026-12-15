@@ -7,7 +7,7 @@
 > streaming (AI) replies, dark mode and theming. Also ships `ChatList`. TypeScript-first; no
 > native code of its own. Compiled with the React Compiler.
 
-This file is a condensed integration guide for AI agents. Full docs: [README](https://github.com/kesha-antonov/react-native-chat#readme).
+This file is a condensed integration guide for AI agents. Full docs: [kesha-antonov.com/react-native-chat](https://kesha-antonov.com/react-native-chat).
 
 ## Install
 
