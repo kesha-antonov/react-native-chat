@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [7.5.1] - 2026-12-16
+
+### Fixes
+- Screen reader labels follow the chat's language: the send button, the reactions expand button, the recording, playback and video recorder buttons, the loading spinner and the backdrops of the menus and sheets were always read in English. Each has a key in `labels`, translated in all 15 built-in languages
+
 ### 📝 Docs
 - The README (and so the npm page) is short: pitch, features, install, one example and links to every page of the docs site, which now holds the full props reference and the guides
 
