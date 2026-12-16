@@ -115,11 +115,10 @@ export function MessageReply<TMessage extends IMessage = IMessage> ({
     [currentMessage, replyMessage.user]
   )
 
+  // Prefer replyMessage.user.name: isCurrentUser compares currentMessage (the bubble sender)
+  // to replyMessage.user, which would label Bob replying to Bob as "You" on Alice's screen.
   const displayName = useMemo(() => {
-    if (isCurrentUser)
-      return 'You'
-
-    return replyMessage.user?.name || 'Unknown'
+    return replyMessage.user?.name || (isCurrentUser ? 'You' : 'Unknown')
   }, [isCurrentUser, replyMessage.user?.name])
 
   // Incoming quotes take the quoted author's own color; outgoing ones the bubble's.
