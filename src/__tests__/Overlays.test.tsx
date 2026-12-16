@@ -28,7 +28,7 @@ describe('AttachmentSheet (Modal fallback)', () => {
       <AttachmentSheet visible actions={actions} onClose={onClose} />
     )
 
-    await fireEvent.press(getByLabelText('dismiss'))
+    await fireEvent.press(getByLabelText('Close'))
     expect(onClose).toHaveBeenCalledTimes(1)
     expect(actions[0]!.action).not.toHaveBeenCalled()
 
@@ -42,7 +42,7 @@ describe('PlaybackSpeedPill', () => {
 
   it('opens the presets on a long press and closes after a pick', async () => {
     const { getByLabelText, getByText, queryByText } = await render(<PlaybackSpeedPill rate={1} />)
-    const pill = getByLabelText('playback speed 1x')
+    const pill = getByLabelText('Playback speed 1x')
     // measureInWindow is a no-op mock under Jest; report a spot near the top.
     const nativeMethods = jest.requireActual('@react-native/jest-preset/jest/MockNativeMethods').default
     nativeMethods.measureInWindow.mockImplementation((callback: (...args: number[]) => void) => callback(100, 100, 20, 14))

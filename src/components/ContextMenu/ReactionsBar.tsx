@@ -2,6 +2,7 @@ import React from 'react'
 import { LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native'
 import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 
+import { useLabels } from '../../hooks/useLabels'
 import { ChatTheme } from '../../Theme'
 import { Icon } from '../Icon'
 import {
@@ -85,6 +86,7 @@ export const ReactionsBar = ({
   styles: Styles
   theme: ChatTheme
 }) => {
+  const labels = useLabels()
   const selected = reactions?.selected
 
   // The bar grows from 87.5% across (12.5% in RTL) and is clipped from the far side.
@@ -153,7 +155,7 @@ export const ReactionsBar = ({
               <Pressable
                 onPress={onExpand}
                 accessibilityRole='button'
-                accessibilityLabel='more reactions'
+                accessibilityLabel={labels.moreReactions}
                 hitSlop={4}
                 style={styles.reactionCell}
               >

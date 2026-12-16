@@ -326,7 +326,7 @@ export function VideoNoteCaptureView ({
               onPress={startFlip}
               hitSlop={8}
               accessibilityRole='button'
-              accessibilityLabel='switch camera'
+              accessibilityLabel={labels.switchCamera}
               style={styles.utilityButton}
             >
               <Animated.View style={flipIconStyle}>
@@ -340,7 +340,7 @@ export function VideoNoteCaptureView ({
               hitSlop={8}
               accessibilityRole='button'
               accessibilityState={{ selected: isFlashOn }}
-              accessibilityLabel='flash'
+              accessibilityLabel={labels.flash}
               style={styles.utilityButton}
             >
               <FlashIcon color={isFlashOn ? '#F5A623' : '#1C1C1E'} size={22} />

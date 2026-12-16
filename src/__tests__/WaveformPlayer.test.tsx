@@ -59,7 +59,7 @@ const renderPlayer = async () => {
   // Let the decode promise settle.
   await act(async () => {})
   await act(async () => {
-    utils.getByLabelText('seek').props.onLayout({ nativeEvent: { layout: { width: 150, height: 30 } } })
+    utils.getByLabelText('Seek').props.onLayout({ nativeEvent: { layout: { width: 150, height: 30 } } })
   })
   return utils
 }

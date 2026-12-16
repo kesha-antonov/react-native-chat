@@ -13,6 +13,7 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence'
+import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
 import { ChatTheme } from '../Theme'
 import { PLAYBACK_RATE_PRESETS, nextPlaybackRate, setPlaybackRate } from './mediaPlayback'
@@ -37,6 +38,7 @@ const formatRate = (rate: number) => `${Number(rate.toFixed(2))}x`
  */
 export function PlaybackSpeedPill ({ rate }: PlaybackSpeedPillProps) {
   const styles = useThemedStyles(createStyles)
+  const labels = useLabels()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const pillRef = useRef<React.ComponentRef<typeof View>>(null)
   const [anchor, setAnchor] = useState<{ x: number, y: number } | null>(null)
@@ -100,8 +102,8 @@ export function PlaybackSpeedPill ({ rate }: PlaybackSpeedPillProps) {
         onPress={cycle}
         onLongPress={openMenu}
         accessibilityRole='button'
-        accessibilityLabel={`playback speed ${formatRate(rate)}`}
-        accessibilityHint='long press for more speeds'
+        accessibilityLabel={labels.playbackSpeed.replace('{rate}', formatRate(rate))}
+        accessibilityHint={labels.playbackSpeedHint}
         hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         style={[styles.pill, rate !== 1 && styles.pillActive]}
       >
@@ -109,7 +111,7 @@ export function PlaybackSpeedPill ({ rate }: PlaybackSpeedPillProps) {
       </Pressable>
 
       <Modal visible={isMounted} transparent animationType='none' onRequestClose={closeMenu}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={closeMenu} accessibilityLabel='close'>
+        <Pressable style={StyleSheet.absoluteFill} onPress={closeMenu} accessibilityLabel={labels.close}>
           <Animated.View
             style={[
               styles.menu,

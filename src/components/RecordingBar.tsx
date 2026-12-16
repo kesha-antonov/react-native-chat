@@ -198,7 +198,7 @@ export function RecordingBar ({
               hitSlop={8}
               onPress={onCancel}
               accessibilityRole='button'
-              accessibilityLabel='cancel recording'
+              accessibilityLabel={labels.cancelRecording}
             >
               <Text style={styles.cancelText}>{labels.cancel.toLocaleUpperCase()}</Text>
             </Pressable>

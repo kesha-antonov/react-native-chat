@@ -87,7 +87,7 @@ const renderPlayer = async (
   const utils = await render(element({}))
   await act(async () => {})
   await act(async () => {
-    utils.getByLabelText('seek').props.onLayout({ nativeEvent: { layout: { width: 150, height: 30 } } })
+    utils.getByLabelText('Seek').props.onLayout({ nativeEvent: { layout: { width: 150, height: 30 } } })
   })
   return { ...utils, rerenderWith: (extra: typeof props) => utils.rerender(element(extra)) }
 }

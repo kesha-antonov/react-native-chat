@@ -387,7 +387,7 @@ describe('Chat defaults', () => {
     const reactions = { onReactionPress: jest.fn() }
     const withGrid = await mountChat(<Chat messages={[message(1)]} onSend={() => {}} user={ME} reactions={reactions} />)
     await longPress()
-    await fireEvent.press(withGrid.getByLabelText('more reactions'))
+    await fireEvent.press(withGrid.getByLabelText('More reactions'))
     expect(withGrid.getByLabelText('Search Emoji')).toBeTruthy()
     await withGrid.unmount()
 
@@ -396,6 +396,6 @@ describe('Chat defaults', () => {
     )
     await longPress()
     expect(without.getByLabelText('👍')).toBeTruthy()
-    expect(without.queryByLabelText('more reactions')).toBeNull()
+    expect(without.queryByLabelText('More reactions')).toBeNull()
   })
 })

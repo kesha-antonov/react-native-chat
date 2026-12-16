@@ -236,6 +236,32 @@ export interface ChatLabels {
   chatListDeleteManyTitle: string
   /** The confirmation's text */
   chatListDeleteMessage: string
+  /** Accessibility label of a backdrop or button that closes a popup or sheet. */
+  close: string
+  /** Accessibility label of the button that opens all reactions in the message menu. */
+  moreReactions: string
+  /** Accessibility label of the trash button under a finished take. */
+  deleteRecording: string
+  /** Accessibility label of the cancel button of a locked recording. */
+  cancelRecording: string
+  /** Accessibility label of a loading spinner. */
+  loading: string
+  /** Accessibility label of the stop button in the now-playing bar. */
+  stopPlayback: string
+  /** Accessibility label of the camera flip button in the video recorder. */
+  switchCamera: string
+  /** Accessibility label of the flash toggle in the video recorder. */
+  flash: string
+  /** Accessibility label of the playback speed pill; `{rate}` is the speed, e.g. "1.5x". */
+  playbackSpeed: string
+  /** Accessibility hint of the playback speed pill. */
+  playbackSpeedHint: string
+  /** Accessibility label of a voice message waveform that seeks. */
+  seek: string
+  /** Accessibility label of the send button in the video recorder. */
+  sendVideoMessage: string
+  /** Accessibility label of the shutter in the video recorder. */
+  startRecording: string
 }
 
 export const defaultLabels: ChatLabels = {
@@ -351,6 +377,19 @@ export const defaultLabels: ChatLabels = {
   chatListDeleteTitle: 'Delete chat',
   chatListDeleteManyTitle: 'Delete {count} chats',
   chatListDeleteMessage: 'Are you sure you want to delete the selected chats?',
+  close: 'Close',
+  moreReactions: 'More reactions',
+  deleteRecording: 'Delete recording',
+  cancelRecording: 'Cancel recording',
+  loading: 'Loading',
+  stopPlayback: 'Stop playback',
+  switchCamera: 'Switch camera',
+  flash: 'Flash',
+  playbackSpeed: 'Playback speed {rate}',
+  playbackSpeedHint: 'Long press for more speeds',
+  seek: 'Seek',
+  sendVideoMessage: 'Send video message',
+  startRecording: 'Start recording',
 }
 
 /**

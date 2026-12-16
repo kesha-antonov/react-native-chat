@@ -12,6 +12,7 @@ import { SendIcon } from './components/SendIcon'
 import { TouchableOpacity, TouchableOpacityProps } from './components/TouchableOpacity'
 import { TEST_ID } from './Constant'
 import { useIcons } from './hooks/useIcons'
+import { useLabels } from './hooks/useLabels'
 import { useTheme, useThemedStyles } from './hooks/useTheme'
 import { IMessage } from './Models'
 import { EASE_OUT_QUINT } from './motion'
@@ -70,6 +71,7 @@ export const Send = <TMessage extends IMessage = IMessage>({
 }: SendProps<TMessage>) => {
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
+  const labels = useLabels()
 
   const canSend = useMemo(
     () => !!text?.trim().length || isTextOptional,
@@ -107,7 +109,7 @@ export const Send = <TMessage extends IMessage = IMessage>({
         onPress={handleOnPress}
         enabled={canSend}
         accessible
-        accessibilityLabel='send'
+        accessibilityLabel={labels.send}
         accessibilityRole='button'
         accessibilityState={{ disabled: !canSend }}
         {...sendButtonProps}

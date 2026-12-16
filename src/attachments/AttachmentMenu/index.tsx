@@ -19,6 +19,7 @@ import Animated, {
 
 import { useWindowInsets } from '../../components/windowInsets'
 import { useColorScheme } from '../../hooks/useColorScheme'
+import { useLabels } from '../../hooks/useLabels'
 import { useThemedStyles } from '../../hooks/useTheme'
 import { warning } from '../../logging'
 import { hasImagePicker, hasImagePickerCamera, hasMediaLibrary } from '../../optional'
@@ -75,6 +76,7 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
   const pickSystemGallery = useCallback(() => pickFromSystemGallery(galleryQuality), [galleryQuality])
   const pickGallery = pickers?.gallery ?? (hasImagePicker() ? pickSystemGallery : undefined)
   const styles = useThemedStyles(createStyles)
+  const labels = useLabels()
   const isDark = useColorScheme() === 'dark'
   const insets = useWindowInsets()
   const window = useWindowDimensions()
@@ -285,7 +287,7 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
     <>
       <Animated.View style={[StyleSheet.absoluteFill, styles.dim, dimStyle]} pointerEvents='none' />
       <Animated.View style={[StyleSheet.absoluteFill, sheetStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel='dismiss' />
+        <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel={labels.close} />
         <Animated.View
           style={[styles.background, { height: backgroundHeight }, backgroundStyle, renderBackground && styles.customBackground]}
           pointerEvents='none'

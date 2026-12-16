@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-na
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
+import { useLabels } from '../../hooks/useLabels'
 import { useTheme } from '../../hooks/useTheme'
 import { CloseIcon, FlashIcon, FlipCameraIcon, PauseIcon, PlayIcon } from '../MediaControls'
 import { SendIcon } from '../SendIcon'
@@ -71,6 +72,7 @@ export function RecorderChrome ({
 }) {
   const progress = Math.min(1, elapsed / maxMs)
   const { voice } = useTheme()
+  const labels = useLabels()
   // The preview is most of the screen width, not a fixed 220pt puck.
   const { width } = useWindowDimensions()
   const roundSize = Math.min(width * NOTE_WIDTH_RATIO, MAX_ROUND_SIZE)
@@ -155,7 +157,7 @@ export function RecorderChrome ({
       {/* Explicit close only. A tap-anywhere scrim would swallow the release of
           the very press that opened the recorder, closing it instantly. */}
       {!isRecording && (
-        <Pressable onPress={onClose} style={styles.closeButton} accessibilityLabel='close'>
+        <Pressable onPress={onClose} style={styles.closeButton} accessibilityLabel={labels.close}>
           <CloseIcon color='#fff' size={22} />
         </Pressable>
       )}
@@ -194,7 +196,7 @@ export function RecorderChrome ({
                 onPress={onFlipCamera}
                 hitSlop={8}
                 accessibilityRole='button'
-                accessibilityLabel='switch camera'
+                accessibilityLabel={labels.switchCamera}
                 style={styles.utilityButton}
               >
                 <FlipCameraIcon color={styles.utilityColor.color} size={22} />
@@ -206,7 +208,7 @@ export function RecorderChrome ({
                 hitSlop={8}
                 accessibilityRole='button'
                 accessibilityState={{ selected: isTorchOn }}
-                accessibilityLabel='flash'
+                accessibilityLabel={labels.flash}
                 style={styles.utilityButton}
               >
                 <FlashIcon color={isTorchOn ? '#F5A623' : styles.utilityColor.color} size={22} />
@@ -239,7 +241,7 @@ export function RecorderChrome ({
                     onPress={onCancel}
                     hitSlop={8}
                     accessibilityRole='button'
-                    accessibilityLabel='cancel recording'
+                    accessibilityLabel={labels.cancelRecording}
                     style={styles.cancelWrap}
                   >
                     <Text style={styles.cancelText}>{cancelLabel}</Text>
@@ -251,7 +253,7 @@ export function RecorderChrome ({
                 <Pressable
                   onPress={onStop}
                   accessibilityRole='button'
-                  accessibilityLabel='send video message'
+                  accessibilityLabel={labels.sendVideoMessage}
                   style={styles.sendButton}
                 >
                   <SendIcon color='#fff' size={24} />
@@ -264,7 +266,7 @@ export function RecorderChrome ({
                   <Animated.View
                     accessibilityRole='button'
                     accessibilityState={{ disabled: isDisabled }}
-                    accessibilityLabel='start recording'
+                    accessibilityLabel={labels.startRecording}
                     style={[
                       styles.recordButton,
                       isDisabled && styles.recordButtonDisabled,

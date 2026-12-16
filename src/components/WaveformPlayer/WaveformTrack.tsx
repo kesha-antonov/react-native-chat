@@ -3,6 +3,7 @@ import { LayoutChangeEvent, StyleProp, View, ViewStyle } from 'react-native'
 import { GestureDetector, useCompetingGestures } from 'react-native-gesture-handler'
 import Animated, { SharedValue, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 
+import { useLabels } from '../../hooks/useLabels'
 import { AppearingBar, Bars, SweepBand } from './Bars'
 import { barStyles } from './styles'
 
@@ -61,6 +62,7 @@ export function WaveformTrack ({
   isViewOnceSpent,
   hasViewOnceStarted,
 }: WaveformTrackProps) {
+  const labels = useLabels()
   const fillAll = useSharedValue(false)
 
   // An unheard incoming note is painted entirely in the played
@@ -100,7 +102,7 @@ export function WaveformTrack ({
         style={style}
         onLayout={onLayout}
         accessibilityRole='adjustable'
-        accessibilityLabel='seek'
+        accessibilityLabel={labels.seek}
         accessibilityValue={{ min: 0, max: 100, now: Math.round(shownProgress * 100) }}
       >
         <Animated.View style={[barStyles.burn, burnStyle]}>

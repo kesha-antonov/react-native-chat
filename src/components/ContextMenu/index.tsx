@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { useIsRTL } from '../../hooks/useIsRTL'
+import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
 import { useWindowInsets } from '../windowInsets'
 import {
@@ -71,6 +72,7 @@ export const ContextMenu = ({
   children,
 }: ContextMenuProps) => {
   const styles = useThemedStyles(createStyles)
+  const labels = useLabels()
   const theme = useTheme()
   const isRTL = useIsRTL()
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
@@ -227,7 +229,7 @@ export const ContextMenu = ({
           own native root, so it needs its own. */}
       <GestureHandlerRootView style={styles.root}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]} pointerEvents='none' />
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleOutsidePress} accessibilityLabel='dismiss' />
+        <Pressable style={StyleSheet.absoluteFill} onPress={handleOutsidePress} accessibilityLabel={labels.close} />
 
         {messagePreview != null && (
           <View

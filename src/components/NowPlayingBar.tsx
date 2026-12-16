@@ -99,7 +99,7 @@ export function NowPlayingBar ({ getSenderName, onPressTitle }: NowPlayingBarPro
           onPress={entry.stop}
           hitSlop={6}
           accessibilityRole='button'
-          accessibilityLabel='stop playback'
+          accessibilityLabel={labels.stopPlayback}
           style={styles.button}
         >
           <CloseIcon color={styles.muted.color} size={14} />

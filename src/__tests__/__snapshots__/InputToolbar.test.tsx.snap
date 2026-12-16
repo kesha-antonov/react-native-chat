@@ -409,7 +409,7 @@ exports[`should render <InputToolbar /> and compare with snapshot 1`] = `
           }
         >
           <RNGestureHandlerButton
-            accessibilityLabel="send"
+            accessibilityLabel="Send"
             accessibilityRole="button"
             accessibilityState={
               {

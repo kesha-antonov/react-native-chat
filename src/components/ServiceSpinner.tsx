@@ -1,6 +1,7 @@
 import React from 'react'
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
+import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
 import { ChatTheme } from '../Theme'
 import { Spinner } from './Spinner'
@@ -24,12 +25,13 @@ export interface ServiceSpinnerProps {
  */
 export function ServiceSpinner ({ style, color, backgroundColor }: ServiceSpinnerProps) {
   const styles = useThemedStyles(createStyles)
+  const labels = useLabels()
 
   return (
     <View
       testID='service-spinner'
       accessibilityRole='progressbar'
-      accessibilityLabel='loading'
+      accessibilityLabel={labels.loading}
       style={[styles.circle, backgroundColor != null && { backgroundColor }, style]}
     >
       <Spinner size={ARC_SIZE} strokeWidth={3} color={color ?? styles.arc.color} />

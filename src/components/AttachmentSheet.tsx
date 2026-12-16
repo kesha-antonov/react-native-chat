@@ -12,6 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence'
+import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
 import { IconRenderer } from '../Icons'
 import { getTrueSheet } from '../optional'
@@ -157,6 +158,7 @@ const BACKDROP_IN = { duration: 250, easing: Easing.out(Easing.cubic), reduceMot
 // dismisses on backdrop tap (used when react-native-true-sheet isn't installed).
 const ModalAttachment = ({ visible, actions, onClose, tintColor }: AttachmentSheetProps) => {
   const styles = useThemedStyles(createStyles)
+  const labels = useLabels()
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
 
@@ -201,7 +203,7 @@ const ModalAttachment = ({ visible, actions, onClose, tintColor }: AttachmentShe
   return (
     <Modal transparent visible animationType='none' onRequestClose={dismiss} statusBarTranslucent>
       <Animated.View style={[styles.backdrop, backdropStyle]} pointerEvents='none' />
-      <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel='dismiss' />
+      <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel={labels.close} />
       <Animated.View style={[styles.sheetWrapper, { paddingBottom: insets.bottom + 8 }, sheetStyle]}>
         <View style={styles.group}>
           <View style={styles.handle} />

@@ -44,7 +44,7 @@ describe('ContextMenu', () => {
     const onDismiss = jest.fn()
     const { getByLabelText } = await renderMenu({ onDismiss, items: [{ label: 'Copy', onPress: jest.fn() }] })
 
-    await fireEvent.press(getByLabelText('dismiss'))
+    await fireEvent.press(getByLabelText('Close'))
 
     expect(onDismiss).toHaveBeenCalledTimes(1)
   })
@@ -110,7 +110,7 @@ describe('ContextMenu (details)', () => {
     })
 
     expect(queryByText('full grid')).toBeNull()
-    await fireEvent.press(getByLabelText('more reactions'))
+    await fireEvent.press(getByLabelText('More reactions'))
     await fireEvent.press(getByText('full grid'))
 
     expect(calls).toEqual(['🦄', 'dismiss'])
@@ -118,7 +118,7 @@ describe('ContextMenu (details)', () => {
 
   it('has no expand button without an expanded picker', async () => {
     const { queryByLabelText } = await renderMenu({ reactions: { emojis: ['👍'], onSelect: jest.fn() } })
-    expect(queryByLabelText('more reactions')).toBeNull()
+    expect(queryByLabelText('More reactions')).toBeNull()
   })
 
   it('draws an icon per action in the menu color, red for a destructive one', async () => {
@@ -265,7 +265,7 @@ describe('ContextMenu (layout)', () => {
     })
     expect(queryByLabelText('7️⃣')).toBeTruthy()
     expect(queryByLabelText('8️⃣')).toBeNull()
-    expect(queryByLabelText('more reactions')).toBeTruthy()
+    expect(queryByLabelText('More reactions')).toBeTruthy()
   })
 
   it('reopens collapsed after the panel was expanded', async () => {
@@ -275,10 +275,10 @@ describe('ContextMenu (layout)', () => {
       renderExpandedPicker: () => <Text>{'full grid'}</Text>,
     }
     const utils = await renderMenu({ reactions })
-    await fireEvent.press(utils.getByLabelText('more reactions'))
+    await fireEvent.press(utils.getByLabelText('More reactions'))
     expect(utils.getByText('full grid')).toBeTruthy()
 
-    await fireEvent.press(utils.getByLabelText('dismiss'))
+    await fireEvent.press(utils.getByLabelText('Close'))
     await utils.rerender(
       <ContextMenu visible={false} items={[]} onDismiss={jest.fn()} reactions={reactions} />
     )
@@ -286,6 +286,6 @@ describe('ContextMenu (layout)', () => {
       <ContextMenu visible items={[]} onDismiss={jest.fn()} reactions={reactions} />
     )
     expect(utils.queryByText('full grid')).toBeNull()
-    expect(utils.getByLabelText('more reactions')).toBeTruthy()
+    expect(utils.getByLabelText('More reactions')).toBeTruthy()
   })
 })

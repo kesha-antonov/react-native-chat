@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-
+import { useLabels } from '../../hooks/useLabels'
 import { emojiRecents, withSkinTone } from '../emojiStore'
 import { TONE_ARROW, TONE_POPUP_HEIGHT, TONE_POPUP_WIDTH } from './constants'
 import { Styles } from './styles'
@@ -15,6 +15,7 @@ export const TonePopup = ({ popup, width, onPick, onClose, styles }: {
   onClose: () => void
   styles: Styles
 }) => {
+  const labels = useLabels()
   const current = emojiRecents.getTone(popup.emoji)
   const left = Math.max(5, Math.min(popup.x - TONE_POPUP_WIDTH / 2, width - TONE_POPUP_WIDTH - 5))
   const top = Math.max(0, popup.y - TONE_POPUP_HEIGHT - TONE_ARROW)
@@ -30,7 +31,7 @@ export const TonePopup = ({ popup, width, onPick, onClose, styles }: {
 
   return (
     <View style={StyleSheet.absoluteFill}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel='close' />
+      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={labels.close} />
       <Animated.View style={[styles.tonePopup, { left, top }, appearStyle]}>
         {[null, 0, 1, 2, 3, 4].map(tone => (
           <Pressable

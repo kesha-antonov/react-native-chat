@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon'
 import { TrashIcon } from '../components/MediaControls'
 import { RecordedVoicePreview, VoiceRecordingPreview, formatElapsed } from '../components/VoiceMessageInput'
 import { useIsRTL } from '../hooks/useIsRTL'
+import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
 import { stretchOut, videoStretchIn, voiceStretchIn } from './animations'
 import { createStyles } from './styles'
@@ -24,6 +25,7 @@ interface TakePreviewBarProps {
 export function TakePreviewBar ({ voicePreview, videoPreview, onDelete, onTrimVoice }: TakePreviewBarProps) {
   const styles = useThemedStyles(createStyles)
   const isRTL = useIsRTL()
+  const labels = useLabels()
 
   return (
     <View style={[styles.recordingBar, styles.previewBar, isRTL && styles.rowReverse]}>
@@ -34,7 +36,7 @@ export function TakePreviewBar ({ voicePreview, videoPreview, onDelete, onTrimVo
           hitSlop={8}
           onPress={onDelete}
           accessibilityRole='button'
-          accessibilityLabel='delete recording'
+          accessibilityLabel={labels.deleteRecording}
         >
           <Icon
             name='trash'

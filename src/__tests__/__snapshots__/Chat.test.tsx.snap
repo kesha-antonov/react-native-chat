@@ -482,7 +482,7 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
                         }
                       >
                         <RNGestureHandlerButton
-                          accessibilityLabel="send"
+                          accessibilityLabel="Send"
                           accessibilityRole="button"
                           accessibilityState={
                             {
@@ -1552,7 +1552,7 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                         }
                       >
                         <RNGestureHandlerButton
-                          accessibilityLabel="send"
+                          accessibilityLabel="Send"
                           accessibilityRole="button"
                           accessibilityState={
                             {
@@ -2640,7 +2640,7 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                         }
                       >
                         <RNGestureHandlerButton
-                          accessibilityLabel="send"
+                          accessibilityLabel="Send"
                           accessibilityRole="button"
                           accessibilityState={
                             {
