@@ -25,6 +25,18 @@ The floor comes from `react-native-gesture-handler` 3, which the library is buil
 npx expo install @kesha-antonov/react-native-chat react-native-reanimated react-native-gesture-handler react-native-safe-area-context react-native-keyboard-controller
 ```
 
+On Expo SDK 57 and older, `npx expo install` picks `react-native-gesture-handler` 2, which the chat does not run on. Install version 3 by hand, tell Expo not to ask for the older one, and rebuild the app:
+
+```bash
+npx expo install react-native-gesture-handler@^3
+```
+
+```json
+{ "expo": { "install": { "exclude": ["react-native-gesture-handler"] } } }
+```
+
+The second block goes into `package.json`.
+
 ### Bare React Native Projects {#barereactnativeprojects}
 
 <details>

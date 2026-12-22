@@ -2,6 +2,7 @@ import { memo } from 'react'
 import dayjs from 'dayjs'
 import localizedFormat from 'dayjs/plugin/localizedFormat'
 import '../dayjsLocales'
+import '../peerVersions'
 import { ChatWrapper } from './ChatWrapper'
 
 dayjs.extend(localizedFormat)

@@ -18,6 +18,23 @@ This means the package threw while it was being loaded, so the import came back 
 </details>
 
 <details>
+<summary><strong>"usePanGesture is not a function", "useTapGesture is not a function"</strong></summary>
+
+`react-native-gesture-handler` 2 is installed, and the chat needs 3. On Expo SDK 57 and older, `npx expo install` picks `react-native-gesture-handler` 2, which the chat does not run on. Install version 3 by hand, tell Expo not to ask for the older one, and rebuild the app:
+
+```bash
+npx expo install react-native-gesture-handler@^3
+```
+
+```json
+{ "expo": { "install": { "exclude": ["react-native-gesture-handler"] } } }
+```
+
+The second block goes into `package.json`.
+
+</details>
+
+<details>
 <summary><strong>The whole message list is blurred on iOS 26</strong></summary>
 
 The chat sits under a transparent navigation header - Expo Router 58's default is a transparent Liquid Glass header the screen scrolls under. iOS 26 then blurs scroll content beneath the header with a scroll edge effect, so the messages under the header are blurred. Give the chat screen an opaque header:
