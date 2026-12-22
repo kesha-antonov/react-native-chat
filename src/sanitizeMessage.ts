@@ -235,6 +235,10 @@ export function sanitizeMessage<TMessage extends IMessage> (message: TMessage): 
   return (copy ?? message) as TMessage
 }
 
+// Messages already found well-formed. An update brings a new array of mostly the same objects,
+// and checking each of ten thousand again took half the time of drawing one streamed token.
+const wellFormed = new WeakSet<object>()
+
 /**
  * `messages` itself when every message is well-formed and every id is used once, otherwise a
  * copy with each one cleaned. A message without a string or number id is dropped, and so is a
@@ -249,7 +253,12 @@ export function sanitizeMessages<TMessage extends IMessage> (messages: TMessage[
   let hasRowKeys = false
   const seen = new Set<string>()
   for (let i = 0; i < messages.length; i++) {
-    const clean = sanitizeMessage(messages[i])
+    let clean = messages[i]
+    if (!isObject(clean) || !wellFormed.has(clean)) {
+      clean = sanitizeMessage(clean)
+      if (clean === messages[i])
+        wellFormed.add(clean)
+    }
     const hasId = isId(clean._id)
     const id = String(clean._id)
     const isDuplicate = hasId && seen.has(id)

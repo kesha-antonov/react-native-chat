@@ -6,11 +6,13 @@ import { Day, IMessage } from '..'
 import { useMessageNavigation } from '../Chat/useMessageNavigation'
 import { useResolvedReactions } from '../Chat/useResolvedReactions'
 import { createMediaPlaybackController } from '../components/mediaPlayback'
+import { deepEqual } from '../deepEqual'
 import { Message } from '../Message'
 import { useScrollGatedOpacity } from '../MessagesContainer/components/DayAnimated/useScrollGatedOpacity'
 import { MessageRowStore } from '../MessagesContainer/rowStore'
 import { useMessageRows } from '../MessagesContainer/useMessageRows'
 import { usePageDownUnread } from '../MessagesContainer/usePageDownUnread'
+import { sanitizeMessages } from '../sanitizeMessage'
 import { render as renderWithGestureRoot } from './renderWithGestureRoot'
 
 const ALICE = { _id: 2, name: 'Alice' }
@@ -177,4 +179,29 @@ it('keeps the floating date up when a new drag starts before it fades', async ()
   setActive(false)
   jest.advanceTimersByTime(1500)
   expect(opacity.value).toBe(0)
+})
+
+describe('deepEqual', () => {
+  it('compares contents, and answers "different" on a cycle', () => {
+    const make = () => ({ _id: 1, user: { _id: 2 }, createdAt: new Date(5), reactions: [{ emoji: 'x', userIds: [1, 2] }], n: NaN })
+    expect(deepEqual(make(), make())).toBe(true)
+    expect(deepEqual(make(), { ...make(), reactions: [{ emoji: 'x', userIds: [1, 3] }] })).toBe(false)
+    expect(deepEqual({ a: undefined, b: 1 }, { b: 1, c: undefined })).toBe(false)
+    const cycle = () => {
+      const node: Record<string, unknown> = {}
+      node.left = node
+      node.right = node
+      return node
+    }
+    expect(deepEqual(cycle(), cycle())).toBe(false)
+  })
+})
+
+it('checks a well-formed message once, and a new one every time it is new', () => {
+  const messages = [message(2), message(1)]
+  expect(sanitizeMessages(messages)).toBe(messages)
+  const next = [{ ...messages[0], text: 5 as unknown as string }, messages[1]]
+  const clean = sanitizeMessages(next)
+  expect(clean[0].text).toBe('5')
+  expect(clean[1]).toBe(messages[1])
 })

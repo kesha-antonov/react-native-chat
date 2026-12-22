@@ -13,14 +13,18 @@ const isPlainObject = (value: object) => {
   return proto === Object.prototype || proto === null
 }
 
-function equal (a: unknown, b: unknown, depth: number, seen: Set<object>): boolean {
+// Cycles are looked for from this level down: one always gets there, a message seldom does, and
+// a server snapshot compares every message, so the usual one costs no bookkeeping.
+const TRACK_DEPTH = 4
+
+function equal (a: unknown, b: unknown, depth: number, seen: Set<object> | undefined): boolean {
   if (a === b)
     return true
   if (typeof a === 'number' && typeof b === 'number')
     return a !== a && b !== b
   if (a == null || b == null || typeof a !== 'object' || typeof b !== 'object')
     return false
-  if (depth > MAX_DEPTH || seen.has(a))
+  if (depth > MAX_DEPTH || seen?.has(a))
     return false
 
   if (a instanceof Date || b instanceof Date)
@@ -33,22 +37,33 @@ function equal (a: unknown, b: unknown, depth: number, seen: Set<object>): boole
   if (!isArrayA && !(isPlainObject(a) && isPlainObject(b)))
     return false
 
-  seen.add(a)
-  let result = true
-  if (isArrayA) {
-    const listA = a as unknown[]
-    const listB = b as unknown[]
-    result = listA.length === listB.length && listA.every((item, i) => equal(item, listB[i], depth + 1, seen))
-  } else {
-    const objectA = a as Record<string, unknown>
-    const objectB = b as Record<string, unknown>
-    const keys = Object.keys(objectA)
-    result = keys.length === Object.keys(objectB).length &&
-      keys.every(key => Object.prototype.hasOwnProperty.call(objectB, key) &&
-        equal(objectA[key], objectB[key], depth + 1, seen))
-  }
-  seen.delete(a)
+  const tracked = seen ?? (depth >= TRACK_DEPTH ? new Set<object>() : undefined)
+  tracked?.add(a)
+  const result = isArrayA
+    ? equalArrays(a as unknown[], b as unknown[], depth + 1, tracked)
+    : equalObjects(a as Record<string, unknown>, b as Record<string, unknown>, depth + 1, tracked)
+  tracked?.delete(a)
   return result
 }
 
-export const deepEqual = (a: unknown, b: unknown): boolean => equal(a, b, 0, new Set())
+function equalArrays (a: unknown[], b: unknown[], depth: number, seen: Set<object> | undefined) {
+  if (a.length !== b.length)
+    return false
+  for (let i = 0; i < a.length; i++)
+    if (!equal(a[i], b[i], depth, seen))
+      return false
+  return true
+}
+
+function equalObjects (a: Record<string, unknown>, b: Record<string, unknown>, depth: number, seen: Set<object> | undefined) {
+  const keys = Object.keys(a)
+  if (keys.length !== Object.keys(b).length)
+    return false
+  for (const key of keys)
+    // A value of `undefined` may stand for a missing key, whose name the other side then lacks.
+    if (!equal(a[key], b[key], depth, seen) || (b[key] === undefined && !Object.prototype.hasOwnProperty.call(b, key)))
+      return false
+  return true
+}
+
+export const deepEqual = (a: unknown, b: unknown): boolean => equal(a, b, 0, undefined)
