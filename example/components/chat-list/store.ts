@@ -47,7 +47,9 @@ function subscribe (listener: () => void) {
 }
 
 function useStore<T> (selector: (s: State) => T): T {
-  return useSyncExternalStore(subscribe, () => selector(state))
+  const getSnapshot = () => selector(state)
+  // The web build renders the screens to HTML first, which reads the last argument.
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
 function patchDialog (id: string, patch: Partial<Dialog>) {
