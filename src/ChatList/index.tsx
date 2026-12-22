@@ -2,6 +2,7 @@ import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, us
 import {
   Alert,
   BackHandler,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -193,6 +194,14 @@ function ChatListContent<TChat extends ChatListItem> ({
   )
   const clearSelection = useCallback(() => setSelectedIds([]), [])
 
+  // The selection belongs to the folder it was made in: carried into the archive, its chats were
+  // off screen while the header's actions still applied to them, with Archive turned Unarchive.
+  const [selectionFolder, setSelectionFolder] = useState(isArchiveOpen)
+  if (selectionFolder !== isArchiveOpen) {
+    setSelectionFolder(isArchiveOpen)
+    clearSelection()
+  }
+
   // Android's back closes selection, search and the archive before leaving the screen.
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -306,8 +315,15 @@ function ChatListContent<TChat extends ChatListItem> ({
       return
     }
     const count = selectedChats.length
+    const question = count === 1 ? labels.chatListDeleteTitle : formatLabel(labels.chatListDeleteManyTitle, { count })
+    // `Alert` is an empty function in react-native-web.
+    if (Platform.OS === 'web') {
+      if ((globalThis as { confirm?: (text: string) => boolean }).confirm?.(`${question}\n\n${labels.chatListDeleteMessage}`))
+        runOnSelection(onDeleteChats)
+      return
+    }
     Alert.alert(
-      count === 1 ? labels.chatListDeleteTitle : formatLabel(labels.chatListDeleteManyTitle, { count }),
+      question,
       labels.chatListDeleteMessage,
       [
         { text: labels.cancel, style: 'cancel' },

@@ -43,11 +43,15 @@ export function useMessageNavigation<TMessage extends IMessage> ({
   // then comes up and takes you back to where you tapped it (`returnToMessageId`).
   const [returnToMessageId, setReturnToMessageId] = useState<string | number | null>(null)
   const jumpToQuotedMessage = useCallback((replyMessage: ReplyMessage, fromMessage?: IMessage) => {
+    // Not loaded (yet): nothing to scroll to, and nowhere to come back from.
+    if (!messagesRef.current.some(message => message._id === replyMessage._id))
+      return
+
     scrollToMessage(replyMessage._id)
     highlightStore.highlight(replyMessage._id)
     if (fromMessage && fromMessage._id !== replyMessage._id)
       setReturnToMessageId(fromMessage._id)
-  }, [scrollToMessage, highlightStore])
+  }, [messagesRef, scrollToMessage, highlightStore])
 
   const pageDownReturn = useMemo((): PageDownReturn => ({
     messageId: returnToMessageId,

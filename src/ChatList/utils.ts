@@ -25,6 +25,18 @@ export function matchesChatQuery (chat: ChatListItem, query: string): boolean {
     !!chat.lastMessage?.text?.toLowerCase().includes(needle)
 }
 
+/** A short day and month in the language's own order: its medium date without the year. */
+function dayMonthFormat (locale: string): string {
+  // `ll` is dayjs's too, for the few languages that define it, but missing from its types.
+  const formats: { ll?: string, LL?: string } | undefined = dayjs.Ls[locale]?.formats
+  const full = formats?.ll ?? formats?.LL?.replace('MMMM', 'MMM')
+  const short = full
+    // The year in front (`YYYY` and the character for it, in Chinese, Japanese and Korean) or at the end.
+    ?.replace(/^YYYY\S?\s*(?=M)|[\s,.]*(?:\[[^\]]*\]\s*)?YYYY.*$/, '')
+    .trim()
+  return short && short !== full ? short : 'MMM D'
+}
+
 /**
  * The time on a row: the time today, the weekday within a week, the day and month this year,
  * and the full date before that.
@@ -43,7 +55,7 @@ export function formatChatListDate (
   if (formats?.dateFormat)
     return value.format(formats.dateFormat)
   if (value.isSame(now, 'year'))
-    return value.format('MMM D')
+    return value.format(dayMonthFormat(value.locale()))
   return value.format('L')
 }
 

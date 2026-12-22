@@ -1,10 +1,9 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { SharedValue } from 'react-native-reanimated'
 
 import { IMessage } from '../Models'
-import { getMessageRowKey, isSameDay } from '../utils'
+import { getMessageRowKey, isSameDay, localDayKey } from '../utils'
 import { ListState } from './listState'
-import { MessageRowStore } from './rowStore'
 import { DaysPositions } from './types'
 
 interface DaysPositionsOptions<TMessage extends IMessage> {
@@ -14,8 +13,15 @@ interface DaysPositionsOptions<TMessage extends IMessage> {
   isDayAnimationEnabled: boolean
   listState: () => ListState | undefined
   daysPositions: SharedValue<DaysPositions>
-  rowStore: MessageRowStore<TMessage>
 }
+
+interface DayStart {
+  id: string
+  time: number
+}
+
+const areSameDayStarts = (a: DayStart[], b: DayStart[]) =>
+  a.length === b.length && a.every((start, i) => start.id === b[i].id && Object.is(start.time, b[i].time))
 
 /** Feeds `daysPositions`, the floating day header's map of where each day starts. */
 export function useDaysPositions<TMessage extends IMessage> ({
@@ -25,20 +31,25 @@ export function useDaysPositions<TMessage extends IMessage> ({
   isDayAnimationEnabled,
   listState,
   daysPositions,
-  rowStore,
 }: DaysPositionsOptions<TMessage>) {
   // Where each day's opening message sits, for the floating day header: the list reports a
   // row's position whenever it changes, so only the rows that open a day are followed, and
   // their moves reach the UI thread once a frame.
-  const dayStartIds = useMemo(() => {
-    const ids: string[] = []
+  const currentDayStarts = useMemo(() => {
+    const starts: DayStart[] = []
     for (let i = 0; i < messages.length; i++) {
       const previous = isInverted ? messages[i + 1] : messages[i - 1]
       if (!previous || !isSameDay(messages[i], previous))
-        ids.push(getMessageRowKey(messages[i]))
+        starts.push({ id: getMessageRowKey(messages[i]), time: new Date(messages[i].createdAt ?? 0).getTime() })
     }
-    return ids
+    return starts
   }, [messages, isInverted])
+
+  // Kept while the days are the same: a streamed token would otherwise drop and add back the
+  // listener of every day in the history, once a frame.
+  const [dayStarts, setDayStarts] = useState(currentDayStarts)
+  if (dayStarts !== currentDayStarts && !areSameDayStarts(dayStarts, currentDayStarts))
+    setDayStarts(currentDayStarts)
 
   useEffect(() => {
     const state = isListLaidOut && isDayAnimationEnabled ? listState() : undefined
@@ -62,16 +73,14 @@ export function useDaysPositions<TMessage extends IMessage> ({
     }
 
     const initial: DaysPositions = {}
-    const unsubscribes = dayStartIds.map(id => {
-      const message = rowStore.getMessageByKey(id)
-      const date = new Date(message?.createdAt ?? 0)
+    const unsubscribes = dayStarts.map(({ id, time }) => {
       const entry = (y: number): DaysPositions[string] => ({
         x: 0,
         width: 0,
         y,
         height: state.sizes.get(id) ?? 0,
-        createdAt: date.getTime(),
-        dayKey: date.getFullYear() * 10000 + date.getMonth() * 100 + date.getDate(),
+        createdAt: time,
+        dayKey: localDayKey(time),
       })
       const y = state.positionByKey(id)
       if (y != null)
@@ -92,5 +101,5 @@ export function useDaysPositions<TMessage extends IMessage> ({
       if (frame != null)
         cancelAnimationFrame(frame)
     }
-  }, [dayStartIds, isListLaidOut, isDayAnimationEnabled, listState, daysPositions, rowStore])
+  }, [dayStarts, isListLaidOut, isDayAnimationEnabled, listState, daysPositions])
 }

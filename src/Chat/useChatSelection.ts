@@ -21,8 +21,9 @@ export function useChatSelection<TMessage extends IMessage> ({
 
   // The selection's messages are looked up by id when it changes; deleted ones drop out of it.
   useEffect(() => {
-    selectionStore.retain(new Set(messages.map(message => message._id)))
-  }, [messages, selectionStore])
+    if (isSelecting)
+      selectionStore.retain(new Set(messages.map(message => message._id)))
+  }, [messages, isSelecting, selectionStore])
 
   const onSelectionChangeRef = useRef(onSelectionChange)
   useInsertionEffect(() => {

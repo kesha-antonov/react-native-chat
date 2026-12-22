@@ -1,5 +1,5 @@
-import { useCallback } from 'react'
-import { runOnJS, useAnimatedReaction, useSharedValue, withTiming } from 'react-native-reanimated'
+import { useCallback, useEffect, useRef } from 'react'
+import { runOnJS, SharedValue, useAnimatedReaction, useSharedValue, withTiming } from 'react-native-reanimated'
 import { DAY_DEBUG } from './debug'
 
 // The floating date fades in over 150ms while scrolling and out over 150ms after
@@ -14,21 +14,26 @@ const FADE_OUT_DELAY = 1000
 // and fades out a short delay after scrolling fully stops. Driven by the
 // `isScrollActive` flag (begin/end drag + momentum) rather than per-scroll-delta
 // idle timers, so a pause mid-drag doesn't flicker it out and back in.
-export function useScrollGatedOpacity (isScrollActive: { value: boolean }) {
+export function useScrollGatedOpacity (isScrollActive: SharedValue<boolean>) {
   const opacity = useSharedValue(0)
-  const fadeOutTimeoutId = useSharedValue<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const fadeOutTimeoutId = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const fadeOut = useCallback(() => {
-    'worklet'
+    // Scrolling again: the UI thread cannot cancel this timer, its `clearTimeout` only knows
+    // the timers set there.
+    if (isScrollActive.get())
+      return
 
     opacity.set(withTiming(0, { duration: FADE_OUT_DURATION * DAY_DEBUG.timeScale }))
-  }, [opacity])
+  }, [opacity, isScrollActive])
 
   const scheduleFadeOut = useCallback(() => {
-    clearTimeout(fadeOutTimeoutId.get())
+    clearTimeout(fadeOutTimeoutId.current)
 
-    fadeOutTimeoutId.set(setTimeout(fadeOut, FADE_OUT_DELAY * DAY_DEBUG.timeScale))
-  }, [fadeOut, fadeOutTimeoutId])
+    fadeOutTimeoutId.current = setTimeout(fadeOut, FADE_OUT_DELAY * DAY_DEBUG.timeScale)
+  }, [fadeOut])
+
+  useEffect(() => () => clearTimeout(fadeOutTimeoutId.current), [])
 
   useAnimatedReaction(
     () => isScrollActive.value,
@@ -36,12 +41,11 @@ export function useScrollGatedOpacity (isScrollActive: { value: boolean }) {
       if (active === prevActive)
         return
 
-      if (active) {
-        clearTimeout(fadeOutTimeoutId.get())
+      if (active) 
         opacity.set(withTiming(1, { duration: FADE_IN_DURATION * DAY_DEBUG.timeScale }))
-      } else {
+      else 
         runOnJS(scheduleFadeOut)()
-      }
+      
     })
 
   return opacity

@@ -156,7 +156,7 @@ export const Message = <TMessage extends IMessage = IMessage>(props: MessageProp
       return null
 
     if (
-      user?._id &&
+      user?._id != null &&
       currentMessage?.user &&
       user._id === currentMessage.user._id &&
       !isUserAvatarVisible

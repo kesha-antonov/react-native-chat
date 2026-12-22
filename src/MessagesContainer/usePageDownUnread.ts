@@ -49,6 +49,21 @@ export function usePageDownUnread<TMessage extends IMessage> ({
     const previousNewestKey = previousNewestKeyRef.current
     previousNewestKeyRef.current = newestKey
 
+    // One deleted before it was read is no longer waiting.
+    const unreadKeys = unreadKeysRef.current
+    if (unreadKeys.size > 0) {
+      const kept = new Set<string>()
+      for (const message of messages) {
+        const key = getMessageRowKey(message)
+        if (unreadKeys.has(key))
+          kept.add(key)
+      }
+      if (kept.size !== unreadKeys.size) {
+        unreadKeysRef.current = kept
+        setUnreadCount(kept.size)
+      }
+    }
+
     if (!isScrollToBottomEnabled || previousNewestKey === undefined || newestKey === previousNewestKey)
       return
 

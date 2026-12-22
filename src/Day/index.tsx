@@ -9,6 +9,7 @@ import { useChatContext } from '../ChatContext'
 import { DATE_FORMAT } from '../Constant'
 import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
+import { useToday } from '../hooks/useToday'
 import stylesCommon from '../styles'
 import { localDayKey } from '../utils'
 import { createDayStyles } from './styles'
@@ -31,11 +32,12 @@ function formatDayLabel (
   locale: string,
   dateFormat: string,
   todayLabel: string,
-  dateFormatCalendar: DayProps['dateFormatCalendar']
+  dateFormatCalendar: DayProps['dateFormatCalendar'],
+  today: number
 ) {
   const key = dateFormatCalendar
     ? undefined
-    : `${localDayKey(createdAt)}|${localDayKey(Date.now())}|${locale}|${dateFormat}|${todayLabel}`
+    : `${localDayKey(createdAt)}|${today}|${locale}|${dateFormat}|${todayLabel}`
   const cached = key && dayCache.get(key)
   if (cached)
     return cached
@@ -44,7 +46,9 @@ function formatDayLabel (
   const date = dayjs(createdAt).locale(locale).startOf('day')
   const label = !now.isSame(date, 'year')
     ? date.format('D MMMM YYYY')
-    : now.diff(date, 'days') < 1
+    // A day ahead (a sender's fast clock) is a date: dayjs has "Tomorrow at 12:00 AM" for it, in
+    // English only. An app's own calendar formats may have a word for it.
+    : now.isSame(date) || (dateFormatCalendar && now.isBefore(date))
       ? date.calendar(now, { sameDay: `[${todayLabel}]`, ...dateFormatCalendar })
       : date.format(dateFormat)
 
@@ -67,10 +71,11 @@ export function Day ({
   const { getLocale } = useChatContext()
   const labels = useLabels()
   const styles = useThemedStyles(createDayStyles)
+  const today = useToday()
 
   const dateStr = createdAt == null
     ? null
-    : formatDayLabel(createdAt, getLocale(), dateFormat, labels.today, dateFormatCalendar)
+    : formatDayLabel(createdAt, getLocale(), dateFormat, labels.today, dateFormatCalendar, today)
 
   if (!dateStr)
     return null

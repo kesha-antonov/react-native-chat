@@ -33,11 +33,13 @@ export function useIsGroupChat<TMessage extends IMessage> (
 export function useResolvedReactions<TMessage extends IMessage> ({
   reactions,
   messages,
+  isInverted,
   user,
   isGroupChat,
 }: {
   reactions: ChatProps<TMessage>['reactions']
   messages: TMessage[]
+  isInverted: boolean
   user: Partial<User>
   isGroupChat: boolean
 }) {
@@ -46,12 +48,13 @@ export function useResolvedReactions<TMessage extends IMessage> ({
   const usersById = useMemo(() => {
     const map = new Map<string | number, User>()
     for (const message of messages)
-      if (message.user)
+      // Each as in their newest message, should they have changed their name or photo.
+      if (message.user && !(isInverted && map.has(message.user._id)))
         map.set(message.user._id, message.user)
     if (user && (user as Partial<User>)._id != null)
       map.set((user as User)._id, user as User)
     return map
-  }, [messages, user])
+  }, [messages, isInverted, user])
   const usersByIdRef = useRef(usersById)
   useInsertionEffect(() => {
     usersByIdRef.current = usersById

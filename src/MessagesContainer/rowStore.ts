@@ -31,6 +31,11 @@ const neighbourSignature = (message: IMessage, neighbour: IMessage | undefined) 
 
 interface StoredEntry<TMessage extends IMessage> {
   entry: RowEntry<TMessage>
+  // The app's own objects this was last worked out from. All three the same means nothing to do,
+  // which is every row but one or two when a reply streams into a long history.
+  source: TMessage
+  previousSource: TMessage | undefined
+  nextSource: TMessage | undefined
   previousSignature: number
   nextSignature: number
 }
@@ -58,7 +63,16 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
 
     const seen = new Set<string>()
     for (let i = 0; i < messages.length; i++) {
-      const message = messages[i]
+      const source = messages[i]
+      const previousMessage = isInverted ? messages[i + 1] : messages[i - 1]
+      const nextMessage = isInverted ? messages[i - 1] : messages[i + 1]
+      const id = getMessageRowKey(source)
+      seen.add(id)
+      const stored = this.entries.get(id)
+      if (stored && stored.source === source && stored.previousSource === previousMessage && stored.nextSource === nextMessage)
+        continue
+
+      let message = source
       // Only the position and the field names: a message's text and media must not reach the
       // device log, which release builds keep.
       if (message._id == null)
@@ -66,17 +80,13 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
       if (!message.user) {
         if (!message.system)
           warning(`Chat: \`user\` is missing for message ${String(message._id)}`)
-        message.user = { _id: 0 }
+        // A copy: the app's object may be frozen (Immer, Redux Toolkit), and is not ours to change.
+        message = { ...message, user: { _id: 0 } }
       }
 
-      const id = getMessageRowKey(message)
-      seen.add(id)
-      const previousMessage = isInverted ? messages[i + 1] : messages[i - 1]
-      const nextMessage = isInverted ? messages[i - 1] : messages[i + 1]
       const previousSignature = neighbourSignature(message, previousMessage)
       const nextSignature = neighbourSignature(message, nextMessage)
 
-      const stored = this.entries.get(id)
       if (
         stored &&
         stored.previousSignature === previousSignature &&
@@ -84,8 +94,12 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
         // A store that rebuilds every message object on each update (a server snapshot)
         // still only re-renders what changed.
         (stored.entry.message === message || deepEqual(stored.entry.message, message))
-      )
+      ) {
+        stored.source = source
+        stored.previousSource = previousMessage
+        stored.nextSource = nextMessage
         continue
+      }
 
       this.entries.set(id, {
         entry: {
@@ -93,6 +107,9 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
           previousMessage: previousMessage ?? EMPTY_MESSAGE as TMessage,
           nextMessage: nextMessage ?? EMPTY_MESSAGE as TMessage,
         },
+        source,
+        previousSource: previousMessage,
+        nextSource: nextMessage,
         previousSignature,
         nextSignature,
       })

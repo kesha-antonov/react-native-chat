@@ -57,12 +57,26 @@ export function isSameDay (
 export function localDayKey (value: Date | number | string | undefined) {
   if (value == null)
     return NaN
-  const date = value instanceof Date ? value : new Date(value)
-  const time = date.getTime()
-  if (Number.isNaN(time))
+  const time = typeof value === 'number' ? value : (value instanceof Date ? value : new Date(value)).getTime()
+  if (time >= lastDay.start && time < lastDay.end)
+    return lastDay.key
+  const date = new Date(time)
+  if (Number.isNaN(date.getTime()))
     return NaN
-  return date.getFullYear() * 10000 + date.getMonth() * 100 + date.getDate()
+  const year = date.getFullYear()
+  const month = date.getMonth()
+  const day = date.getDate()
+  lastDay = {
+    start: new Date(year, month, day).getTime(),
+    end: new Date(year, month, day + 1).getTime(),
+    key: year * 10000 + month * 100 + day,
+  }
+  return lastDay.key
 }
+
+// The day asked about last. Messages are walked in order, so nearly every one falls on the same
+// day as the one before it, and two comparisons replace four calls into the local calendar.
+let lastDay = { start: 0, end: 0, key: NaN }
 
 export function isSameUser (
   currentMessage: IMessage,

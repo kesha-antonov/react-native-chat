@@ -6,7 +6,7 @@ export interface DayAnimatedProps extends Omit<DayProps, 'createdAt'> {
   scrolledY: { value: number }
   daysPositions: { value: DaysPositions }
   listHeight: { value: number }
-  isScrollActive: { value: boolean }
+  isScrollActive: SharedValue<boolean>
   // The header's own fade, owned by the list so the inline separators can follow it.
   // Omitted, the header drives one from `isScrollActive` itself.
   opacity?: { value: number }

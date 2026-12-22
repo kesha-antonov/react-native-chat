@@ -181,7 +181,6 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     isDayAnimationEnabled,
     listState,
     daysPositions,
-    rowStore,
   })
 
   useRowsHeight(isListLaidOut, listState, rowsHeight, orderedData)

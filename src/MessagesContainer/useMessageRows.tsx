@@ -57,7 +57,7 @@ export function useMessageRows<TMessage extends IMessage> (
   // and one without them at the newest message. Decided once, when the list first renders.
   const [initialScroll] = useState(() => {
     const index = firstUnreadMessageId != null
-      ? orderedData.findIndex(message => message._id === firstUnreadMessageId)
+      ? orderedData.findIndex(message => String(message._id) === String(firstUnreadMessageId))
       : -1
     // The newest message already is the first unread one: the list starts there anyway.
     return index >= 0 && index < orderedData.length - 1

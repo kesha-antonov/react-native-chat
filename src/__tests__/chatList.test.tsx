@@ -1,8 +1,8 @@
 import React from 'react'
-import { Alert } from 'react-native'
+import { Alert, Platform } from 'react-native'
 import { act, fireEvent, render, renderHook } from '@testing-library/react-native'
 
-import { ChatList, ChatListItem, defaultLabels, getChatPreview, sortChats, useChatList } from '..'
+import { ChatList, ChatListItem, defaultLabels, formatChatListDate, getChatPreview, sortChats, useChatList } from '..'
 
 const ME = { _id: 'me', name: 'Alex Morgan' }
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000)
@@ -19,6 +19,16 @@ describe('chat list helpers', () => {
     expect(sortChats(CHATS).map(chat => chat.id)).toEqual(['team', 'max', 'anna', 'old'])
   })
 
+  it('orders the day and month as the language does', () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 22) })
+    const date = new Date(2026, 2, 5)
+    expect(formatChatListDate(date, 'en')).toBe('Mar 5')
+    expect(formatChatListDate(date, 'ru')).toMatch(/^5 мар/)
+    expect(formatChatListDate(date, 'ja')).toBe('3月5日')
+    expect(formatChatListDate(date, 'de')).toMatch(/^5\. M/)
+    jest.useRealTimers()
+  })
+
   it('previews markdown as plain text', () => {
     const bot: ChatListItem = { id: 'b', title: 'Bot', lastMessage: { _id: 9, text: 'I am **bold**\n\n1. a `code` [link](http://x)', createdAt: 0, user: { _id: 2 } } }
     expect(getChatPreview(bot, defaultLabels).text).toBe('I am bold a code link')
@@ -32,6 +42,34 @@ describe('chat list helpers', () => {
 })
 
 describe('ChatList', () => {
+  it('drops the selection when the archive opens', async () => {
+    const onArchiveChats = jest.fn()
+    const utils = await render(<ChatList chats={CHATS} user={ME} onArchiveChats={onArchiveChats} />)
+    await fireEvent(utils.getByText('Anna Petrova'), 'longPress')
+    expect(utils.getByLabelText('Cancel selection')).toBeTruthy()
+    await fireEvent.press(utils.getByLabelText('Archived Chats'))
+    expect(utils.queryByLabelText('Cancel selection')).toBeNull()
+  })
+
+  it('asks with the browser dialog before deleting on the web, where Alert does nothing', async () => {
+    const onDeleteChats = jest.fn()
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {})
+    const confirm = jest.fn(() => true)
+    const root = globalThis as { confirm?: unknown }
+    root.confirm = confirm
+    const os = jest.replaceProperty(Platform, 'OS', 'web')
+    try {
+      const utils = await render(<ChatList chats={CHATS} user={ME} onDeleteChats={onDeleteChats} />)
+      await fireEvent(utils.getByText('Anna Petrova'), 'longPress')
+      await fireEvent.press(utils.getByLabelText('Delete'))
+      expect(confirm).toHaveBeenCalled()
+      expect(onDeleteChats).toHaveBeenCalledWith([CHATS[0]])
+    } finally {
+      os.restore()
+      delete root.confirm
+    }
+  })
+
   it('draws the rows, typing, unread counters and the archive folder', async () => {
     const { getByText, getByLabelText } = await render(<ChatList chats={CHATS} user={ME} />)
     expect(getByText('Chats')).toBeTruthy()

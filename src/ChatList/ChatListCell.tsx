@@ -20,6 +20,7 @@ import { TypingStatus } from '../components/TypingStatus'
 import { useRowSwipe } from '../gestures/useRowSwipe'
 import { useLabels } from '../hooks/useLabels'
 import { useTheme } from '../hooks/useTheme'
+import { useToday } from '../hooks/useToday'
 import { ChatListAvatar } from './ChatListAvatar'
 import { ChatListCellProps, ChatListDrag, ChatListItem } from './types'
 import { formatChatListDate, getChatPreview } from './utils'
@@ -84,6 +85,8 @@ function ChatListCellInner<TChat extends ChatListItem> ({
   const labels = useLabels()
   const { getLocale } = useChatContext()
   const { width } = useWindowDimensions()
+  // The time of the last message becomes a weekday at midnight.
+  useToday()
 
   // The worklets below call these JS functions with no arguments. Handing `chat` itself to a worklet
   // would copy the whole item to the UI thread, which fails on anything it cannot copy (a Date in

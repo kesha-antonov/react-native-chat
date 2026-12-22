@@ -128,7 +128,7 @@ export function Chat<TMessage extends IMessage = IMessage> (
   const isGroupChat = useIsGroupChat(messages, userId, isGroupChatProp)
   const isAvatarVisible = isAvatarVisibleProp ?? (renderAvatar ? true : isGroupChat)
   const isUsernameVisible = isUsernameVisibleProp ?? isGroupChat
-  const resolvedReactions = useResolvedReactions({ reactions, messages, user, isGroupChat })
+  const resolvedReactions = useResolvedReactions({ reactions, messages, isInverted, user, isGroupChat })
 
   const {
     resolvedMessageActions,
