@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 import {
   Image,
   ImageStyle,
@@ -110,17 +110,11 @@ export function MessageReply<TMessage extends IMessage = IMessage> ({
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
-  const isCurrentUser = useMemo(
-    () => isSameUser(currentMessage, { user: replyMessage.user } as TMessage),
-    [currentMessage, replyMessage.user]
-  )
-
-  const displayName = useMemo(() => {
-    if (isCurrentUser)
-      return 'You'
-
-    return replyMessage.user?.name || 'Unknown'
-  }, [isCurrentUser, replyMessage.user?.name])
+  // Only the viewer's own bubbles sit on the right, so the quoted author is "You" when the viewer
+  // replies to themselves. Someone else replying to their own message keeps their name.
+  const displayName = position === 'right' && isSameUser(currentMessage, { user: replyMessage.user } as TMessage)
+    ? 'You'
+    : replyMessage.user?.name || 'Unknown'
 
   // Incoming quotes take the quoted author's own color; outgoing ones the bubble's.
   const accent = position === 'left'
