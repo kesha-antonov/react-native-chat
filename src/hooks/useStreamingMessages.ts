@@ -93,9 +93,8 @@ export function useStreamingMessages<TMessage extends IMessage = IMessage> (
   }, [])
 
   const startStream = useCallback((assistant: StartStreamInput<TMessage>): StreamHandle => {
-    // Finalize any previous stream before starting a new one.
-    cancelFrame()
-    bufferRef.current = ''
+    // Finalize any previous stream before starting a new one: aborting it writes the tokens
+    // it still has buffered and empties the buffer.
     abortRef.current?.abort()
 
     const id = (assistant._id ?? `stream-${Date.now()}-${idCounter.current++}`) as IMessage['_id']
@@ -141,11 +140,16 @@ export function useStreamingMessages<TMessage extends IMessage = IMessage> (
     return {
       id,
       push: (chunk: string) => {
+        // The buffer is shared: a provider's last token arriving after `stop` would otherwise
+        // end up in the next reply.
+        if (finished)
+          return
         bufferRef.current += chunk
         scheduleFlush()
       },
       set: (text: string) => {
-        bufferRef.current = ''
+        if (!finished)
+          bufferRef.current = ''
         setMessages(prev =>
           prev.map(m => (m._id === id ? { ...m, text } as TMessage : m))
         )
