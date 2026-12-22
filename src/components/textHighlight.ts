@@ -7,6 +7,8 @@ export interface TextHighlight {
   style?: StyleProp<TextStyle>
 }
 
+export const HIGHLIGHT_STYLE: TextStyle = { backgroundColor: 'rgba(255, 214, 10, 0.6)', color: '#000000' }
+
 export const TextHighlightContext = createContext<TextHighlight | null>(null)
 
 export const useTextHighlight = () => useContext(TextHighlightContext)

@@ -32,6 +32,15 @@ describe('findFirstUrl', () => {
     expect(findFirstUrl('go to example.org now')).toBe('https://example.org')
     expect(findFirstUrl('no links here')).toBeUndefined()
     expect(findFirstUrl('mail me at me@example.com')).toBeUndefined()
+    expect(findFirstUrl('https://en.wikipedia.org/wiki/Foo_(bar)')).toBe('https://en.wikipedia.org/wiki/Foo_(bar)')
+  })
+
+  it('skips e-mail addresses, whatever their name looks like', () => {
+    expect(findFirstUrl('write to john.doe@example.com')).toBeUndefined()
+    expect(findFirstUrl('me+tag.foo@x.com')).toBeUndefined()
+    expect(findFirstUrl('mail me@example.com or see https://foo.com')).toBe('https://foo.com')
+    expect(findFirstUrl('https://medium.com/@user')).toBe('https://medium.com/@user')
+    expect(findFirstUrl('medium.com/@user')).toBe('https://medium.com/@user')
   })
 })
 

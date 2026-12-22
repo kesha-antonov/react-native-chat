@@ -1,6 +1,6 @@
 import React from 'react'
 import { Text } from 'react-native'
-import { render } from '@testing-library/react-native'
+import { fireEvent, render } from '@testing-library/react-native'
 
 import { LinkParser, LinkMatcher } from '../linkParser'
 
@@ -56,9 +56,17 @@ describe('LinkParser patterns', () => {
     expect(await links('visit www.example.com please')).toEqual(['www.example.com'])
     expect(await links(' www.foo.com')).toEqual(['www.foo.com'])
     expect(await links('go to example.com')).toEqual(['example.com'])
-    // A bare multi-label domain still stops at the second dot, as it always
-    // has - the crash fix deliberately left matching behaviour untouched.
-    expect(await links('sub.domain.co.uk/path')).toEqual(['sub.domain'])
+    expect(await links('sub.domain.co.uk/path')).toEqual(['sub.domain.co.uk/path'])
+    expect(await links('see docs.example.com, please')).toEqual(['docs.example.com'])
+    expect(await links('example.com:8080/a?b=1 and a.io?x=2')).toEqual(['example.com:8080/a?b=1', 'a.io?x=2'])
+  })
+
+  it('leaves the punctuation of the sentence out of the link', async () => {
+    expect(await links('See https://example.com.')).toEqual(['https://example.com'])
+    expect(await links('(see https://example.com/a).')).toEqual(['https://example.com/a'])
+    expect(await links('"https://a.com", ok')).toEqual(['https://a.com'])
+    expect(await links('https://en.wikipedia.org/wiki/Foo_(bar)')).toEqual(['https://en.wikipedia.org/wiki/Foo_(bar)'])
+    expect(await links('type https:// or www... first')).toEqual([])
   })
 
   it('links emails without also linking their domain', async () => {
@@ -76,6 +84,14 @@ describe('LinkParser patterns', () => {
     // Long-standing quirk, kept as-is: a dotted version reads as a number.
     expect(await links('Version 1.2.3 released', { phone: true, url: false })).toEqual(['1.2.3'])
     expect(await links('abc123 and 12ab')).toEqual([])
+    // A time after a date is not part of it.
+    expect(await links('2026-12-22 10:30')).toEqual(['2026-12-22'])
+  })
+
+  it('links every digit group of a phone number', async () => {
+    for (const phone of ['+7 (916) 123-45-67', '+33 1 23 45 67 89', '06 12 34 56 78', '+380 44 123 45 67', '555-1234'])
+      expect(await links(`call ${phone} now`)).toEqual([phone])
+    expect(await links('555-1234\n555-6789')).toEqual(['555-1234', '555-6789'])
   })
 
   it('links hashtags and mentions when enabled', async () => {
@@ -100,6 +116,23 @@ describe('LinkParser patterns', () => {
     }
 
     expect(await links('cat bobcat cat', { matchers: [matcher] })).toEqual(['cat', 'cat'])
+  })
+
+  it('gives each custom matcher its own handler, even of the same type', async () => {
+    const onIssue = jest.fn()
+    const onPull = jest.fn()
+    const { getByText } = await render(
+      <LinkParser
+        text='JIRA-1 and PR-5'
+        matchers={[
+          { type: 'url', pattern: /JIRA-\d+/g, onPress: onIssue },
+          { type: 'url', pattern: /PR-\d+/g, onPress: onPull },
+        ]}
+      />
+    )
+    await fireEvent.press(getByText('PR-5'))
+    expect(onPull).toHaveBeenCalledWith('PR-5', 'url')
+    expect(onIssue).not.toHaveBeenCalled()
   })
 
   it('rescans from the next character when a match is rejected', async () => {

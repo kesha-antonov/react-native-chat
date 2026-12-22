@@ -177,7 +177,6 @@ To reuse the built-in sheet within your own overlay, mount `<AttachmentMenu {...
   - `hashtag` / `mention` - Enable/disable parsing (default: false)
   - `hashtagUrl` / `mentionUrl` - Base URLs (e.g. `'https://x.com/hashtag'`)
   - `stripPrefix` - Strip 'http://' or 'https://' from URL display (default: false)
-  - `TextComponent` - Custom Text component to use (e.g., from react-native-gesture-handler)
 
 A custom matcher, replacing the default phone linking with an action sheet:
 
@@ -189,16 +188,9 @@ A custom matcher, replacing the default phone linking with an action sheet:
       {
         type: 'phone',
         pattern: /\+?[1-9][0-9\-\(\) ]{7,}[0-9]/g,
-        getLinkUrl: (replacerArgs: ReplacerArgs): string => {
-          return replacerArgs[0].replace(/[\-\(\) ]/g, '')
-        },
-        getLinkText: (replacerArgs: ReplacerArgs): string => {
-          return replacerArgs[0]
-        },
+        getLinkUrl: (text: string) => text.replace(/[\-\(\) ]/g, ''),
         style: styles.linkStyle,
-        onPress: (match: CustomMatch) => {
-          const url = match.getAnchorHref()
-
+        onPress: (url: string) => {
           const options: {
             title: string
             action?: () => void

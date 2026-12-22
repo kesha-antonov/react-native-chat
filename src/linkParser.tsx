@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react'
 import { Text, TextStyle, StyleProp } from 'react-native'
-import { splitHighlights } from './components/textHighlight'
+import { HIGHLIGHT_STYLE, splitHighlights } from './components/textHighlight'
 import { openLinkUrl } from './safeUrl'
+import { trimUrlEnd } from './urlText'
 
 export type LinkType = 'url' | 'email' | 'phone' | 'mention' | 'hashtag'
 
@@ -11,6 +12,11 @@ export interface ParsedLink {
   url: string
   index: number
   length: number
+}
+
+/** A link with the matcher that found it: several custom matchers may share one `type`. */
+interface MatchedLink extends ParsedLink {
+  matcher: LinkMatcher
 }
 
 export interface LinkMatcher {
@@ -58,14 +64,13 @@ interface LinkParserProps {
   highlightStyle?: StyleProp<TextStyle>
 }
 
-const HIGHLIGHT_STYLE: TextStyle = { backgroundColor: 'rgba(255, 214, 10, 0.6)', color: '#000000' }
-
 const DEFAULT_MATCHERS: LinkMatcher[] = [
   {
     type: 'url',
     // The bare-domain alternative is captured so `notPrecededBy` applies to it
-    // alone, leaving scheme/www links matchable anywhere.
-    pattern: /(?:https?:\/\/(?:www\.)?|www\.)[^\s]+|((?![A-Za-z0-9._%+-]*@)[a-zA-Z0-9][a-zA-Z0-9-]*\.(?!@)[a-zA-Z]{2,}(?![A-Za-z0-9._%+-]*@)(?:\/[^\s]*)?)/gi,
+    // alone, leaving scheme/www links matchable anywhere. It takes the whole host, or nothing:
+    // half of one is somebody else's domain.
+    pattern: /(?:https?:\/\/(?:www\.)?|www\.)[^\s]+|((?![A-Za-z0-9._%+-]*@)(?:[a-zA-Z0-9][a-zA-Z0-9-]*\.)+[a-zA-Z]{2,}(?![A-Za-z0-9-]|\.[A-Za-z0-9]|[A-Za-z0-9._%+-]*@)(?::\d{1,5}(?!\d))?(?:[/?#][^\s]*)?)/gi,
     notPrecededBy: /[A-Za-z0-9_.@]/,
     notPrecededByGroup: 1,
     getLinkUrl: (text: string) => {
@@ -83,7 +88,10 @@ const DEFAULT_MATCHERS: LinkMatcher[] = [
   },
   {
     type: 'phone',
-    pattern: /(?:\+?\d{1,3}[\s.\-]?)?\(?\d{1,4}\)?[\s.\-]?\d{1,4}[\s.\-]?\d{1,9}(?![A-Za-z0-9_]|\.[a-z]{2,4})/gi,
+    // Up to 15 digits (the longest international number) in any grouping, on one line: a pattern
+    // of a few fixed groups cut longer numbers short, and a tap dialled the wrong one. Not up
+    // to a `:` and a digit, which is a time after a date.
+    pattern: /\+?\(?\d(?:[ \t\u00A0.\-()]{0,2}\d){2,14}(?![A-Za-z0-9_]|\.[a-z]{2,4}|:\d)/gi,
     notPrecededBy: /[A-Za-z0-9_]/,
     getLinkUrl: (text: string) => {
       const cleaned = text.replace(/[\s.()\-]/g, '')
@@ -104,6 +112,8 @@ const DEFAULT_MATCHERS: LinkMatcher[] = [
     baseUrl: undefined,
   },
 ]
+
+const URL_MATCHER = DEFAULT_MATCHERS[0]
 
 /**
  * Runs `matcher.pattern` over `text`, honouring `matcher.notPrecededBy`.
@@ -185,7 +195,7 @@ function execMatches(text: string, matcher: LinkMatcher): RegExpExecArray[] {
 const MAX_SCAN_LENGTH = 4096
 
 /** The ranges of \`text\` to scan for links, each up to \`MAX_SCAN_LENGTH\` long and cut at whitespace. */
-function scanRanges (text: string): Array<[number, number]> {
+export function scanRanges (text: string): Array<[number, number]> {
   if (text.length <= MAX_SCAN_LENGTH)
     return [[0, text.length]]
 
@@ -211,12 +221,12 @@ function scanRanges (text: string): Array<[number, number]> {
   return ranges
 }
 
-function parseLinks(text: string, matchers: LinkMatcher[]): ParsedLink[] {
+function parseLinks(text: string, matchers: LinkMatcher[]): MatchedLink[] {
   const ranges = scanRanges(text)
   if (ranges.length === 1 && ranges[0][0] === 0 && ranges[0][1] === text.length)
     return parseRange(text, matchers)
 
-  const links: ParsedLink[] = []
+  const links: MatchedLink[] = []
   for (const [start, end] of ranges)
     for (const link of parseRange(text.slice(start, end), matchers))
       links.push({ ...link, index: link.index + start })
@@ -224,14 +234,18 @@ function parseLinks(text: string, matchers: LinkMatcher[]): ParsedLink[] {
   return links
 }
 
-function parseRange(text: string, matchers: LinkMatcher[]): ParsedLink[] {
-  const links: ParsedLink[] = []
+function parseRange(text: string, matchers: LinkMatcher[]): MatchedLink[] {
+  const links: MatchedLink[] = []
 
   matchers.forEach(matcher => {
     const matches = execMatches(text, matcher)
     for (const match of matches)
       if (match.index !== undefined) {
-        const matchText = match[0]
+        // The app's own patterns decide where their matches end.
+        const matchText = matcher === URL_MATCHER ? trimUrlEnd(match[0]) : match[0]
+        // Only a scheme or `www`, with nothing after it.
+        if (matcher === URL_MATCHER && /^(?:https?:\/*|(?:https?:\/\/)?www)$/i.test(matchText))
+          continue
         const url = matcher.getLinkUrl
           ? matcher.getLinkUrl(matchText)
           : matchText
@@ -245,6 +259,7 @@ function parseRange(text: string, matchers: LinkMatcher[]): ParsedLink[] {
           url,
           index: match.index,
           length: matchText.length,
+          matcher,
         })
       }
 
@@ -257,8 +272,8 @@ function parseRange(text: string, matchers: LinkMatcher[]): ParsedLink[] {
 // \`links\` is sorted by start, so a link overlaps one already kept exactly when it starts before
 // the furthest end kept so far: one pass, where comparing with every kept link was quadratic in
 // the number of links (a message of thousands of short domains froze the row).
-function removeOverlaps(links: ParsedLink[]): ParsedLink[] {
-  const filtered: ParsedLink[] = []
+function removeOverlaps(links: MatchedLink[]): MatchedLink[] {
+  const filtered: MatchedLink[] = []
   let keptEnd = 0
 
   for (const link of links)
@@ -303,7 +318,7 @@ function LinkParserComponent({
   // Parsing is the expensive part of rendering a message body - matcher assembly plus a
   // scan per matcher - and it depends only on the text and the matcher configuration.
   // Left in the render body it re-ran on every render of every message.
-  const { links, activeMatchers } = useMemo(() => {
+  const links = useMemo(() => {
     const activeMatchers: LinkMatcher[] = []
 
     // Add custom matchers first (they take precedence)
@@ -342,7 +357,7 @@ function LinkParserComponent({
     }
 
 
-    return { activeMatchers, links: removeOverlaps(parseLinks(text, activeMatchers)) }
+    return removeOverlaps(parseLinks(text, activeMatchers))
   }, [text, customMatchers, url, email, phone, hashtag, mention, hashtagUrl, mentionUrl])
 
   if (links.length === 0)
@@ -362,15 +377,14 @@ function LinkParserComponent({
       )
 
 
-    // Find the matcher for this link
-    const matcher = activeMatchers.find(m => m.type === link.type)
+    const { matcher } = link
 
     // Handle link rendering
-    if (matcher?.renderLink) {
+    if (matcher.renderLink) {
       elements.push(matcher.renderLink(link.text, link.url, index, link.type))
     } else {
       const handlePress = () => {
-        if (matcher?.onPress)
+        if (matcher.onPress)
           matcher.onPress(link.url, link.type)
         else if (onPress)
           onPress(link.url, link.type)
@@ -388,7 +402,7 @@ function LinkParserComponent({
       elements.push(
         <TextComponent
           key={`link-${index}`}
-          style={[linkStyle, matcher?.style]}
+          style={[linkStyle, matcher.style]}
           onPress={handlePress}
         >
           {marked(displayText, `link-${index}`)}

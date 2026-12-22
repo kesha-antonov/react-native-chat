@@ -137,6 +137,7 @@ export function MessageText<TMessage extends IMessage>({
           textStyle={style}
           linkStyle={linkStyle}
           onLinkPress={onPressProp ? (link: string) => handlePress(link, 'url') : undefined}
+          highlight={highlight}
           // The time shares the last line when it fits, as with plain text; a streaming reply
           // keeps its caret on the line after, so the time waits below it.
           trailing={isStreaming ? undefined : trailing}

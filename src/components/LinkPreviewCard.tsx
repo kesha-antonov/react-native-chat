@@ -6,6 +6,7 @@ import { IMessage, LinkPreview } from '../Models'
 import { openLinkUrl } from '../safeUrl'
 import { createKeyedStore, useKeyedValue } from '../store'
 import { ChatTheme, getNameColor } from '../Theme'
+import { trimUrlEnd } from '../urlText'
 
 /** What a custom `renderLinkPreview` receives. */
 export interface LinkPreviewProps<TMessage extends IMessage = IMessage> {
@@ -22,8 +23,6 @@ export type FetchLinkPreview = (url: string) => Promise<LinkPreview | null | und
 
 // Same matching as the text's own links: an explicit scheme, `www.`, or a bare domain.
 const URL_PATTERN = /(?:https?:\/\/|www\.)[^\s<>"]+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?:\/[^\s<>"]*)?/i
-// Punctuation that ends a sentence rather than the link.
-const TRAILING_PUNCTUATION = new Set(['.', ',', ';', ':', '!', '?', ')', ']', '}', '\'', '"', '\u00BB'])
 // No link anyone types is longer; a longer run with no whitespace is skipped, since the pattern
 // costs the square of what it scans and the text is whatever the sender typed.
 const MAX_TOKEN_LENGTH = 4096
@@ -43,14 +42,11 @@ export function findFirstUrl (text: string | undefined): string | undefined {
     if (!match)
       continue
 
-    // An e-mail address is not a page.
-    if (match.index != null && match.index > 0 && token[0][match.index - 1] === '@')
-      return undefined
+    // An e-mail address is not a page: `john.doe@x.com` is neither john.doe nor x.com.
+    if (!/^(?:https?:\/\/|www\.)/i.test(match[0]) && /^[^/?#]*@/.test(token[0]))
+      continue
 
-    let end = match[0].length
-    while (end > 0 && TRAILING_PUNCTUATION.has(match[0][end - 1]))
-      end--
-    const url = match[0].slice(0, end)
+    const url = trimUrlEnd(match[0])
     return /^https?:\/\//i.test(url) ? url : `https://${url}`
   }
 

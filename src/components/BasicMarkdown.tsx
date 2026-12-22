@@ -9,8 +9,11 @@ import {
 } from 'react-native'
 
 import { useThemedStyles } from '../hooks/useTheme'
+import { scanRanges } from '../linkParser'
 import { openLinkUrl } from '../safeUrl'
 import { ChatTheme } from '../Theme'
+import { trimUrlEnd } from '../urlText'
+import { HIGHLIGHT_STYLE, splitHighlights, TextHighlight } from './textHighlight'
 
 /**
  * Dependency-free markdown renderer used when the optional
@@ -25,8 +28,10 @@ import { ChatTheme } from '../Theme'
 const MONO = Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' })
 
 // Inline tokens, tried left-to-right at each position:
-// `code` | **bold** | *italic* | ~~strike~~ | [text](url) | bare url
-const INLINE_RE = /`([^`]+)`|\*\*([\s\S]+?)\*\*|\*([\s\S]+?)\*|~~([\s\S]+?)~~|\[([^\]]+)\]\(([^)]+)\)|(https?:\/\/[^\s)]+)/
+// `code` | ***bold italic*** | **bold** | *italic* | ~~strike~~ | [text](url "title") | bare url
+// An asterisk next to a space on the inside is a multiplication sign or a bullet, not italic.
+// A link's text and its target may each hold one level of brackets: [[1]](.../Foo_(bar)).
+const INLINE_RE = /`([^`]+)`|\*\*\*(?=\S)([\s\S]+?)\*\*\*|\*\*([\s\S]+?)\*\*|\*(?=[^\s*])([\s\S]*?[^\s*])\*(?!\*)|~~([\s\S]+?)~~|\[((?:[^[\]]|\[[^[\]]*\])+)\]\(\s*((?:[^\s()]|\([^\s()]*\))+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)|(https?:\/\/[^\s<>]+)/
 
 type MdStyles = ReturnType<typeof createStyles>
 
@@ -37,56 +42,87 @@ function openUrl (url: string, onLinkPress?: (url: string) => void) {
     openLinkUrl(url)
 }
 
+interface InlineOptions {
+  styles: MdStyles
+  linkStyle?: StyleProp<TextStyle>
+  onLinkPress?: (url: string) => void
+  /** Words to mark (`Chat`'s `highlightText`), in code and links too. */
+  highlight?: TextHighlight | null
+}
+
+/** Text with the highlighted words in marked spans. */
+function renderPlain (text: string, key: string, { highlight }: InlineOptions): React.ReactNode[] {
+  if (!highlight)
+    return [text]
+  return splitHighlights(text, highlight.text).map((part, index) => part.isMatch
+    ? <Text key={`${key}-m${index}`} style={[HIGHLIGHT_STYLE, highlight.style]}>{part.text}</Text>
+    : part.text)
+}
+
 // Parse a single line/segment of inline markdown into React text nodes. Returns
 // an array suitable to drop inside a parent <Text> (so color/size are inherited).
-function parseInline (
-  text: string,
-  styles: MdStyles,
-  keyBase: string,
-  linkStyle?: StyleProp<TextStyle>,
-  onLinkPress?: (url: string) => void
-): React.ReactNode[] {
+function parseInline (text: string, keyBase: string, options: InlineOptions): React.ReactNode[] {
+  // The pattern costs the square of the text it scans, and the text is whatever its sender
+  // typed: a long one is parsed in pieces, and a huge run without a space is plain text.
+  const nodes: React.ReactNode[] = []
+  let end = 0
+  for (const [from, to] of scanRanges(text)) {
+    if (from > end)
+      nodes.push(...renderPlain(text.slice(end, from), `${keyBase}.p${end}`, options))
+    nodes.push(...parseInlineRange(text.slice(from, to), `${keyBase}.${from}`, options))
+    end = to
+  }
+  if (end < text.length)
+    nodes.push(...renderPlain(text.slice(end), `${keyBase}.p${end}`, options))
+  return nodes
+}
+
+function parseInlineRange (text: string, keyBase: string, options: InlineOptions): React.ReactNode[] {
+  const { styles, linkStyle, onLinkPress } = options
   const nodes: React.ReactNode[] = []
   let rest = text
   let i = 0
 
+  const pushLink = (key: string, label: string, url: string) => {
+    nodes.push(
+      <Text key={key} style={[styles.link, linkStyle]} onPress={() => openUrl(url, onLinkPress)}>
+        {renderPlain(label, key, options)}
+      </Text>
+    )
+  }
+
   while (rest.length > 0) {
+    const key = `${keyBase}.${i++}`
     const m = INLINE_RE.exec(rest)
     if (!m) {
-      nodes.push(rest)
+      nodes.push(...renderPlain(rest, key, options))
       break
     }
 
     if (m.index > 0)
-      nodes.push(rest.slice(0, m.index))
+      nodes.push(...renderPlain(rest.slice(0, m.index), `${key}t`, options))
 
-    const key = `${keyBase}.${i++}`
-
-    if (m[1] != null) {
-      nodes.push(<Text key={key} style={styles.code}>{m[1]}</Text>)
-    } else if (m[2] != null) {
-      nodes.push(<Text key={key} style={styles.bold}>{parseInline(m[2], styles, key, linkStyle, onLinkPress)}</Text>)
-    } else if (m[3] != null) {
-      nodes.push(<Text key={key} style={styles.italic}>{parseInline(m[3], styles, key, linkStyle, onLinkPress)}</Text>)
-    } else if (m[4] != null) {
-      nodes.push(<Text key={key} style={styles.strike}>{parseInline(m[4], styles, key, linkStyle, onLinkPress)}</Text>)
-    } else if (m[5] != null) {
-      const url = m[6]
-      nodes.push(
-        <Text key={key} style={[styles.link, linkStyle]} onPress={() => openUrl(url, onLinkPress)}>
-          {m[5]}
-        </Text>
-      )
-    } else if (m[7] != null) {
-      const url = m[7]
-      nodes.push(
-        <Text key={key} style={[styles.link, linkStyle]} onPress={() => openUrl(url, onLinkPress)}>
-          {url}
-        </Text>
-      )
+    const [, code, boldItalic, bold, italic, strike, label, target, bareUrl] = m
+    let length = m[0].length
+    if (code != null) {
+      nodes.push(<Text key={key} style={styles.code}>{renderPlain(code, key, options)}</Text>)
+    } else if (boldItalic != null) {
+      nodes.push(<Text key={key} style={[styles.bold, styles.italic]}>{parseInline(boldItalic, key, options)}</Text>)
+    } else if (bold != null) {
+      nodes.push(<Text key={key} style={styles.bold}>{parseInline(bold, key, options)}</Text>)
+    } else if (italic != null) {
+      nodes.push(<Text key={key} style={styles.italic}>{parseInline(italic, key, options)}</Text>)
+    } else if (strike != null) {
+      nodes.push(<Text key={key} style={styles.strike}>{parseInline(strike, key, options)}</Text>)
+    } else if (label != null) {
+      pushLink(key, label, target)
+    } else {
+      const url = trimUrlEnd(bareUrl)
+      length = url.length
+      pushLink(key, url, url)
     }
 
-    rest = rest.slice(m.index + m[0].length)
+    rest = rest.slice(m.index + length)
   }
 
   return nodes
@@ -99,6 +135,8 @@ export interface BasicMarkdownProps {
   /** Position-aware link style (color), forwarded from MessageText. */
   linkStyle?: StyleProp<TextStyle>
   onLinkPress?: (url: string) => void
+  /** Words to mark in the text (`Chat`'s `highlightText`). */
+  highlight?: TextHighlight | null
   /**
    * Inline content after the last word (Bubble's reserved time). It flows onto the last line of a
    * closing paragraph, heading or list item, where the time sits; after a code block or a
@@ -113,12 +151,11 @@ export interface BasicMarkdownProps {
 // memoizes its call.
 function renderBlocks (
   text: string,
-  styles: MdStyles,
+  options: InlineOptions,
   textStyle: StyleProp<TextStyle>,
-  linkStyle: StyleProp<TextStyle>,
-  onLinkPress: ((url: string) => void) | undefined,
   trailing: React.ReactNode
 ): React.ReactNode[] {
+  const { styles } = options
   const lines = text.split('\n')
   const blocks: React.ReactNode[] = []
   let paragraph: string[] = []
@@ -135,7 +172,7 @@ function renderBlocks (
       return
 
     const k = `p${key++}`
-    const content = parseInline(paragraph.join('\n'), styles, k, linkStyle, onLinkPress)
+    const content = parseInline(paragraph.join('\n'), k, options)
     push(
       <Text key={k} style={[textStyle, styles.paragraph]}>{content}</Text>,
       end => <Text key={k} style={[textStyle, styles.paragraph, styles.last]}>{content}{end}</Text>
@@ -158,7 +195,7 @@ function renderBlocks (
       i++ // skip closing fence if present
       push(
         <View key={`c${key++}`} style={styles.codeBlock}>
-          <Text style={[textStyle, styles.codeBlockText]}>{codeLines.join('\n')}</Text>
+          <Text style={[textStyle, styles.codeBlockText]}>{renderPlain(codeLines.join('\n'), `c${key}`, options)}</Text>
         </View>
       )
       continue
@@ -170,7 +207,7 @@ function renderBlocks (
       const level = heading[1].length
       const k = `h${key++}`
       const headingStyle = [textStyle, styles.heading, level <= 1 ? styles.h1 : level === 2 ? styles.h2 : null]
-      const content = parseInline(heading[2], styles, k, linkStyle, onLinkPress)
+      const content = parseInline(heading[2], k, options)
       push(
         <Text key={k} style={headingStyle}>{content}</Text>,
         end => <Text key={k} style={[headingStyle, styles.last]}>{content}{end}</Text>
@@ -186,7 +223,7 @@ function renderBlocks (
       const k = `l${key++}`
       const marker = ordered ? `${ordered[1]}.` : '•'
       const content = ordered ? ordered[2] : bullet![1]
-      const inline = parseInline(content, styles, k, linkStyle, onLinkPress)
+      const inline = parseInline(content, k, options)
       const item = (end?: React.ReactNode) => (
         <View key={k} style={[styles.listItem, end != null && styles.last]}>
           <Text style={[textStyle, styles.listMarker]}>{marker}</Text>
@@ -205,7 +242,7 @@ function renderBlocks (
       push(
         <View key={k} style={styles.quote}>
           <Text style={[textStyle, styles.quoteText]}>
-            {parseInline(quote[1], styles, k, linkStyle, onLinkPress)}
+            {parseInline(quote[1], k, options)}
           </Text>
         </View>
       )
@@ -236,10 +273,10 @@ function renderBlocks (
   return blocks
 }
 
-export const BasicMarkdown = ({ text, textStyle, linkStyle, onLinkPress, trailing }: BasicMarkdownProps) => {
+export const BasicMarkdown = ({ text, textStyle, linkStyle, onLinkPress, highlight, trailing }: BasicMarkdownProps) => {
   const styles = useThemedStyles(createStyles)
 
-  return <View style={styles.root}>{renderBlocks(text, styles, textStyle, linkStyle, onLinkPress, trailing)}</View>
+  return <View style={styles.root}>{renderBlocks(text, { styles, linkStyle, onLinkPress, highlight }, textStyle, trailing)}</View>
 }
 
 const createStyles = (theme: ChatTheme) => {
