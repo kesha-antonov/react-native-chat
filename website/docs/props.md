@@ -13,7 +13,7 @@ Every group below is collapsed - open the one you need.
 
 ## Core Configuration {#coreconfiguration}
 
-- **`messages`** _(Array)_ - Messages to display
+- **`messages`** _(Array)_ - Messages to display, sorted **newest first** (`createdAt` descending): `messages[0]` is the latest one, shown at the bottom. `Chat` keeps the order you pass and does not sort. For an array sorted oldest first, set `isInverted={false}`
 - **`user`** _(Object)_ - User sending the messages: `{ _id, name, avatar }`
 - **`onSend`** _(Function)_ - Callback when sending a message
 - **`messageIdGenerator`** _(Function)_ - Generate an id for new messages. Defaults to a simple random string generator.
@@ -47,7 +47,7 @@ Every group below is collapsed - open the one you need.
 - **`enableGestureHandlerRootView`** _(Bool)_ - Render the `GestureHandlerRootView` Chat mounts around itself; default is `true`. Unlike `KeyboardProvider`, an existing one can't be auto-detected - `react-native-gesture-handler` doesn't expose that publicly - so set this to `false` yourself if your app (or a library it uses, e.g. a bottom sheet) already mounts one at the root. Nesting a second one changes the native view hierarchy around the composer, which has been observed to make a rare Fabric/Yoga layout assertion on iOS more likely, especially when Chat is mounted and unmounted while the keyboard is open ([#17](https://github.com/kesha-antonov/react-native-chat/issues/17)).
 - **`keyboardAvoidingViewProps`** _(Object)_ - **Deprecated.** Chat no longer wraps itself in a `KeyboardAvoidingView`: the composer rides up with the keyboard and the message list lifts its own content in step with it ([`KeyboardChatScrollView`](https://kirillzyusko.github.io/react-native-keyboard-controller/docs/api/components/keyboard-chat-scroll-view)), so nothing is laid out again while the keyboard moves. Only `keyboardVerticalOffset` is still read, as where the chat starts on screen (see below); the other props are ignored.
 - **`isAlignedTop`** _(`boolean | 'auto'`)_ - Where the bubbles sit **while the whole conversation fits on screen**; once it is taller than the list this has no effect. `false` (default) keeps the usual bottom-anchored chat, `true` pins the messages to the top, and `'auto'` pins them to the top while the keyboard is closed and re-anchors them to the bottom while it is open - so a short conversation starts under the header and moves above the keyboard when the composer is focused ([#2736](https://github.com/FaridSafi/react-native-gifted-chat/issues/2736)). Works with either `isInverted` setting.
-- **`isInverted`** _(Bool)_ - Reverses display order of `messages`; default is `true`
+- **`isInverted`** _(Bool)_ - The order of the `messages` array: `true` (default) for newest first, `false` for oldest first. The latest message is at the bottom either way. With `false`, pass it to `Chat.append(previous, newMessages, false)` and `Chat.prepend(previous, earlierMessages, false)` too
 
 ### Understanding `keyboardVerticalOffset` {#understandingkeyboardverticaloffset}
 
