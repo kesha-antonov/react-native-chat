@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [7.5.2] - 2026-12-22
+
 ### 🐛 Fixes
 - Android: the composer's emoji keyboard scrolls ([#70](https://github.com/kesha-antonov/react-native-chat/issues/70))
 - A quote no longer says "You" when someone else replies to their own message ([#68](https://github.com/kesha-antonov/react-native-chat/pull/68))
