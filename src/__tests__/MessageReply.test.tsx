@@ -62,3 +62,24 @@ it('hands the tap the quote and the message that carries it', async () => {
   await fireEvent.press(getByText('Original message text'))
   expect(onPress).toHaveBeenCalledWith(replyMessage, currentMessage)
 })
+
+describe('the quoted author', () => {
+  const bob = { _id: 'bob', name: 'Bob' }
+  const quote: ReplyMessage = { _id: 'quote', text: 'Quoted', user: bob }
+  const ownReply: IMessage = { ...currentMessage, user: bob, replyMessage: quote }
+
+  it('keeps the name when someone else replies to their own message', async () => {
+    const { getByText, queryByText } = await render(
+      <MessageReply replyMessage={quote} currentMessage={ownReply} position='left' />
+    )
+    expect(getByText('Bob')).toBeTruthy()
+    expect(queryByText('You')).toBeNull()
+  })
+
+  it('is "You" when the viewer replies to their own message', async () => {
+    const { getByText } = await render(
+      <MessageReply replyMessage={quote} currentMessage={ownReply} position='right' />
+    )
+    expect(getByText('You')).toBeTruthy()
+  })
+})
