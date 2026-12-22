@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react'
 
+import { CustomRenderer } from '../components/CustomRenderer'
 import { ReplyPreview, ReplyPreviewProps } from '../components/ReplyPreview'
 import { Composer, ComposerProps } from '../Composer'
 import { TextSelection } from '../emoji/textEditing'
@@ -37,7 +38,7 @@ export function useComposerFragment<TMessage extends IMessage> (
     } as ComposerProps
 
     if (renderComposer)
-      return renderComponentOrElement(renderComposer, composerProps)
+      return <CustomRenderer render={renderComposer} props={composerProps} />
 
     return <Composer {...composerProps} />
   }, [renderComposer, props, onComposerFocus, rememberSelection])
@@ -48,7 +49,7 @@ export function useSendFragment<TMessage extends IMessage> (props: InputToolbarP
   const renderSend = props.renderSend
   return useMemo(() => {
     if (renderSend)
-      return renderComponentOrElement(renderSend, props)
+      return <CustomRenderer render={renderSend} props={props} />
 
     return <Send {...props} isSendButtonAlwaysVisible={isSendButtonAlwaysVisible ?? props.isSendButtonAlwaysVisible} />
   }, [renderSend, props, isSendButtonAlwaysVisible])
@@ -102,7 +103,7 @@ export function useReplyPreviewFragment<TMessage extends IMessage> (props: Input
     }
 
     if (renderReplyPreviewProp)
-      return renderComponentOrElement(renderReplyPreviewProp, replyPreviewProps)
+      return <CustomRenderer render={renderReplyPreviewProp} props={replyPreviewProps} />
 
     // Keyed by mode, so switching between replying and editing plays the banner in again.
     return <ReplyPreview key={isEditing ? 'edit' : 'reply'} {...replyPreviewProps} />

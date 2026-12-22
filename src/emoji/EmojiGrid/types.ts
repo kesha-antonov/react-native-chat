@@ -20,6 +20,11 @@ export interface EmojiGridProps {
   onBackspace?: () => void
   /** Search took focus (the system keyboard is coming up) or gave it back. */
   onSearchModeChange?: (isSearching: boolean) => void
+  /**
+   * Whether the panel around the grid is open. A grid kept mounted while its panel is closed
+   * starts over on the next open: no search, the recents as last sorted. Default true.
+   */
+  isOpen?: boolean
   /** Space to keep clear under the grid (the home indicator). */
   bottomInset?: number
 }

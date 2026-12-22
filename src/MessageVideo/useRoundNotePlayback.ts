@@ -11,6 +11,7 @@ import {
   usePlaylistEntry,
 } from '../components/mediaPlayback'
 import { useRoundNoteChrome } from '../components/roundNoteChrome'
+import { watchSystemPause } from '../components/roundNotePlayers'
 import { useAutoPlay } from '../components/useAutoPlay'
 import { useViewOnce } from '../components/viewOnce'
 import { PLAYING_NOTE_INSET, PROGRESS_SYNC_MS } from './constants'
@@ -28,6 +29,10 @@ interface RoundNotePlaybackOptions {
   isAutoplay: boolean
   autoPlay?: boolean
   isReady: boolean
+  /** The video could not be loaded. */
+  hasFailed: boolean
+  /** Tries to load it again. */
+  reload?: () => void
   canFloat: boolean
   isIncoming: boolean
   isMediaUnread?: boolean
@@ -55,6 +60,8 @@ export const useRoundNotePlayback = ({
   isAutoplay,
   autoPlay,
   isReady,
+  hasFailed,
+  reload,
   canFloat,
   isIncoming,
   isMediaUnread,
@@ -237,8 +244,9 @@ export const useRoundNotePlayback = ({
 
   /** Play with sound from the start, as a tap on a looping note does. */
   const playFromStart = useCallback(() => {
-    // A view-once note that has played does not play again.
-    if (viewOnceRef.current.isSpent || !requestPlay())
+    // A view-once note that has played does not play again. One that failed to load never reaches
+    // `playToEnd`, so it would stay current, and count as read, with nothing to see.
+    if (hasFailed || viewOnceRef.current.isSpent || !requestPlay())
       return
 
     if (!viewOnceRef.current.onStart()) {
@@ -266,7 +274,7 @@ export const useRoundNotePlayback = ({
       setIsHeard(true)
       markReadRef.current()
     }
-  }, [player, resume, becomeCurrent, isIncoming, isMediaUnread, markReadRef, chrome, viewOnceRef, requestPlay, releaseClaim])
+  }, [player, hasFailed, resume, becomeCurrent, isIncoming, isMediaUnread, markReadRef, chrome, viewOnceRef, requestPlay, releaseClaim])
 
   // The note was current when its row unmounted and kept playing (or stayed
   // paused) floating over the list. Back on screen, the row takes it over
@@ -329,6 +337,23 @@ export const useRoundNotePlayback = ({
     return () => subscription?.remove?.()
   }, [player, playerId, reset, onEndedRef, viewOnceRef])
 
+  // The system paused the player: the note shows as paused, and a tap plays it on.
+  useEffect(() => {
+    if (!isPlaying)
+      return
+
+    return watchSystemPause(player, () => true, pause)
+  }, [player, isPlaying, pause])
+
+  // Loading failed after the note was started: nothing will end it, so it stops here.
+  useEffect(() => {
+    if (!hasFailed || !isCurrentRef.current)
+      return
+
+    releasePlayback(playerId)
+    reset()
+  }, [hasFailed, playerId, reset])
+
   // A speed picked on any note applies to a playing round note too. Only
   // while it plays: on iOS a rate set on a paused player starts it, so a
   // paused note would run on silently to its end and start the next note.
@@ -353,16 +378,37 @@ export const useRoundNotePlayback = ({
     releaseClaim()
   }, [stopRaf, playerId, releaseClaim])
 
+  // A tap on a note that failed to load loads it again and plays it once it is here. It takes
+  // playback for the wait, so whatever starts meanwhile is not talked over.
+  const isRetryingRef = useRef(false)
+  useEffect(() => {
+    if (!isRetryingRef.current || !(isReady || hasFailed))
+      return
+    isRetryingRef.current = false
+    if (isReady)
+      playFromStart()
+    else
+      releasePlayback(playerId)
+  }, [isReady, hasFailed, playFromStart, playerId])
+
   const onPress = useCallback(() => {
     if (viewOnceRef.current.isSpent)
       return
+    if (hasFailed && reload) {
+      claimPlayback(playerId, () => {
+        isRetryingRef.current = false
+      })
+      isRetryingRef.current = true
+      reload()
+      return
+    }
     if (!isCurrent)
       playFromStart()
     else if (isPlaying)
       pause()
     else
       resume()
-  }, [isCurrent, isPlaying, playFromStart, pause, resume, viewOnceRef])
+  }, [isCurrent, isPlaying, hasFailed, reload, playerId, playFromStart, pause, resume, viewOnceRef])
 
   return {
     isCurrent,

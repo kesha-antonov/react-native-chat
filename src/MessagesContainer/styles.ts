@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { multiplyAlpha } from '../colorUtils'
 import { ChatTheme } from '../Theme'
 
@@ -45,10 +45,11 @@ export default StyleSheet.create({
     paddingBottom: 10,
   },
   // Rows above the list's top edge are drawn: `ListFrame` shows them when the list gets more
-  // room, before the list itself has grown into it.
+  // room, before the list itself has grown into it. In a browser `overflow` is also what makes an
+  // element scroll: a visible one there left the list as tall as its messages, and still.
   list: {
     flex: 1,
-    overflow: 'visible',
+    ...(Platform.OS === 'web' ? undefined : { overflow: 'visible' }),
   },
   // The scroll-to-bottom button: a 44pt glass circle about 7 from the screen edge and 10
   // above the composer island.

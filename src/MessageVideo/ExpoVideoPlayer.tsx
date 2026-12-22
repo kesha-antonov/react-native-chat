@@ -21,6 +21,15 @@ export const ExpoVideoPlayer = ({ uri, style, videoProps, playerKey, autoPlay, m
       releasePlayback(playbackId)
     }
   }, [player, playbackId])
+  // The native controls start the player without going through the library, so the claim follows
+  // the player itself: one thing plays at a time, whoever started it.
+  useEffect(() => {
+    const subscription = player.addListener?.('playingChange', (event: { isPlaying: boolean }) => {
+      if (event.isPlaying)
+        claimPlayback(playbackId, () => player.pause())
+    })
+    return () => subscription?.remove?.()
+  }, [player, playbackId])
   // An autoplayed video takes playback like a note does, so a voice note stops for it and it
   // pauses when a note starts.
   useAutoPlay(autoPlay, status === 'readyToPlay', () => {

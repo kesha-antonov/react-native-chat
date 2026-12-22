@@ -4,6 +4,10 @@ import { isVoiceRecordingAvailable } from '../components/VoiceMessageInput'
 import { IMessage } from '../Models'
 import { InputToolbarProps } from './types'
 
+/** The round notes' settings, when `videoRecording` is an object. */
+export const resolveVideoConfig = <TMessage extends IMessage>(props: InputToolbarProps<TMessage>) =>
+  typeof props.videoRecording === 'object' ? props.videoRecording : undefined
+
 /** Which of voice and video notes the toolbar offers, and how. */
 export function resolveRecordingOptions<TMessage extends IMessage> (
   props: InputToolbarProps<TMessage>,
@@ -14,7 +18,7 @@ export function resolveRecordingOptions<TMessage extends IMessage> (
   // (or `isEnabled: false`) turns either off. The system-camera fallback is a different control
   // (a camera button that opens another app), so it stays behind an explicit `isEnabled: true`.
   const audioConfig = typeof props.audioRecording === 'object' ? props.audioRecording : undefined
-  const videoConfig = typeof props.videoRecording === 'object' ? props.videoRecording : undefined
+  const videoConfig = resolveVideoConfig(props)
   const isVoiceEnabled = props.audioRecording !== false && audioConfig?.isEnabled !== false && isVoiceRecordingAvailable
   const showVoice = isVoiceEnabled && canRecord
   const isVideoAllowed = props.videoRecording !== false && videoConfig?.isEnabled !== false
@@ -34,7 +38,6 @@ export function resolveRecordingOptions<TMessage extends IMessage> (
   return {
     canRecord,
     audioConfig,
-    videoConfig,
     isVoiceEnabled,
     showVoice,
     showVideo,

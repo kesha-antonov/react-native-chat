@@ -33,6 +33,13 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
   },
 })
 
+// A flag, or a character with what joins onto it: accents, a skin tone, the rest of a family emoji.
+// Cut in the middle, an emoji draws as a broken character. Hermes has no `Intl.Segmenter`.
+const FIRST_CHARACTER = /^(?:[\u{1F1E6}-\u{1F1FF}]{2}|.(?:[\u0300-\u036F\uFE0F\u20E3\u{1F3FB}-\u{1F3FF}]|\u200D.)*)/u
+
+const getInitials = (name: string | undefined) =>
+  (name ?? '').trim().toUpperCase().split(/\s+/).slice(0, 2).map(word => FIRST_CHARACTER.exec(word)?.[0] ?? '').join('')
+
 export interface ChatAvatarProps {
   user?: User
   avatarStyle?: StyleProp<ImageStyle>
@@ -54,17 +61,7 @@ export function ChatAvatar (
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
-  const avatarName = useMemo(() => {
-    const userName = user?.name || ''
-    const name = userName.toUpperCase().split(' ')
-
-    if (name.length === 1)
-      return `${name[0].charAt(0)}`
-    else if (name.length > 1)
-      return `${name[0].charAt(0)}${name[1].charAt(0)}`
-    else
-      return ''
-  }, [user?.name])
+  const avatarName = useMemo(() => getInitials(user?.name), [user?.name])
 
   // The color is picked by user id (`abs(id % 7)`) and drawn as a vertical gradient;
   // `theme.avatar.paletteEnd` empty draws it flat.

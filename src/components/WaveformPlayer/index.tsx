@@ -82,7 +82,7 @@ export function WaveformPlayer ({
     isDragging,
     viewOnce,
     markReadRef,
-    setFailed: source.setFailed,
+    markFailed: source.markFailed,
     autoPlay: autoPlay && !isViewOnce && !transfer && shouldLoad && !source.failed,
     isReady: source.isReady,
     onPlaybackEnded,
@@ -160,7 +160,7 @@ export function WaveformPlayer ({
       return
     }
     if (!shouldLoad) {
-      source.setIsCancelled(false)
+      source.retry()
       if (source.isDownloadRequired && message && mediaTransfer.hasDownloadHandler())
         mediaTransfer.onDownload(message)
       else

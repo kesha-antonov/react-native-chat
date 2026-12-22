@@ -49,6 +49,7 @@ export const EmojiGrid = ({
   isSearchEnabled = true,
   onBackspace,
   onSearchModeChange,
+  isOpen = true,
   bottomInset = 0,
 }: EmojiGridProps) => {
   const theme = useTheme()
@@ -75,6 +76,16 @@ export const EmojiGrid = ({
     emojiRecents.sort()
     return emojiRecents.getRecents()
   })
+  // The keyboard's grid stays mounted between opens, so each open starts it over here.
+  const [wasOpen, setWasOpen] = useState(isOpen)
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen)
+    if (isOpen) {
+      setIsSearching(false)
+      setQuery('')
+      setRecents(emojiRecents.getRecents())
+    }
+  }
   const [toneVersion, setToneVersion] = useState(0)
   // A remembered tone changed, or the stored recents finished loading.
   useEffect(() => emojiRecents.subscribe(() => {

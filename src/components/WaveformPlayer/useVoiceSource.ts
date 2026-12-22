@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 
 import { IMessage } from '../../Models'
@@ -24,7 +24,8 @@ interface VoiceSourceOptions {
   isTranscribeVisible: boolean
   bufferRef: RefObject<any>
   durationRef: RefObject<number>
-  pendingPlayRef: RefObject<boolean>
+  pendingPlayRef: RefObject<number | null>
+  startDecodeRef: RefObject<(() => void) | null>
   playFromRef: RefObject<(fraction: number) => void>
   dropSource: () => void
   stopRaf: () => void
@@ -46,13 +47,19 @@ export const useVoiceSource = ({
   bufferRef,
   durationRef,
   pendingPlayRef,
+  startDecodeRef,
   playFromRef,
   dropSource,
   stopRaf,
   stopRunningSource,
 }: VoiceSourceOptions) => {
   const [decodedLevels, setLevels] = useState<number[]>([])
-  const [failed, setFailed] = useState(false)
+  // Kept as the uri that failed, not a flag: the message can get a working one later (its upload
+  // finished, a signed address was renewed), and that one has not failed.
+  const [undecodableUri, setUndecodableUri] = useState<string | null>(null)
+  const [unfetchedUri, setUnfetchedUri] = useState<string | null>(null)
+  const failed = undecodableUri === uri
+  const markFailed = useCallback(() => setUndecodableUri(uri), [uri])
   // The voice button while the file is not here yet: the download arrow until it is fetched,
   // the cancel ✕ with a progress ring while it is, then play. A remote note fetches itself, as
   // voice is auto-downloaded; the app can drive it instead with `transfer` / `isDownloadRequired`.
@@ -61,12 +68,13 @@ export const useVoiceSource = ({
   const isDownloadRequired = !!message?.isDownloadRequired
   const [isCancelled, setIsCancelled] = useState(false)
   const [isRequested, setIsRequested] = useState(false)
-  const shouldLoad = !isAppDownloading && !isCancelled && (!isDownloadRequired || isRequested)
+  const shouldLoad = !isAppDownloading && !isCancelled && unfetchedUri !== uri && (!isDownloadRequired || isRequested)
   const isRemote = isRemoteUri(uri)
   // A remote note opens straight on the ring, without animating in.
   const [isFetching, setIsFetching] = useState(() => isRemote && shouldLoad)
   const downloadProgress = useSharedValue(0)
   const [decodedDuration, setDecodedDuration] = useState(0)
+  const [isDecodeDeferred, setIsDecodeDeferred] = useState(false)
 
   const fullDuration = decodedDuration || durationProp || 0
   const contentWidth = voiceContentWidth(fullDuration, position === 'right')
@@ -88,6 +96,13 @@ export const useVoiceSource = ({
   const serverWaveform = message?.waveform
   const serverLevels = useMemo(() => levelsFromWaveform(serverWaveform, barCount), [serverWaveform, barCount])
   const levels = serverLevels.length ? serverLevels : decodedLevels
+  // With both the bars and the length on the message there is nothing to show from the samples.
+  // Decoding it as its row mounts would only spend time and memory on a note that may never be
+  // played, so that waits for the first play. Read once the file is here, like the duration above.
+  const canDeferDecodeRef = useRef(false)
+  useLayoutEffect(() => {
+    canDeferDecodeRef.current = serverLevels.length > 0 && !!durationProp && durationProp > 0
+  })
 
   useEffect(() => {
     if (!shouldLoad)
@@ -112,7 +127,7 @@ export const useVoiceSource = ({
           // A failed fetch goes back to the download arrow, for a retry by tap.
           if (!cancelled) {
             setIsFetching(false)
-            setIsCancelled(true)
+            setUnfetchedUri(uri)
           }
           return
         }
@@ -125,30 +140,51 @@ export const useVoiceSource = ({
         setIsFetching(false)
       }
 
-      try {
-        const buffer = await decodeAudio(source)
-        if (cancelled)
-          return
+      const decode = async () => {
+        try {
+          const buffer = await decodeAudio(source)
+          if (cancelled)
+            return
 
-        bufferRef.current = buffer
-        durationRef.current = bufferDuration(buffer, durationPropRef.current)
-        setDecodedDuration(durationRef.current)
-        setLevels(levelsFromSamples(buffer.getChannelData(0), barCountRef.current))
-        setIsFetching(false)
-        if (pendingPlayRef.current) {
-          pendingPlayRef.current = false
-          playFromRef.current(0)
-        }
-      } catch {
-        if (!cancelled) {
-          setFailed(true)
+          bufferRef.current = buffer
+          durationRef.current = bufferDuration(buffer, durationPropRef.current)
+          setDecodedDuration(durationRef.current)
+          setLevels(levelsFromSamples(buffer.getChannelData(0), barCountRef.current))
           setIsFetching(false)
+          const pendingPlay = pendingPlayRef.current
+          if (pendingPlay != null) {
+            pendingPlayRef.current = null
+            playFromRef.current(pendingPlay)
+          }
+        } catch {
+          if (!cancelled) {
+            setUndecodableUri(uri)
+            setIsFetching(false)
+            // The tap is over: a working file that comes later does not start by itself.
+            pendingPlayRef.current = null
+            releasePlayback(playerId)
+          }
         }
       }
+
+      if (!canDeferDecodeRef.current || pendingPlayRef.current != null) {
+        await decode()
+        return
+      }
+
+      // The samples of the file this one replaces, if any.
+      bufferRef.current = null
+      startDecodeRef.current = () => {
+        startDecodeRef.current = null
+        void decode()
+      }
+      setIsDecodeDeferred(true)
     })()
 
     return () => {
       cancelled = true
+      startDecodeRef.current = null
+      setIsDecodeDeferred(false)
       abortDownload?.()
       // A note playing the file that is going away (a new uri, an app download starting) stops
       // and shows as stopped.
@@ -157,7 +193,7 @@ export const useVoiceSource = ({
       releasePlayback(playerId)
       stopRunningSource()
     }
-  }, [uri, isRemote, shouldLoad, downloadProgress, stopRaf, playerId, bufferRef, durationRef, pendingPlayRef, playFromRef, dropSource, stopRunningSource])
+  }, [uri, isRemote, shouldLoad, downloadProgress, stopRaf, playerId, bufferRef, durationRef, pendingPlayRef, startDecodeRef, playFromRef, dropSource, stopRunningSource])
 
   // Re-bucket an already-decoded waveform when the bar count changes.
   useEffect(() => {
@@ -168,10 +204,16 @@ export const useVoiceSource = ({
     setLevels(levelsFromSamples(buffer.getChannelData(0), barCount))
   }, [barCount, bufferRef])
 
+  const retry = useCallback(() => {
+    setIsCancelled(false)
+    setUnfetchedUri(null)
+  }, [])
+
   return {
     levels,
     failed,
-    setFailed,
+    markFailed,
+    retry,
     transfer,
     isDownloadRequired,
     shouldLoad,
@@ -180,7 +222,8 @@ export const useVoiceSource = ({
     setIsRequested,
     downloadProgress,
     fullDuration,
-    isReady: decodedDuration > 0,
+    // Ready to be played: decoded, or here and decoded by the first play.
+    isReady: decodedDuration > 0 || isDecodeDeferred,
     contentWidth,
     barCount,
   }

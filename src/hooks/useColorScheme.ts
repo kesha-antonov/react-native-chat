@@ -18,6 +18,9 @@ const subscribeAppearance = (listener: () => void) => {
 }
 const noopSubscribe = () => () => {}
 const getAppearance = () => Appearance.getColorScheme()
+// A page rendered on a server is light: there is no one to ask yet. The browser has to begin with the
+// same answer, or React keeps the light styles it finds under a dark chat.
+const getServerAppearance = () => 'light' as const
 
 /**
  * The system colour scheme, subscribed to only while `isNeeded`. Inside a `Chat` the context
@@ -25,7 +28,7 @@ const getAppearance = () => Appearance.getColorScheme()
  * would be thousands of system listeners on a long list for one value the root already reads.
  */
 export function useSystemColorScheme (isNeeded: boolean) {
-  return useSyncExternalStore(isNeeded ? subscribeAppearance : noopSubscribe, getAppearance, getAppearance)
+  return useSyncExternalStore(isNeeded ? subscribeAppearance : noopSubscribe, getAppearance, getServerAppearance)
 }
 
 /**

@@ -4,10 +4,10 @@ import { KeyboardEvents, useReanimatedKeyboardAnimation } from 'react-native-key
 import Animated, { Easing, SharedValue, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { CustomRenderer } from '../components/CustomRenderer'
 import { holdKeyboardLift, useKeyboardLiftContext } from '../components/keyboardLift'
 import { useThemedStyles } from '../hooks/useTheme'
 import { ChatTheme } from '../Theme'
-import { renderComponentOrElement } from '../utils'
 import { EmojiGrid } from './EmojiGrid'
 import { EmojiCategoryKey, emojiRecents } from './emojiStore'
 
@@ -21,6 +21,13 @@ const SWITCH = { duration: 250, easing: Easing.bezier(0.1992, 0.0106, 0.2792, 0.
 const SHEET_RADIUS = 29
 // While searching, the search row and two rows of results stay above the system keyboard.
 const SEARCH_MODE_HEIGHT = 50 + 2 * 48 + 6
+
+// A browser never says its keyboard is up, so on web the panel does not wait for that.
+const isWeb = () => Platform.OS === 'web'
+
+// How long the panel waits for the system keyboard to start coming up in its place. With a hardware
+// keyboard attached it never does; one that is slow to start is on its way well before this.
+const KEYBOARD_WAIT_MS = 800
 
 // The last system keyboard height, shared by every chat.
 let lastKeyboardHeight = 0
@@ -112,14 +119,26 @@ export function useEmojiKeyboard ({ isEnabled, focusComposer, defaultHeight }: U
   })
   // The composer asked for the system keyboard; the panel goes once it is up.
   const awaitingKeyboardRef = useRef(false)
+  const awaitingTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const finishClose = useCallback((animated: boolean) => {
     awaitingKeyboardRef.current = false
+    clearTimeout(awaitingTimerRef.current)
     open.set(animated ? withTiming(0, SWITCH) : 0)
     searching.set(0)
     setIsSearching(false)
     setIsOpen(false)
   }, [open, searching])
+
+  const awaitKeyboard = useCallback(() => {
+    awaitingKeyboardRef.current = true
+    clearTimeout(awaitingTimerRef.current)
+    awaitingTimerRef.current = setTimeout(() => {
+      if (awaitingKeyboardRef.current && keyboardProgress.get() === 0)
+        finishClose(true)
+    }, KEYBOARD_WAIT_MS)
+  }, [finishClose, keyboardProgress])
+  useEffect(() => () => clearTimeout(awaitingTimerRef.current), [])
 
   useEffect(() => {
     const show = KeyboardEvents.addListener('keyboardDidShow', event => {
@@ -152,12 +171,15 @@ export function useEmojiKeyboard ({ isEnabled, focusComposer, defaultHeight }: U
 
     if (isOpenRef.current) {
       // Back to the system keyboard: the panel stays under it until the keyboard is up.
-      awaitingKeyboardRef.current = true
+      awaitKeyboard()
       focusComposer()
+      if (isWeb())
+        finishClose(true)
       return
     }
 
     emojiRecents.load()
+    emojiRecents.sort()
     if (lastKeyboardHeight > 0)
       setPanelHeight(lastKeyboardHeight)
     setIsMounted(true)
@@ -173,7 +195,7 @@ export function useEmojiKeyboard ({ isEnabled, focusComposer, defaultHeight }: U
     } else {
       open.set(withTiming(1, SWITCH))
     }
-  }, [isEnabled, focusComposer, keyboardProgress, open, keyboardLift])
+  }, [isEnabled, focusComposer, awaitKeyboard, finishClose, keyboardProgress, open, keyboardLift])
 
   const close = useCallback(() => {
     if (!isOpenRef.current)
@@ -186,11 +208,11 @@ export function useEmojiKeyboard ({ isEnabled, focusComposer, defaultHeight }: U
   const onComposerFocus = useCallback(() => {
     if (!isOpenRef.current)
       return
-    awaitingKeyboardRef.current = true
+    awaitKeyboard()
     // Moving focus from the panel's search keeps the keyboard up, so nothing will announce it.
-    if (searching.get() > 0 || keyboardProgress.get() > 0.9)
+    if (isWeb() || searching.get() > 0 || keyboardProgress.get() > 0.9)
       finishClose(true)
-  }, [finishClose, keyboardProgress, searching])
+  }, [awaitKeyboard, finishClose, keyboardProgress, searching])
 
   const onSearchModeChange = useCallback((next: boolean) => {
     searching.set(next ? 1 : 0)
@@ -306,7 +328,7 @@ export function EmojiKeyboardPanel ({ controller, config, onSelect, onBackspace,
         pointerEvents={controller.isOpen ? 'auto' : 'none'}
       >
         {config.renderEmojiKeyboard
-          ? renderComponentOrElement(config.renderEmojiKeyboard, renderProps)
+          ? <CustomRenderer render={config.renderEmojiKeyboard} props={renderProps} />
           : (
             <EmojiGrid
               variant='keyboard'
@@ -317,6 +339,7 @@ export function EmojiKeyboardPanel ({ controller, config, onSelect, onBackspace,
               isRecentsEnabled={isRecentsEnabled}
               isSearchEnabled={config.isSearchEnabled !== false}
               onSearchModeChange={controller.onSearchModeChange}
+              isOpen={controller.isOpen}
               bottomInset={insets.bottom}
             />
           )}

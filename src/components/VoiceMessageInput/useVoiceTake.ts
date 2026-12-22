@@ -9,7 +9,7 @@ import { createRecordingMeter, RecordingMeterContext } from '../recordingMeter'
 import { clipsDuration, clipsLevels, createClip, isVoiceTrimAvailable, renderClips, VoiceClip } from '../voiceEditing'
 import { CANCEL_ARMED_PROGRESS, DEFAULT_MIN_DURATION_MS, IDLE_STATE, LEVEL_HISTORY, MIN_CLIP_MS } from './constants'
 import { acquireAudioSession, expoAudio, normalizeMetering, releaseAudioSession, releaseRecorder, stopRecorderQuietly, voiceMessageFields } from './recorder'
-import { PendingFinish, VoiceMessageInputHandle, VoiceMessageInputProps, VoiceRecordingPreview } from './types'
+import { PausedTake, PendingFinish, VoiceMessageInputHandle, VoiceMessageInputProps, VoiceRecordingPreview } from './types'
 import { useLazyRecorder } from './useLazyRecorder'
 import { useStateReport } from './useStateReport'
 import { useTakePreviewActions } from './useTakePreviewActions'
@@ -65,6 +65,8 @@ export function useVoiceTake (
   const baseElapsedRef = useRef(0)
   // The preview's trim handles, read when the take is resumed or sent.
   const trimRef = useRef({ start: 0, end: 1 })
+  // The paused take a resume started from, to go back to if the recorder does not start.
+  const pausedRef = useRef<PausedTake | null>(null)
   // `start` is async (permission -> audio mode -> prepare), so a quick tap can
   // release the gesture before the recorder is live. These two refs let the
   // release be remembered and applied once `start` finishes, instead of being
@@ -438,10 +440,20 @@ export function useVoiceTake (
               filesRef.current.add(recorder.uri)
             releaseRecorder(recorder)
           }
-          clipsRef.current = []
-          discardFiles()
+          // Nothing was added to a paused take, so its audio is as good as before the resume.
+          const paused = isResume && !cancelledRef.current ? pausedRef.current : null
+          clipsRef.current = paused?.clips ?? []
+          discardFiles(paused ? [paused.preview.uri, ...paused.clips.map(clip => clip.uri)] : [])
           await releaseSession()
+          // Cancelled while the session was being handed back.
+          if (paused && cancelledRef.current) {
+            clipsRef.current = []
+            discardFiles()
+          } else if (paused && mountedRef.current) {
+            setPreview(paused.preview)
+          }
         }
+        pausedRef.current = null
         startingRef.current = false
         workRef.current = null
         if (mountedRef.current) {
@@ -518,6 +530,7 @@ export function useVoiceTake (
     setIsResuming,
     clipsRef,
     trimRef,
+    pausedRef,
     isViewOnceRef,
     start,
     stopTake,

@@ -17,6 +17,8 @@ export interface NotePlayer {
   play: () => void
   pause: () => void
   release?: () => void
+  /** Loads another source, or the same one again. */
+  replaceAsync?: (source: string) => Promise<void>
   playing?: boolean
   muted: boolean
   loop: boolean
@@ -193,6 +195,52 @@ export const createNotePlayerCache = (graceMs = NOTE_PLAYER_GRACE_MS): NotePlaye
   }
 }
 
+/** How long a player has to stay stopped before it counts as paused by the system. */
+const SYSTEM_PAUSE_MS = 300
+
+// Outside `watchSystemPause`: reading a released player throws.
+const stoppedState = (player: any): 'playing' | 'loading' | 'paused' | 'over' => {
+  try {
+    if (player.playing !== false)
+      return 'playing'
+    if (player.status === 'loading')
+      return 'loading'
+    const isAtEnd = player.duration > 0 && player.currentTime >= player.duration
+    return player.status === 'readyToPlay' && !isAtEnd ? 'paused' : 'over'
+  } catch {
+    return 'over'
+  }
+}
+
+/**
+ * Tells a note that the system paused its player: a phone call, another app taking the audio, the
+ * app going to the background. The player says only that it stopped, which it also does for a
+ * stall, at its end and for the note's own pause. So it is looked at a moment later: the note must
+ * still mean to play (`isExpectedToPlay`), with the data there and the end not reached. A stall is
+ * looked at again until it is over, since a call can come during one.
+ */
+export const watchSystemPause = (player: any, isExpectedToPlay: () => boolean, onPaused: () => void) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const check = () => {
+    if (!isExpectedToPlay())
+      return
+    const state = stoppedState(player)
+    if (state === 'loading')
+      timer = setTimeout(check, SYSTEM_PAUSE_MS)
+    else if (state === 'paused')
+      onPaused()
+  }
+  const subscription = player.addListener?.('playingChange', (event: { isPlaying: boolean }) => {
+    clearTimeout(timer)
+    if (!event.isPlaying)
+      timer = setTimeout(check, SYSTEM_PAUSE_MS)
+  })
+  return () => {
+    clearTimeout(timer)
+    subscription?.remove?.()
+  }
+}
+
 /** What a detached note needs from the chat around it. */
 export interface DetachedRoundHost {
   cache: NotePlayerCache
@@ -235,11 +283,15 @@ export const detachRoundNote = (
     }
   })
   let endSubscription: { remove?: () => void } | undefined
+  let statusSubscription: { remove?: () => void } | undefined
+  let unwatchPause: (() => void) | undefined
 
   const detach = () => {
     isOver = true
     endSubscription?.remove?.()
+    statusSubscription?.remove?.()
     unsubscribeRate()
+    unwatchPause?.()
     host.unclaim(claimId)
     host.cache.setDetached(key, null)
   }
@@ -314,6 +366,14 @@ export const detachRoundNote = (
     end()
     host.onEnded()
   })
+
+  // It will never reach its end now.
+  statusSubscription = player.addListener?.('statusChange', ({ status }) => {
+    if (status === 'error')
+      end()
+  })
+
+  unwatchPause = watchSystemPause(player, () => playing && !isOver, pause)
 
   // A paused note keeps its claim too, so a later note still ends it.
   host.claim(claimId, onStop)

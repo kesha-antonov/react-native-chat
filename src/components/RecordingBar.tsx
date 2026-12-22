@@ -19,6 +19,7 @@ import Animated, {
 import { useIsRTL } from '../hooks/useIsRTL'
 import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
+import { entrance } from '../motion'
 import { Store, useStore } from '../store'
 import { ChatTheme } from '../Theme'
 import { ChevronIcon } from './MediaControls'
@@ -42,23 +43,23 @@ const LOCK_SHIFT = 12
 const LOCK_MS = 300
 
 /** The bar's parts come in from 20 further along, over 150ms decelerate (`runningAnimation`). */
-const PART_IN = new Keyframe({
+const PART_IN = entrance(new Keyframe({
   0: { opacity: 0, transform: [{ translateX: 20 }] },
   100: { opacity: 1, transform: [{ translateX: 0 }], easing: Easing.out(Easing.quad) },
-}).duration(150)
-const PART_IN_RTL = new Keyframe({
+}).duration(150))
+const PART_IN_RTL = entrance(new Keyframe({
   0: { opacity: 0, transform: [{ translateX: -20 }] },
   100: { opacity: 1, transform: [{ translateX: 0 }], easing: Easing.out(Easing.quad) },
-}).duration(150)
+}).duration(150))
 /** The red dot scales in from nothing. */
-const DOT_IN = new Keyframe({
+const DOT_IN = entrance(new Keyframe({
   0: { transform: [{ scale: 0 }] },
   100: { transform: [{ scale: 1 }], easing: Easing.out(Easing.quad) },
-}).duration(150)
-const DIGIT_IN = new Keyframe({
+}).duration(150))
+const DIGIT_IN = entrance(new Keyframe({
   0: { opacity: 0, transform: [{ translateY: -DIGIT_ROLL }] },
   100: { opacity: 1, transform: [{ translateY: 0 }] },
-}).duration(DIGIT_MS)
+}).duration(DIGIT_MS))
 const DIGIT_OUT = new Keyframe({
   0: { opacity: 1, transform: [{ translateY: 0 }] },
   100: { opacity: 0, transform: [{ translateY: DIGIT_ROLL }] },

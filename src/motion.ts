@@ -1,4 +1,5 @@
-import { Easing } from 'react-native-reanimated'
+import { Platform } from 'react-native'
+import { Easing, Keyframe } from 'react-native-reanimated'
 
 /**
  * The library's motion vocabulary (docs/ARCHITECTURE.md, rule 7). The curves are the
@@ -26,3 +27,10 @@ export const overshoot = (tension: number) => (t: number) => {
   const s = t - 1
   return s * s * ((tension + 1) * s + tension) + 1
 }
+
+/**
+ * A `Keyframe` for an `entering` prop; none on web. There Reanimated ends a keyframe entrance by
+ * fixing the element at the spot it is in, for good: the send button stayed where it had come up
+ * while the field grew and shrank, and could end up off the screen.
+ */
+export const entrance = (keyframe: InstanceType<typeof Keyframe>) => Platform.OS === 'web' ? undefined : keyframe

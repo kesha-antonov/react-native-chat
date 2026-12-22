@@ -6,7 +6,7 @@ import { confirmTrimOnResume, shouldConfirmTrimOnResume } from '../recordingFeed
 import { RecordingMeter } from '../recordingMeter'
 import { clipsDuration, clipsLevels, renderClips, trimClips, VoiceClip } from '../voiceEditing'
 import { voiceMessageFields } from './recorder'
-import { VoiceMessageInputHandle, VoiceMessageInputProps, VoiceRecordingPreview } from './types'
+import { PausedTake, VoiceMessageInputHandle, VoiceMessageInputProps, VoiceRecordingPreview } from './types'
 
 interface UseTakePreviewActionsOptions {
   ref: React.Ref<VoiceMessageInputHandle>
@@ -20,6 +20,8 @@ interface UseTakePreviewActionsOptions {
   setIsResuming: (isResuming: boolean) => void
   clipsRef: RefObject<VoiceClip[]>
   trimRef: RefObject<{ start: number, end: number }>
+  /** Set by `resume`: what `start` goes back to when the recorder does not start. */
+  pausedRef: RefObject<PausedTake | null>
   isViewOnceRef: RefObject<boolean>
   workRef: RefObject<Promise<void> | null>
   mountedRef: RefObject<boolean>
@@ -46,6 +48,7 @@ export function useTakePreviewActions ({
   setIsResuming,
   clipsRef,
   trimRef,
+  pausedRef,
   isViewOnceRef,
   start,
   stopTake,
@@ -83,10 +86,14 @@ export function useTakePreviewActions ({
       return
 
     setPreview(null)
+    const paused = clipsRef.current
     const clips = trimmedClips()
     clipsRef.current = []
+    let isRendered = false
+    let kept: string[] = []
     const work = (isTrimmed() ? renderClips(clips) : Promise.resolve(preview.uri))
       .then(uri => {
+        isRendered = true
         filesRef.current.add(uri)
         if (mountedRef.current && !cancelledRef.current && onSend) {
           filesRef.current.delete(uri)
@@ -94,16 +101,25 @@ export function useTakePreviewActions ({
         }
       })
       .catch(error => {
-        if (mountedRef.current && !cancelledRef.current)
-          config?.onError?.(error)
+        if (!mountedRef.current || cancelledRef.current)
+          return
+        // The trimmed file could not be written: the recording itself is intact, so the take
+        // goes back to its preview, whole, to be sent again. The handles start over with it.
+        if (!isRendered) {
+          kept = [preview.uri, ...paused.map(clip => clip.uri)]
+          clipsRef.current = paused
+          trimRef.current = { start: 0, end: 1 }
+          setPreview(preview)
+        }
+        config?.onError?.(error)
       })
       .finally(() => {
-        discardFiles()
+        discardFiles(kept)
         workRef.current = null
       })
     workRef.current = work
     await work.catch(() => {})
-  }, [preview, onSend, config, trimmedClips, clipsRef, isTrimmed, isViewOnceRef, setPreview, workRef, mountedRef, cancelledRef, filesRef, discardFiles])
+  }, [preview, onSend, config, trimmedClips, clipsRef, trimRef, isTrimmed, isViewOnceRef, setPreview, workRef, mountedRef, cancelledRef, filesRef, discardFiles])
 
   // Resume: cut the take to the handles, then record onto its end.
   const resume = useCallback(() => {
@@ -112,6 +128,7 @@ export function useTakePreviewActions ({
         return
       if (config?.canUseAudioSession?.() === false)
         return
+      pausedRef.current = { preview, clips: clipsRef.current }
       clipsRef.current = trimmedClips()
       trimRef.current = { start: 0, end: 1 }
       meter.elapsed.set(clipsDuration(clipsRef.current))
@@ -136,7 +153,7 @@ export function useTakePreviewActions ({
     }
 
     go()
-  }, [labels, config, start, trimmedClips, meter, clipsRef, isTrimmed, setIsLocked, setIsResuming, trimRef, mountedRef, cancelledRef, workRef, preview, filesRef])
+  }, [labels, config, start, trimmedClips, meter, clipsRef, isTrimmed, setIsLocked, setIsResuming, trimRef, pausedRef, mountedRef, cancelledRef, workRef, preview, filesRef])
 
   return { sendPreview, resume }
 }

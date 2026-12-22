@@ -41,11 +41,11 @@ export function useScrollGatedOpacity (isScrollActive: SharedValue<boolean>) {
       if (active === prevActive)
         return
 
-      if (active) 
+      if (active)
         opacity.set(withTiming(1, { duration: FADE_IN_DURATION * DAY_DEBUG.timeScale }))
-      else 
+      else
         runOnJS(scheduleFadeOut)()
-      
+
     })
 
   return opacity

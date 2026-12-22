@@ -1,6 +1,8 @@
 import React from 'react'
 import { Linking, View } from 'react-native'
 import { act, fireEvent, render } from '@testing-library/react-native'
+import { State } from 'react-native-gesture-handler'
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 
 import { Chat, CurrentLocation, IMessage, MessageFile, buildAttachmentMessages, formatFileSize, getAttachmentTabs } from '..'
 import { resolveAttachmentMessages } from '../attachments/buildMessages'
@@ -216,6 +218,39 @@ describe('the paperclip', () => {
     expect(location).toHaveBeenCalledTimes(2)
     expect(onSend).not.toHaveBeenCalled()
     expect(utils.getByText('Accurate to 30 m')).toBeTruthy()
+  })
+
+  it('sends a file picked while a message is being edited, and keeps the edit open', async () => {
+    mockGetDocumentAsync.mockResolvedValue({ canceled: false, assets: [{ ...PDF }] })
+    const onSend = jest.fn()
+    const onEditMessage = jest.fn()
+    const mine: IMessage[] = [{ _id: 1, text: 'typo', createdAt: 0, user: ME }]
+    const utils = await mountChat(<Chat messages={mine} onSend={onSend} user={ME} onEditMessage={onEditMessage} />)
+    await act(() => {
+      fireGestureHandler(getByGestureTestId('message-long-press'), [
+        { state: State.BEGAN },
+        { state: State.ACTIVE },
+        { state: State.END },
+      ])
+    })
+    await fireEvent.press(utils.getByText('Edit'))
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 50))
+    })
+    expect(utils.getByText('Editing')).toBeTruthy()
+
+    // The paperclip shows once the field is empty.
+    await fireEvent.changeText(utils.getByDisplayValue('typo'), '')
+    await openMenu(utils.getByLabelText('Attach'))
+    await fireEvent.press(utils.getByLabelText('File'))
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    expect(onSend).toHaveBeenCalledTimes(1)
+    expect(onSend.mock.calls[0][0][0]).toMatchObject({ file: PDF, user: ME })
+    expect(onEditMessage).not.toHaveBeenCalled()
+    expect(utils.getByText('Editing')).toBeTruthy()
   })
 
   it('hides with attachments={false}, and legacy actions still win', async () => {

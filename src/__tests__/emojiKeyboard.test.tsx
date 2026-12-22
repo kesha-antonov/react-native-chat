@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
-import { View } from 'react-native'
-import { fireEvent } from '@testing-library/react-native'
+import { Platform, View } from 'react-native'
+import { act, fireEvent } from '@testing-library/react-native'
 
 import { Chat, EmojiGrid, IMessage } from '..'
 import {
@@ -212,4 +212,103 @@ describe('EmojiGrid', () => {
     await fireEvent.changeText(utils.getByLabelText('Search Emoji'), 'zzzzqqq')
     expect(utils.getByText('No emoji found')).toBeTruthy()
   })
+})
+
+describe('reopening the emoji keyboard', () => {
+  it('starts from the grid, not from the last search', async () => {
+    const utils = await mountChat(<Chat messages={[]} onSend={() => {}} user={ME} />)
+    await openEmojiKeyboard(utils)
+    await fireEvent.press(utils.getByLabelText('Search Emoji'))
+    await fireEvent.changeText(utils.getByLabelText('Search Emoji'), 'unicorn')
+    expect(utils.queryByLabelText('Backspace')).toBeNull()
+
+    // The composer takes the keyboard over, which closes the panel.
+    await fireEvent(utils.getByTestId(PLACEHOLDER), 'focus', { nativeEvent: {} })
+    await fireEvent.press(utils.getByLabelText('Emoji'))
+    expect(utils.queryByDisplayValue('unicorn')).toBeNull()
+    expect(utils.getByLabelText('Backspace')).toBeTruthy()
+    expect(utils.getAllByLabelText('😂').length).toBeGreaterThan(0)
+  })
+
+  it('sorts the recents by use again', async () => {
+    const utils = await mountChat(<Chat messages={[]} onSend={() => {}} user={ME} />)
+    const firstRecent = () => /"accessibilityLabel":"(😂|❤️)"/u.exec(JSON.stringify(utils.toJSON()))?.[1]
+    await openEmojiKeyboard(utils)
+    expect(firstRecent()).toBe('😂')
+    for (let i = 0; i < 100; i += 1)
+      emojiRecents.add('❤️')
+    // Held still while the panel is up.
+    expect(firstRecent()).toBe('😂')
+
+    // Its search has the keyboard, so the composer's focus closes it at once.
+    await fireEvent.press(utils.getByLabelText('Search Emoji'))
+    await fireEvent(utils.getByTestId(PLACEHOLDER), 'focus', { nativeEvent: {} })
+    await fireEvent.press(utils.getByLabelText('Emoji'))
+    expect(firstRecent()).toBe('❤️')
+  })
+})
+
+describe('the emoji keyboard on web', () => {
+  const setPlatform = (os: string) => Object.defineProperty(Platform, 'OS', { configurable: true, value: os })
+  const { OS } = Platform
+  afterEach(() => {
+    setPlatform(OS)
+  })
+
+  it('closes from its button, and as the composer is clicked, with no system keyboard to wait for', async () => {
+    setPlatform('web')
+    const utils = await mountChat(<Chat messages={[]} onSend={() => {}} user={ME} />)
+    await openEmojiKeyboard(utils)
+    await fireEvent.press(utils.getByLabelText('Keyboard'))
+    expect(utils.getByLabelText('Emoji')).toBeTruthy()
+
+    await fireEvent.press(utils.getByLabelText('Emoji'))
+    await fireEvent(utils.getByTestId(PLACEHOLDER), 'focus', { nativeEvent: {} })
+    expect(utils.getByLabelText('Emoji')).toBeTruthy()
+  })
+
+  it('stays under the system keyboard until that is up elsewhere', async () => {
+    const utils = await mountChat(<Chat messages={[]} onSend={() => {}} user={ME} />)
+    await openEmojiKeyboard(utils)
+    await fireEvent.press(utils.getByLabelText('Keyboard'))
+    expect(utils.getByLabelText('Keyboard')).toBeTruthy()
+  })
+})
+
+describe('the emoji keyboard with a hardware keyboard attached', () => {
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
+  it('closes when no system keyboard comes up in its place', async () => {
+    const utils = await mountChat(<Chat messages={[]} onSend={() => {}} user={ME} />)
+    await openEmojiKeyboard(utils)
+    jest.useFakeTimers()
+    await fireEvent.press(utils.getByLabelText('Keyboard'))
+    await act(async () => {
+      jest.advanceTimersByTime(300)
+    })
+    expect(utils.getByLabelText('Keyboard')).toBeTruthy()
+    await act(async () => {
+      jest.advanceTimersByTime(1000)
+    })
+    expect(utils.getByLabelText('Emoji')).toBeTruthy()
+  })
+})
+
+it('does not type an emoji past the maxLength of the field', async () => {
+  const utils = await mountChat(
+    <Chat messages={[]} onSend={() => {}} user={ME} initialText='abc' textInputProps={{ maxLength: 4 }} />
+  )
+  await openEmojiKeyboard(utils)
+  // Two UTF-16 units, as the field counts them, and one is left.
+  await fireEvent.press(utils.getAllByLabelText('😂')[0])
+  expect(utils.getByTestId(PLACEHOLDER).props.value).toBe('abc')
+
+  // Over a selection it fits.
+  await fireEvent(utils.getByTestId(PLACEHOLDER), 'selectionChange', {
+    nativeEvent: { selection: { start: 0, end: 1 } },
+  })
+  await fireEvent.press(utils.getAllByLabelText('😂')[0])
+  expect(utils.getByTestId(PLACEHOLDER).props.value).toBe('😂bc')
 })

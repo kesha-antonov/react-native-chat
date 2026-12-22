@@ -11,12 +11,10 @@ export function useInitialLayout ({
   initialText,
   textStore,
   getTextFromProp,
-  notifyInputTextReset,
 }: {
   initialText: string
   textStore: Store<string>
   getTextFromProp: (fallback: string) => string
-  notifyInputTextReset: () => void
 }): {
   isReady: boolean
   keyboardOffsetRef: KeyboardVerticalOffset['ref']
@@ -54,12 +52,10 @@ export function useInitialLayout ({
       if (layout.height <= 0)
         return
 
-      notifyInputTextReset()
-
       setIsInitialized(true)
       textStore.set(getTextFromProp(initialText ?? ''))
     },
-    [isInitialized, initialText, notifyInputTextReset, getTextFromProp, measureKeyboardOffset, textStore]
+    [isInitialized, initialText, getTextFromProp, measureKeyboardOffset, textStore]
   )
 
   return { isReady, keyboardOffsetRef, keyboardVerticalOffset, onInitialLayoutViewLayout }

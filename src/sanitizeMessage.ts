@@ -1,3 +1,4 @@
+import { changedRange } from './changedRange'
 import { warning } from './logging'
 import type { IMessage, User } from './Models'
 import { getTranscriptionWords } from './transcription'
@@ -361,4 +362,45 @@ export function sanitizeChats<TChat extends object> (chats: TChat[]): TChat[] {
     }
   }
   return result ?? chats
+}
+
+/**
+ * `sanitizeMessages` for a chat, which hands over nearly the same messages again and again: only
+ * those that changed since the last call are looked at, as long as they are all well-formed.
+ */
+export function createMessagesSanitizer<TMessage extends IMessage> () {
+  // A copy of the last messages, when they needed nothing done to them.
+  let last: TMessage[] | null = null
+  // Their ids, collected by the first update that needs them.
+  let ids: Set<string> | null = null
+
+  /** Whether the messages that changed are fine too. `ids` is only good for the next call if so. */
+  const isStillClean = (messages: TMessage[], previous: TMessage[]) => {
+    const { start, previousEnd, nextEnd } = changedRange(previous, messages)
+    // A new page or a snapshot: collecting the ids would cost more than it saves.
+    if ((nextEnd - start) * 2 > messages.length)
+      return false
+    ids ??= new Set(previous.map(message => String(message._id)))
+    for (let i = start; i < previousEnd; i++)
+      ids.delete(String(previous[i]._id))
+    for (let i = start; i < nextEnd; i++) {
+      const message = messages[i]
+      if (sanitizeMessage(message) !== message || !isId(message._id) || message.rowKey !== undefined || ids.has(String(message._id)))
+        return false
+      ids.add(String(message._id))
+    }
+    return true
+  }
+
+  return (messages: TMessage[]): TMessage[] => {
+    if (last && Array.isArray(messages) && isStillClean(messages, last)) {
+      last = messages.slice()
+      return messages
+    }
+    const result = sanitizeMessages(messages)
+    ids = null
+    // Row keys are checked against each other and the ids, which takes the whole list.
+    last = result === messages && !messages.some(message => message.rowKey !== undefined) ? messages.slice() : null
+    return result
+  }
 }

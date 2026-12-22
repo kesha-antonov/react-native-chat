@@ -1,5 +1,7 @@
 import { Easing, FadeIn, Keyframe, withDelay, withTiming } from 'react-native-reanimated'
 
+import { entrance } from '../motion'
+
 // Pausing a take morphs the record circle into the preview pill
 // (`RecordCircle.transformToSeekbar`): over 580ms (voice) or 490ms (video) it
 // swells for 38% of the time, shrinks to a dot for 25%, then stretches into
@@ -88,14 +90,14 @@ export const textOutRTL = makeTextOut(-TEXT_SHIFT)
 export const elapsedSince = (at: number) => Date.now() - at
 
 export const makeReturn = (delays: { icons: number, text: number }, attachShift: number) => ({
-  emoji: new Keyframe({
+  emoji: entrance(new Keyframe({
     0: { opacity: 0, transform: [{ scale: 0 }] },
     100: { opacity: 1, transform: [{ scale: 1 }], easing: DECELERATE },
-  }).duration(CONTROLS_MS).delay(delays.icons),
-  attach: new Keyframe({
+  }).duration(CONTROLS_MS).delay(delays.icons)),
+  attach: entrance(new Keyframe({
     0: { opacity: 0, transform: [{ translateX: attachShift }, { scale: 0.5 }] },
     100: { opacity: 1, transform: [{ translateX: 0 }, { scale: 1 }], easing: DECELERATE },
-  }).duration(CONTROLS_MS).delay(delays.icons),
+  }).duration(CONTROLS_MS).delay(delays.icons)),
   text: FadeIn.duration(TEXT_IN_MS).delay(delays.text),
 })
 
@@ -105,10 +107,10 @@ export type ReturnAnimations = ReturnType<typeof makeReturn>
 // over 220ms on EASE_OUT_QUINT.
 const EASE_OUT_QUINT = Easing.bezier(0.23, 1, 0.32, 1)
 const SWAP_MS = 220
-export const swapIn = new Keyframe({
+export const swapIn = entrance(new Keyframe({
   0: { opacity: 0, transform: [{ scale: 0.1 }] },
   100: { opacity: 1, transform: [{ scale: 1 }], easing: EASE_OUT_QUINT },
-}).duration(SWAP_MS)
+}).duration(SWAP_MS))
 export const swapOut = new Keyframe({
   0: { opacity: 1, transform: [{ scale: 1 }] },
   100: { opacity: 0, transform: [{ scale: 0.1 }], easing: EASE_OUT_QUINT },

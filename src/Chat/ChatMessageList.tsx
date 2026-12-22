@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { ChatEmpty } from '../components/ChatEmpty'
 import { ChatLoadingOverlay } from '../components/ChatLoadingOverlay'
 import { ChatOverlaySlot } from '../components/ChatOverlay'
+import { CustomRenderer } from '../components/CustomRenderer'
 import { FloatingRoundNote } from '../components/FloatingRoundNote'
 import { KeyboardLifted, KeyboardLiftedOverlay } from '../components/keyboardLift'
 import { NowPlayingBar } from '../components/NowPlayingBar'
@@ -10,7 +11,6 @@ import { AnimatedList, MessagesContainer, MessagesContainerProps } from '../Mess
 import { PageDownReturn, PageDownReturnContext } from '../MessagesContainer/pageDownReturn'
 import { IMessage, MessageMenuItem } from '../Models'
 import stylesCommon from '../styles'
-import { renderComponentOrElement } from '../utils'
 import styles from './styles'
 import { ChatProps } from './types'
 
@@ -142,7 +142,7 @@ export function ChatMessageList<TMessage extends IMessage> ({
       </View>
       {renderChatFooter != null && (
         <KeyboardLifted>
-          {renderComponentOrElement(renderChatFooter, {})}
+          <CustomRenderer render={renderChatFooter} props={{}} />
         </KeyboardLifted>
       )}
       <ChatOverlaySlot />

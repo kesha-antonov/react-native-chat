@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react'
 import {
+  Platform,
   StyleSheet,
   TextInputProps,
   View,
@@ -81,6 +82,8 @@ export function Composer ({
         underlineColorAndroid='transparent'
         keyboardAppearance={isDark ? 'dark' : 'default'}
         multiline={isMultiline}
+        // A browser gives a multiline field two lines unless told otherwise; it grows by `stylesWeb`.
+        {...(Platform.OS === 'web' ? { rows: textInputProps?.numberOfLines ?? 1 } : null)}
         placeholder={placeholder}
         {...(isMultiline
           ? null
@@ -89,6 +92,8 @@ export function Composer ({
             onSubmitEditing: handleSubmitEditing,
             // Keep the keyboard up after sending, the way a chat should behave.
             submitBehavior: 'submit' as const,
+            // The same for react-native-web, which does not know `submitBehavior`.
+            blurOnSubmit: false,
           })}
         {...textInputProps}
         style={[
@@ -139,5 +144,7 @@ const stylesWeb = StyleSheet.create({
   textInput: {
     /* @ts-expect-error - web-specific styles */
     outlineStyle: 'none',
+    // As tall as its text, up to `maxHeight`, as the native fields are.
+    ...(Platform.OS === 'web' && { fieldSizing: 'content' }),
   },
 })

@@ -52,3 +52,10 @@ it('sends blank text when isTextOptional is set', async () => {
 
   expect(onSend).toHaveBeenCalledWith({ text: '' }, true)
 })
+
+it('keeps the field focused after the return key sends, on web too', async () => {
+  const { getByTestId } = await render(<Composer text='hello' isMultiline={false} />)
+
+  // react-native-web has no `submitBehavior`: it blurs a single-line field unless told not to.
+  expect(getByTestId(PLACEHOLDER).props).toMatchObject({ submitBehavior: 'submit', blurOnSubmit: false })
+})

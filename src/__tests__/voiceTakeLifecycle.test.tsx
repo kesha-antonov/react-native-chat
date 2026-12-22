@@ -18,6 +18,7 @@ const mockAudio = {
   modes: [] as boolean[],
   prepared: [] as { fileName?: string }[],
   prepareGate: null as Promise<void> | null,
+  prepareError: null as Error | null,
   stopGate: null as Promise<void> | null,
 }
 
@@ -40,6 +41,8 @@ jest.mock('expo-audio', () => {
     async prepareToRecordAsync (options: { fileName?: string }) {
       mockAudio.prepared.push(options)
       await mockAudio.prepareGate
+      if (mockAudio.prepareError)
+        throw mockAudio.prepareError
       this.uri = `file:///cache/take-${this.index}.m4a`
     }
 
@@ -85,6 +88,8 @@ jest.mock('expo-audio', () => {
   }
 }, { virtual: true })
 
+// eslint-disable-next-line import/first
+import { confirmTrimOnResume } from '../components/recordingFeedback'
 // eslint-disable-next-line import/first
 import { VoiceMessageInputHandle } from '../components/VoiceMessageInput'
 // eslint-disable-next-line import/first
@@ -137,6 +142,7 @@ describe('voice take lifecycle', () => {
     mockAudio.modes = []
     mockAudio.prepared = []
     mockAudio.prepareGate = null
+    mockAudio.prepareError = null
     mockAudio.stopGate = null
     now = 1000000
     jest.spyOn(Date, 'now').mockImplementation(() => now)
@@ -521,6 +527,87 @@ describe('voice take lifecycle', () => {
     expect(sent.onSend).toHaveBeenCalledTimes(1)
     expect(sent.result.current.phase).toBe('idle')
     await sent.unmount()
+  })
+
+  /** Records two seconds and pauses them into the preview. */
+  const recordPaused = async (take: Take) => {
+    await record(take)
+    await act(async () => {
+      void take.result.current.stopTake('preview')
+    })
+    await settle()
+    expect(take.result.current.phase).toBe('preview')
+  }
+
+  it('goes back to the paused take when resuming it fails', async () => {
+    const take = await mount()
+    await recordPaused(take)
+
+    // Cutting the take on a resume has been agreed to; then another app holds the microphone.
+    confirmTrimOnResume()
+    mockAudio.prepareError = new Error('The microphone is busy')
+    await act(async () => {
+      take.ref.current?.trim(0, 0.5)
+      take.result.current.resume()
+    })
+    await settle()
+
+    expect(take.onError).toHaveBeenCalledTimes(1)
+    expect(take.result.current.phase).toBe('preview')
+    expect(take.onDiscardRecording).not.toHaveBeenCalledWith('file:///cache/take-1.m4a')
+    expect(mockAudio.modes).toEqual([true, false, true, false])
+
+    // All of it is still there, the part cut for the resume included.
+    await act(async () => {
+      void take.result.current.sendPreview()
+    })
+    await settle()
+    expect(take.onSend).toHaveBeenCalledWith({ audio: 'file:///cache/take-1.m4a', duration: 2 }, false)
+    await take.unmount()
+  })
+
+  it('drops the paused take when it is cancelled while it is being resumed', async () => {
+    const take = await mount()
+    await recordPaused(take)
+
+    const prepare = gate()
+    mockAudio.prepareGate = prepare.promise
+    await act(async () => {
+      take.result.current.resume()
+    })
+    await settle()
+    await act(async () => {
+      take.ref.current?.cancel()
+    })
+    prepare.open()
+    await settle()
+
+    expect(take.result.current.phase).toBe('idle')
+    expect(take.onDiscardRecording).toHaveBeenCalledWith('file:///cache/take-1.m4a')
+    await take.unmount()
+  })
+  it('goes back to the paused take when its trimmed file cannot be written', async () => {
+    const take = await mount()
+    await recordPaused(take)
+
+    // There is no decoder here, so cutting the file fails.
+    await act(async () => {
+      take.ref.current?.trim(0.2, 0.8)
+      void take.result.current.sendPreview()
+    })
+    await settle()
+
+    expect(take.onError).toHaveBeenCalledTimes(1)
+    expect(take.onSend).not.toHaveBeenCalled()
+    expect(take.result.current.phase).toBe('preview')
+    expect(take.onDiscardRecording).not.toHaveBeenCalled()
+
+    await act(async () => {
+      void take.result.current.sendPreview()
+    })
+    await settle()
+    expect(take.onSend).toHaveBeenCalledWith({ audio: 'file:///cache/take-1.m4a', duration: 2 }, false)
+    await take.unmount()
   })
 
   it('records each clip to the file name the app gives', async () => {

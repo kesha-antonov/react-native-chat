@@ -17,6 +17,7 @@ import { transferState, useMediaTransfer } from '../components/mediaTransfer'
 import { PRESS_HOLD_MS } from '../components/messagePress'
 import { MediaActionIcon, RadialProgress } from '../components/RadialProgress'
 import { useTranscription } from '../components/TranscribeButton'
+import { videoFill } from '../components/videoFill'
 import { VideoNoteMeta, VideoNoteOverlay } from '../components/VideoNoteOverlay'
 import { useViewOnce } from '../components/viewOnce'
 import { useReattachAfterLift, useReportGrowShift } from './liftedMedia'
@@ -76,6 +77,8 @@ export const RoundNotePlayer = ({
     playerKey,
     player,
     isReady,
+    hasFailed,
+    reload,
     isPlayerLoading,
     bufferProgress,
   } = useNotePlayer(uri, messageId, duration, externalPlayer)
@@ -115,6 +118,8 @@ export const RoundNotePlayer = ({
     isAutoplay,
     autoPlay: autoPlay && !isViewOnce && !roundTransfer,
     isReady,
+    hasFailed,
+    reload,
     onRequestPlay,
     canFloat: !externalPlayer && !isViewOnce && !!controller && messageId != null && controller.getOptions().isFloatingRoundNoteEnabled !== false,
     isIncoming,
@@ -280,7 +285,7 @@ export const RoundNotePlayer = ({
             >
               <VideoView
                 key={liftEpoch}
-                style={StyleSheet.absoluteFill}
+                style={videoFill}
                 player={viewPlayer}
                 fullscreenOptions={{ enable: false }}
                 allowsPictureInPicture={false}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
 import { getExpoImage, getExpoMediaLibrary } from '../optional'
@@ -48,32 +48,35 @@ const fetchPage = async (library: any, after: string | undefined) => {
 }
 
 /**
- * The newest photos and videos from `expo-media-library`, a page at a time, once `isActive`.
- * Asks for photo access the first time.
+ * The newest photos and videos from `expo-media-library`, a page at a time, read again each time
+ * `isActive` turns on. Asks for photo access when it has none.
  */
 export function useGallery (isActive: boolean) {
   const [status, setStatus] = useState<GalleryStatus>('idle')
   const [assets, setAssets] = useState<GalleryAsset[]>([])
   const cursorRef = useRef<string | undefined>(undefined)
-  const hasMoreRef = useRef(true)
+  const hasMoreRef = useRef(false)
   const isLoadingRef = useRef(false)
+  // Counts the refreshes, so a page asked for before the last one is dropped.
+  const generationRef = useRef(0)
 
-  const loadPage = useCallback(async () => {
-    const library = getExpoMediaLibrary()
-    if (!library?.getAssetsAsync) {
-      setStatus('unavailable')
-      return
-    }
-    if (isLoadingRef.current || !hasMoreRef.current)
-      return
+  const loadPage = useCallback(async (library: any, isRefresh: boolean) => {
+    if (isRefresh)
+      generationRef.current += 1
+    const generation = generationRef.current
+    const after = isRefresh ? undefined : cursorRef.current
     isLoadingRef.current = true
     try {
-      const page = await fetchPage(library, cursorRef.current)
+      const page = await fetchPage(library, after)
+      if (generation !== generationRef.current)
+        return
       cursorRef.current = page.cursor
       hasMoreRef.current = page.hasMore
-      setAssets(previous => [...previous, ...page.assets])
+      setAssets(previous => isRefresh ? page.assets : [...previous, ...page.assets])
       setStatus('ready')
     } catch {
+      if (generation !== generationRef.current)
+        return
       // Most likely access was taken away; the panel then offers the system picker.
       setStatus(previous => (previous === 'loading' ? 'denied' : previous))
     }
@@ -81,27 +84,24 @@ export function useGallery (isActive: boolean) {
     isLoadingRef.current = false
   }, [])
 
-  const statusRef = useRef(status)
-  useLayoutEffect(() => {
-    statusRef.current = status
-  })
-  const startedRef = useRef(false)
+  const loadMore = useCallback(async () => {
+    if (!isLoadingRef.current && hasMoreRef.current)
+      await loadPage(getExpoMediaLibrary(), false)
+  }, [loadPage])
+
+  // Every open asks again: the user may have taken a photo since, or changed the access.
+  const isOpeningRef = useRef(false)
   useEffect(() => {
-    // Access refused last time: ask again on the next open (the user may have changed it).
-    if (!isActive) {
-      if (statusRef.current === 'denied')
-        startedRef.current = false
+    if (!isActive || isOpeningRef.current)
       return
-    }
-    if (startedRef.current)
-      return
-    startedRef.current = true
     const library = getExpoMediaLibrary()
-    if (!library?.requestPermissionsAsync) {
+    if (!library?.requestPermissionsAsync || !library.getAssetsAsync) {
       setStatus('unavailable')
       return
     }
-    setStatus('loading')
+    isOpeningRef.current = true
+    // The photos of the last open stay up until the new ones replace them.
+    setStatus(previous => (previous === 'ready' ? previous : 'loading'))
     const ask = async () => {
       const current = await library.getPermissionsAsync?.(false, ['photo', 'video'])
       if (current?.granted || current?.canAskAgain === false)
@@ -117,12 +117,15 @@ export function useGallery (isActive: boolean) {
           setStatus('denied')
           return
         }
-        await loadPage()
+        await loadPage(library, true)
       })
       .catch(() => setStatus('denied'))
+      .finally(() => {
+        isOpeningRef.current = false
+      })
   }, [isActive, loadPage])
 
-  return { status, assets, loadMore: loadPage }
+  return { status, assets, loadMore }
 }
 
 const localUris = new Map<string, string>()

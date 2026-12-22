@@ -18,7 +18,7 @@ function useSelectionTracker () {
 }
 
 /** The emoji keyboard's edits to the composer's text, at its caret. */
-export function useComposerEditing (text: string, onChangeText: OnChangeText) {
+export function useComposerEditing (text: string, onChangeText: OnChangeText, maxLength?: number) {
   // Edits go through the composer's own change handler, so they work whether the app controls
   // `text` or not. Kept in refs, as several taps can land before the next render.
   const textRef = useRef(text)
@@ -35,8 +35,11 @@ export function useComposerEditing (text: string, onChangeText: OnChangeText) {
     onChangeTextRef.current?.(edit.text)
   }, [rememberSelection])
   const insertEmoji = useCallback((value: string) => {
-    applyEdit(insertText(textRef.current, value, getSelection()))
-  }, [applyEdit, getSelection])
+    const edit = insertText(textRef.current, value, getSelection())
+    // The field holds only typing to its limit; half an emoji is no use, so it is all or nothing.
+    if (maxLength === undefined || edit.text.length <= maxLength)
+      applyEdit(edit)
+  }, [applyEdit, getSelection, maxLength])
   const deleteBackwardInComposer = useCallback(() => {
     applyEdit(deleteBackward(textRef.current, getSelection()))
   }, [applyEdit, getSelection])

@@ -81,7 +81,10 @@ const ExpoAudioPlayer = ({
   const isPlaying = !!status?.playing
   const duration: number = status?.duration || durationProp || 0
   const currentTime: number = status?.currentTime ?? 0
-  const progress = duration > 0 ? Math.min(1, currentTime / duration) : 0
+  // expo-audio leaves a finished note at its end, and only the first status after that says it has
+  // just finished: the position has to tell a note that is over from one paused part-way.
+  const isFinished = !isPlaying && (!!status?.didJustFinish || (duration > 0 && currentTime >= duration))
+  const progress = duration > 0 && !isFinished ? Math.min(1, currentTime / duration) : 0
   const readTime = useCallback((): number => {
     try {
       return player.currentTime
@@ -157,8 +160,8 @@ const ExpoAudioPlayer = ({
     if (status?.playing)
       pause()
     else
-      play(!!status?.didJustFinish || (duration > 0 && currentTime >= duration))
-  }, [status, duration, currentTime, pause, play])
+      play(isFinished)
+  }, [status, isFinished, pause, play])
 
   const { isUnread, markStarted, notifyEnded } = useVoicePlaybackEvents(
     messageId, position === 'left' && !!isMediaUnread, markReadRef, () => play(true), onPlaybackEnded
@@ -216,7 +219,7 @@ const ExpoAudioPlayer = ({
 
   // Same rule as the waveform player: elapsed time while this note is the
   // current one (playing, or paused part-way), the full length otherwise.
-  const isCurrent = isPlaying || currentTime > 0
+  const isCurrent = isPlaying || (currentTime > 0 && !isFinished)
   useReportNowPlaying(messageId, 'voice', isCurrent, isPlaying, togglePlayback, stopFromBar)
 
   // Raise to listen, as in the waveform player.
@@ -301,7 +304,7 @@ const ExpoAudioPlayer = ({
             isOpen={transcribe.isOpen}
             color={styles.transcriptionColor.color}
             words={message?.transcriptionWords}
-            clock={isCurrent && !viewOnce.isSpent && !status?.didJustFinish
+            clock={isCurrent && !viewOnce.isSpent
               ? isPlaying ? { readTime } : currentTime
               : undefined}
           />

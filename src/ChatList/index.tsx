@@ -7,7 +7,6 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from 'react-native'
 import { GestureHandlerRootView, Touchable } from 'react-native-gesture-handler'
@@ -26,7 +25,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import { ChatContext, IChatContext } from '../ChatContext'
 import { impactHaptic } from '../components/haptics'
 import { Icon } from '../components/Icon'
-import { normalizeColorScheme } from '../hooks/useColorScheme'
+import { normalizeColorScheme, useSystemColorScheme } from '../hooks/useColorScheme'
 import { formatLabel, resolveLabels } from '../i18n'
 import { IconName } from '../Icons'
 import { isRTLLocale } from '../rtl'
@@ -79,7 +78,7 @@ export function ChatList<TChat extends ChatListItem = ChatListItem> (props: Chat
   // Chats show other people's names and messages: one with a field of the wrong type must not
   // take the list down. Well-formed chats, and the array when all are, keep their identity.
   const chats = useMemo(() => sanitizeChats(props.chats), [props.chats])
-  const systemColorScheme = useColorScheme()
+  const systemColorScheme = useSystemColorScheme(true)
   const colorScheme = normalizeColorScheme(colorSchemeProp !== undefined ? colorSchemeProp : systemColorScheme)
   const resolvedTheme = useMemo(() => resolveTheme(colorScheme, theme, darkTheme, appearance), [colorScheme, theme, darkTheme, appearance])
   const resolvedLabels = useMemo(() => resolveLabels(locale, labels), [locale, labels])

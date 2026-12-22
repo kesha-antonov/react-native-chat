@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react'
+import { changedRange } from '../changedRange'
 import { deepEqual } from '../deepEqual'
 import { warning } from '../logging'
 import { IMessage } from '../Models'
@@ -30,14 +31,13 @@ const neighbourSignature = (message: IMessage, neighbour: IMessage | undefined) 
 }
 
 interface StoredEntry<TMessage extends IMessage> {
-  entry: RowEntry<TMessage>
-  // The app's own objects this was last worked out from. All three the same means nothing to do,
-  // which is every row but one or two when a reply streams into a long history.
+  message: TMessage
+  // Built when a row first asks for it: most of a long history has no row.
+  entry: RowEntry<TMessage> | undefined
+  // The app's own objects this was last worked out from. All three the same means nothing to do.
   source: TMessage
   previousSource: TMessage | undefined
   nextSource: TMessage | undefined
-  previousSignature: number
-  nextSignature: number
 }
 
 /**
@@ -53,23 +53,56 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
   private listeners = new Map<string, Set<() => void>>()
   private changed = new Set<string>()
   private lastMessages: TMessage[] | undefined
+  // The store's own copy of `lastMessages`, which the app may change in place.
+  private lastItems: TMessage[] = []
   private lastIsInverted: boolean | undefined
 
   sync (messages: TMessage[], isInverted: boolean) {
     if (messages === this.lastMessages && isInverted === this.lastIsInverted)
       return
+    const isSameDirection = isInverted === this.lastIsInverted
+    const lastItems = this.lastItems
     this.lastMessages = messages
+    this.lastItems = messages.slice()
     this.lastIsInverted = isInverted
 
+    if (isSameDirection) {
+      const { start, previousEnd, nextEnd } = changedRange(lastItems, messages)
+      // The rows next to a changed one group against it.
+      const seen = this.syncRange(messages, isInverted, Math.max(0, start - 1), Math.min(messages.length, nextEnd + 1))
+      for (let i = start; i < previousEnd; i++) {
+        const id = getMessageRowKey(lastItems[i])
+        if (!seen.has(id))
+          this.remove(id)
+      }
+      // Otherwise an id is used twice, and only the whole list says which message holds it.
+      if (this.entries.size === messages.length)
+        return
+    }
+
+    const seen = this.syncRange(messages, isInverted, 0, messages.length)
+    if (seen.size !== this.entries.size)
+      for (const id of this.entries.keys())
+        if (!seen.has(id))
+          this.remove(id)
+  }
+
+  private remove (id: string) {
+    if (this.entries.delete(id))
+      this.changed.add(id)
+  }
+
+  /** Takes in the messages from `from` up to `to`, and returns their ids. */
+  private syncRange (messages: TMessage[], isInverted: boolean, from: number, to: number) {
     const seen = new Set<string>()
-    for (let i = 0; i < messages.length; i++) {
+    for (let i = from; i < to; i++) {
       const source = messages[i]
-      const previousMessage = isInverted ? messages[i + 1] : messages[i - 1]
-      const nextMessage = isInverted ? messages[i - 1] : messages[i + 1]
+      const previousSource = isInverted ? messages[i + 1] : messages[i - 1]
+      const nextSource = isInverted ? messages[i - 1] : messages[i + 1]
       const id = getMessageRowKey(source)
       seen.add(id)
       const stored = this.entries.get(id)
-      if (stored && stored.source === source && stored.previousSource === previousMessage && stored.nextSource === nextMessage)
+      if (stored && stored.source === source && stored.previousSource === previousSource && stored.nextSource === nextSource)
         continue
 
       let message = source
@@ -84,44 +117,30 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
         message = { ...message, user: { _id: 0 } }
       }
 
-      const previousSignature = neighbourSignature(message, previousMessage)
-      const nextSignature = neighbourSignature(message, nextMessage)
-
-      if (
-        stored &&
-        stored.previousSignature === previousSignature &&
-        stored.nextSignature === nextSignature &&
-        // A store that rebuilds every message object on each update (a server snapshot)
-        // still only re-renders what changed.
-        (stored.entry.message === message || deepEqual(stored.entry.message, message))
-      ) {
-        stored.source = source
-        stored.previousSource = previousMessage
-        stored.nextSource = nextMessage
+      if (!stored) {
+        this.entries.set(id, { message, entry: undefined, source, previousSource, nextSource })
+        this.changed.add(id)
         continue
       }
 
-      this.entries.set(id, {
-        entry: {
-          message,
-          previousMessage: previousMessage ?? EMPTY_MESSAGE as TMessage,
-          nextMessage: nextMessage ?? EMPTY_MESSAGE as TMessage,
-        },
-        source,
-        previousSource: previousMessage,
-        nextSource: nextMessage,
-        previousSignature,
-        nextSignature,
-      })
+      // Comparing is for a row on screen, which would render again for nothing. A store that
+      // rebuilds every message object on each update (a server snapshot) still only re-renders
+      // what changed, and is not compared where nothing shows it.
+      const isUnchanged = stored.entry !== undefined && this.listeners.has(id) &&
+        neighbourSignature(stored.message, stored.previousSource) === neighbourSignature(message, previousSource) &&
+        neighbourSignature(stored.message, stored.nextSource) === neighbourSignature(message, nextSource) &&
+        (stored.message === message || deepEqual(stored.message, message))
+      stored.source = source
+      stored.previousSource = previousSource
+      stored.nextSource = nextSource
+      if (isUnchanged)
+        continue
+
+      stored.message = message
+      stored.entry = undefined
       this.changed.add(id)
     }
-
-    if (seen.size !== this.entries.size)
-      for (const id of this.entries.keys())
-        if (!seen.has(id)) {
-          this.entries.delete(id)
-          this.changed.add(id)
-        }
+    return seen
   }
 
   flush () {
@@ -134,11 +153,20 @@ export class MessageRowStore<TMessage extends IMessage = IMessage> {
   }
 
   get (id: string): RowEntry<TMessage> | undefined {
-    return this.entries.get(id)?.entry
+    const stored = this.entries.get(id)
+    if (!stored)
+      return undefined
+    if (!stored.entry)
+      stored.entry = {
+        message: stored.message,
+        previousMessage: stored.previousSource ?? EMPTY_MESSAGE as TMessage,
+        nextMessage: stored.nextSource ?? EMPTY_MESSAGE as TMessage,
+      }
+    return stored.entry
   }
 
   getMessageByKey (key: string): TMessage | undefined {
-    return this.entries.get(key)?.entry.message
+    return this.entries.get(key)?.message
   }
 
   subscribe (id: string, listener: () => void) {
@@ -167,7 +195,7 @@ export function useRowEntry<TMessage extends IMessage> (id: string): RowEntry<TM
 }
 
 /**
- * `messages`, or the previous array when it holds the same ids in the same order. The list is
+ * `messages`, or `previous`, the caller's own copy of an earlier one, when it holds the same ids in the same order. The list is
  * then handed the same data when only a message's content changed, and does not touch its
  * cells at all - the store re-renders that one row.
  */
@@ -175,7 +203,7 @@ export function sameOrder<TMessage extends IMessage> (previous: TMessage[] | und
   if (!previous || previous.length !== messages.length)
     return messages
   for (let i = 0; i < messages.length; i++)
-    if (previous[i]._id !== messages[i]._id || previous[i].rowKey !== messages[i].rowKey)
+    if (previous[i] !== messages[i] && (previous[i]._id !== messages[i]._id || previous[i].rowKey !== messages[i].rowKey))
       return messages
   return previous
 }

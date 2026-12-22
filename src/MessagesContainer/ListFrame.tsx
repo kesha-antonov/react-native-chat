@@ -210,9 +210,11 @@ export function ListFrame ({ scrollRef, scrollOffset, listHeight, contentHeight,
     transform: [{ translateY: shift.value }],
   }))
 
-  // The web has no keyboard lift and lays a resize out in the frame it scrolls in.
+  // The web lays a resize out in the frame it scrolls in: the list just ends where the composer,
+  // lifted by an in-app panel, begins (`useKeepBottomEdge` keeps its bottom rows there).
+  const webStyle = useAnimatedStyle(() => ({ marginBottom: lift.value }))
   if (Platform.OS === 'web')
-    return children
+    return <Animated.View style={[styles.webFrame, webStyle]}>{children}</Animated.View>
 
   return (
     <View style={styles.space} onLayout={onLayout}>
@@ -229,6 +231,9 @@ const styles = StyleSheet.create({
   space: {
     flex: 1,
     overflow: 'hidden',
+  },
+  webFrame: {
+    flex: 1,
   },
   frame: {
     position: 'absolute',

@@ -8,6 +8,34 @@ import { IMessage } from '../Models'
 import { renderComponentOrElement } from '../utils'
 import { InputToolbarProps, OnSend } from './types'
 
+/**
+ * What `renderActions` draws. Called here rather than from a component of its own, as the field
+ * gives up the slot when it draws nothing, and on every render, as it may be a component whose
+ * hooks run as the toolbar's (see `useAccessoryFragment`).
+ */
+function useCustomActions<TMessage extends IMessage> ({
+  renderActions,
+  onPressActionButton,
+  actions,
+  actionSheetOptionTintColor,
+  icon,
+  wrapperStyle,
+  containerStyle,
+}: InputToolbarProps<TMessage>) {
+  'use no memo'
+  if (!renderActions)
+    return null
+
+  return renderComponentOrElement(renderActions, {
+    onPressActionButton,
+    actions,
+    actionSheetOptionTintColor,
+    icon,
+    wrapperStyle,
+    containerStyle,
+  })
+}
+
 /** The control behind the paperclip: custom actions, the legacy sheet, or the attachment menu. */
 export function useActionsFragment<TMessage extends IMessage> (
   props: InputToolbarProps<TMessage>,
@@ -47,7 +75,8 @@ export function useActionsFragment<TMessage extends IMessage> (
     onSendProp?.(messages, shouldReset)
   }, [onSendProp])
 
-  return useMemo(() => {
+  const customActions = useCustomActions(props)
+  const builtInActions = useMemo(() => {
     const actionsProps = {
       onPressActionButton,
       actions,
@@ -56,9 +85,6 @@ export function useActionsFragment<TMessage extends IMessage> (
       wrapperStyle,
       containerStyle,
     }
-
-    if (renderActions)
-      return renderComponentOrElement(renderActions, actionsProps)
 
     if (onPressActionButton || actions?.length)
       return <Actions {...actionsProps} />
@@ -77,7 +103,6 @@ export function useActionsFragment<TMessage extends IMessage> (
 
     return null
   }, [
-    renderActions,
     onPressActionButton,
     actions,
     actionSheetOptionTintColor,
@@ -89,4 +114,6 @@ export function useActionsFragment<TMessage extends IMessage> (
     onSendForAttachments,
     closeEmoji,
   ])
+
+  return renderActions ? customActions : builtInActions
 }

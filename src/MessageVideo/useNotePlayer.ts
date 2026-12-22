@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 import { useMediaPlaybackController, useNotePlayerCache } from '../components/mediaPlayback'
 import { NotePlayer } from '../components/roundNotePlayers'
@@ -40,6 +40,13 @@ export const useNotePlayer = (
   const status = useVideoStatus(player)
   const isPlayerLoading = status === 'loading' || status === 'idle'
   const isReady = status === 'readyToPlay'
+  const hasFailed = status === 'error'
+  // One tap asks for another try: the connection may be back. The app loads a player of its own.
+  const reload = useCallback(() => {
+    player.replaceAsync?.(uri).catch(() => {
+      // The player reports it as its status.
+    })
+  }, [player, uri])
   const bufferProgress = useSharedValue(0)
   useEffect(() => {
     if (!isPlayerLoading)
@@ -52,5 +59,5 @@ export const useNotePlayer = (
     return () => clearInterval(timer)
   }, [isPlayerLoading, player, duration, bufferProgress])
 
-  return { controller, playerCache: externalPlayer ? undefined : playerCache, playerId, playerKey, player, isReady, isPlayerLoading, bufferProgress }
+  return { controller, playerCache: externalPlayer ? undefined : playerCache, playerId, playerKey, player, isReady, hasFailed, reload: externalPlayer ? undefined : reload, isPlayerLoading, bufferProgress }
 }

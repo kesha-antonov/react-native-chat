@@ -1,4 +1,4 @@
-import React, { RefObject, useCallback, useInsertionEffect, useRef, useState } from 'react'
+import React, { RefObject, useCallback, useEffect, useInsertionEffect, useRef, useState } from 'react'
 import { TextInput } from 'react-native'
 import { IMessage, ReplyMessage } from '../Models'
 import { createStore } from '../store'
@@ -103,7 +103,7 @@ export function useComposerState<TMessage extends IMessage> (
   // The draft (what the user typed, never a message being edited): set aside while editing,
   // put back when the edit is saved or cancelled, and reported through `onDraftChange`.
   const stashedDraftRef = useRef('')
-  const draftRef = useRef(props.initialText ?? '')
+  const draftRef = useRef(props.text ?? props.initialText ?? '')
   const onDraftChange = props.onDraftChange
   const onDraftChangeRef = useRef(onDraftChange)
   useInsertionEffect(() => {
@@ -115,6 +115,13 @@ export function useComposerState<TMessage extends IMessage> (
     draftRef.current = draft
     onDraftChangeRef.current?.(draft)
   }, [editStore])
+
+  // Text the app sets is the draft too, though not one to report back to it. Under an edit it
+  // waits for `stopEdit`.
+  useEffect(() => {
+    if (props.text !== undefined && !editStore.get())
+      draftRef.current = props.text
+  }, [props.text, editStore])
 
   const startEdit = useCallback((message: TMessage) => {
     // An edit takes the reply bar's place: a reply still pending would go out with the next send.
@@ -134,10 +141,12 @@ export function useComposerState<TMessage extends IMessage> (
     editStore.set(null)
     const draft = stashedDraftRef.current
     stashedDraftRef.current = ''
-    if (props.text === undefined)
+    if (props.text === undefined) {
       changeTextRef.current(draft)
-    else
+    } else {
       textStore.set(props.text)
+      draftRef.current = props.text
+    }
   }, [editStore, props.text, textStore])
 
   useInsertionEffect(() => {

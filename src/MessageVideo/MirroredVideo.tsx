@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { MediaPlaybackController, noteGrowShifts, useIsNoteGrown } from '../components/mediaPlayback'
+import { videoFill } from '../components/videoFill'
 import { ExpoVideoPlayer } from './ExpoVideoPlayer'
 import { useMarkLifted } from './liftedMedia'
 import { styles } from './styles'
@@ -48,7 +49,7 @@ export const MirroredRoundNote = ({
       <View style={[styles.noteWrapper, { transform: [{ translateX: shift }] }]}>
         <View style={[styles.note, { width: size, height: size, borderRadius: size / 2 }, videoStyle]}>
           <VideoView
-            style={StyleSheet.absoluteFill}
+            style={videoFill}
             player={player}
             fullscreenOptions={{ enable: false }}
             allowsPictureInPicture={false}

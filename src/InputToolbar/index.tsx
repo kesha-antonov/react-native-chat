@@ -13,7 +13,7 @@ import { IMessage } from '../Models'
 import { swapIn, swapOut } from './animations'
 import { FieldGroup, useAttachStyle } from './FieldGroup'
 import { useAccessoryFragment, useComposerFragment, useReplyPreviewFragment, useSendFragment } from './fragments'
-import { resolveRecordingOptions } from './recordingOptions'
+import { resolveRecordingOptions, resolveVideoConfig } from './recordingOptions'
 import { createStyles } from './styles'
 import { TakePreviewBar } from './TakePreviewBar'
 import { InputToolbarProps, OnSend } from './types'
@@ -60,7 +60,7 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   }, [composerPanels, closeEmoji])
 
   const { rememberSelection, insertEmoji, deleteBackwardInComposer } =
-    useComposerEditing(props.text ?? '', props.textInputProps?.onChangeText)
+    useComposerEditing(props.text ?? '', props.textInputProps?.onChangeText, props.textInputProps?.maxLength)
 
   // The keyboard and the emoji panel cover it as the composer rides up on them.
   const { insetStyle, bottomInset } = useKeyboardInset(props.bottomInset)
@@ -97,25 +97,28 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   const hasText = !!props.text?.trim()
   const attachStyle = useAttachStyle(hasText)
 
+  const videoConfig = resolveVideoConfig(props)
+  const take = useRecordTake<TMessage>({ videoConfig, onSend, closeEmoji })
+  const { isTakeInProgress } = take
+  useReportTake(isTakeInProgress, props.onRecordingTakeChange)
+
+  // Text that arrives under a take (a draft the app restores, an edit started from the menu)
+  // waits for it to end: its button holds the recorder, and unmounted it would drop the take.
   const {
     canRecord,
     audioConfig,
-    videoConfig,
     isVoiceEnabled,
     showVoice,
     showVideo,
     isVideoHoldEnabled,
     canToggleMode,
-  } = resolveRecordingOptions(props, hasText)
+  } = resolveRecordingOptions(props, hasText && !isTakeInProgress)
 
   // With no voice or video note to record, an empty composer would leave the send button's slot
   // blank: the button stays instead, disabled until there is something to send.
   const isSendAlwaysVisible = props.isSendButtonAlwaysVisible ?? (!isVoiceEnabled && !showVideo)
   const sendFragment = useSendFragment(props, isSendAlwaysVisible)
 
-  const take = useRecordTake<TMessage>({ videoConfig, onSend, closeEmoji })
-  const { isTakeInProgress } = take
-  useReportTake(isTakeInProgress, props.onRecordingTakeChange)
   const {
     meter,
     videoSession,

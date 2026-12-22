@@ -85,6 +85,8 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     onContentSizeChange,
     onMetricsChange,
     maintainScrollAtEnd,
+    drawDistance,
+    onLoad,
   } = useListMetrics(listProps)
   const isScrollAdjusting = useSharedValue(false)
   // The rows at the bottom edge stay put when the list is resized: natively through `ListFrame`,
@@ -101,7 +103,9 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
   // In a chat the keyboard covers the list's bottom; the list lifts its own content natively, in
   // step with the keyboard, so the rows above the composer stay there (#36).
   const keyboardLift = useKeyboardLiftContext()
-  const keyboardOffset = keyboardLift?.offset
+  // Not in a browser: the keyboard-aware list does not know its offset there, and lifted to near
+  // the top of the history. `ListFrame` makes the list shorter instead.
+  const keyboardOffset = Platform.OS === 'web' ? undefined : keyboardLift?.offset
   // The lift is a native scroll, and Android shows the scroll bar for it: hidden from the
   // keyboard's move until the user's next drag, and the app's to set otherwise.
   const [isIndicatorHidden, onUserDrag] = useScrollIndicatorHiddenByKeyboard(keyboardOffset != null)
@@ -226,7 +230,9 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       keyExtractor={keyExtractor}
       data={orderedData}
       renderItem={renderItem}
-      estimatedItemSize={64}
+      // Between a one-line message and a longer one. Guessed too tall, the first draw comes out
+      // short of the screen at some heights, and the chat waits for a second round of layout.
+      estimatedItemSize={48}
       // Oldest first, top to bottom: no inverted list, no flipped rows.
       alignItemsAtEnd={alignItemsAtEnd}
       {...initialScroll}
@@ -247,6 +253,8 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       keyboardShouldPersistTaps='handled'
       {...listProps}
       {...keyboardProps}
+      drawDistance={drawDistance}
+      onLoad={onLoad}
       contentContainerStyle={contentContainerStyle}
       onScrollBeginDrag={handleScrollBeginDrag}
       onScrollEndDrag={handleScrollEndDrag}
@@ -260,7 +268,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       viewabilityConfigCallbackPairs={viewabilityPairs}
       onLayout={handleLayoutList}
     />
-  ), [ListComponent, keyboardProps, forwardRef, scrollRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, listCellTransition, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, handleLayoutList])
+  ), [ListComponent, keyboardProps, forwardRef, scrollRef, keyExtractor, orderedData, renderItem, alignItemsAtEnd, listCellTransition, initialScroll, maintainScrollAtEnd, sharedValues, renderChatEmpty, ListHeaderComponent, ListFooterComponent, onStartReached, listProps, drawDistance, onLoad, contentContainerStyle, handleScrollBeginDrag, handleScrollEndDrag, handleMomentumScrollBegin, handleMomentumScrollEnd, handleContentSizeChange, handleItemSizeChanged, handleMetricsChange, viewabilityPairs, handleLayoutList])
 
   const list = (
     <View

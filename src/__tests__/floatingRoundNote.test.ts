@@ -15,8 +15,8 @@ const size = FLOATING_NOTE_SIZE
 const rightX = area.width - size - FLOATING_NOTE_MARGIN
 const bottomY = area.height - size - FLOATING_NOTE_MARGIN
 
-const fakePlayer = (): NotePlayer & { listeners: Map<string, () => void> } => {
-  const listeners = new Map<string, () => void>()
+const fakePlayer = (): NotePlayer & { listeners: Map<string, (payload?: unknown) => void> } => {
+  const listeners = new Map<string, (payload?: unknown) => void>()
   const player = {
     listeners,
     playing: false,
@@ -25,6 +25,7 @@ const fakePlayer = (): NotePlayer & { listeners: Map<string, () => void> } => {
     currentTime: 3,
     playbackRate: 1,
     duration: 10,
+    status: 'readyToPlay',
     play: jest.fn(() => {
       player.playing = true
     }),
@@ -219,6 +220,29 @@ describe('detached round note', () => {
     // Another note starting no longer touches it: the row owns it now.
     claimPlayback('other', jest.fn())
     expect(report).not.toHaveBeenCalled()
+  })
+
+  it('ends when its video fails to load', () => {
+    const { player, report, onEnded } = setUp()
+    player.listeners.get('statusChange')?.({ status: 'error' })
+    expect(report).toHaveBeenLastCalledWith(null)
+    expect(onEnded).not.toHaveBeenCalled()
+  })
+
+  it('reports a pause by the system, but not a stall', () => {
+    jest.useFakeTimers()
+    const { player, report } = setUp()
+    player.playing = false
+    player.status = 'loading'
+    player.listeners.get('playingChange')?.({ isPlaying: false })
+    jest.advanceTimersByTime(1000)
+    expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ isPlaying: true }))
+
+    // The data came, and the player did not go on: something paused it meanwhile.
+    player.status = 'readyToPlay'
+    jest.advanceTimersByTime(1000)
+    expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ isPlaying: false }))
+    jest.useRealTimers()
   })
 
   it('ends with the chat', () => {

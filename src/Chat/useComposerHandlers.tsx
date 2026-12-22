@@ -15,6 +15,9 @@ const defaultMessageIdGenerator = () => (Math.random() + 1).toString(36).substri
 // a callback from a render input; reading it out here keeps the callback's memoization.
 const clearInput = (ref: RefObject<React.ComponentRef<typeof TextInput> | null>) => ref.current?.clear()
 
+const hasMedia = (message: IMessage) =>
+  !!(message.audio || message.video || message.image || message.file || message.location)
+
 /**
  * What the composer does: typing, sending (or saving an edit), and the composer element itself,
  * built from the chat's props and the state `useComposerState` holds.
@@ -105,15 +108,16 @@ export function useComposerHandlers<TMessage extends IMessage> ({
       if (!Array.isArray(messages))
         messages = [messages]
 
-      // In edit mode the composer saves the edited text instead of posting a message.
+      // In edit mode the composer saves the edited text instead of posting a message. A voice note
+      // or an attachment is no edit: it is posted as usual, and the edit stays open.
       const editingMessage = editStore.get()
-      if (editingMessage) {
+      if (editingMessage && !messages.some(hasMedia)) {
         const [edit] = messages
         if (
           messages.length !== 1 ||
           typeof edit?.text !== 'string' ||
           !edit.text.trim() ||
-          edit.audio || edit.video || edit.image || edit.file || edit.location || edit.quickReplies
+          edit.quickReplies
         )
           return
 
@@ -135,7 +139,8 @@ export function useComposerHandlers<TMessage extends IMessage> ({
         }
       })
 
-      if (shouldResetInputToolbar === true)
+      // The field holds the edit's text while one is open.
+      if (shouldResetInputToolbar === true && !editingMessage)
         resetInputToolbar()
 
       // Clear reply after sending
@@ -233,5 +238,5 @@ export function useComposerHandlers<TMessage extends IMessage> ({
       textStore.set(props.text)
   }, [props.text, textStore, editStore])
 
-  return { inputToolbarFragment, sendGreeting, notifyInputTextReset }
+  return { inputToolbarFragment, sendGreeting }
 }

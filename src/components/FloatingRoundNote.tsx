@@ -12,7 +12,6 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-
 import { getExpoVideo, getSvg } from '../optional'
 import {
   DEFAULT_FLOATING_DOCK,
@@ -33,6 +32,7 @@ import {
   useNowPlaying,
 } from './mediaPlayback'
 import { RING_EDGE_INSET, RING_OPACITY, RING_STROKE } from './roundNoteChrome'
+import { videoFill } from './videoFill'
 
 // Both optional, resolved the way MessageVideo and VideoNoteOverlay do: without
 // expo-video there are no round note players to float, and without SVG the
@@ -249,7 +249,7 @@ const FloatingNoteView = ({ entry, isVisible, area, onHidden }: FloatingNoteView
       >
         <View style={styles.circle}>
           <VideoView
-            style={StyleSheet.absoluteFill}
+            style={videoFill}
             player={player}
             fullscreenOptions={{ enable: false }}
             allowsPictureInPicture={false}

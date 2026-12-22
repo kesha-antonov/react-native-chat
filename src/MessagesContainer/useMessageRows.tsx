@@ -45,11 +45,12 @@ export function useMessageRows<TMessage extends IMessage> (
   // The list's data keeps its identity while the ids and their order do: a status change,
   // a reaction or a streamed token then leaves the list and its cells alone.
   // Kept in state, not a ref: a render that changes the order stores the new array (React
-  // re-runs that render once, before any child renders).
-  const [previousListData, setPreviousListData] = useState(messages)
+  // re-runs that render once, before any child renders). A copy: an app that adds to its own array
+  // and passes a copy of it would otherwise change this one too, and the message never showed.
+  const [previousListData, setPreviousListData] = useState(() => messages.slice())
   const listData = sameOrder(previousListData, messages)
   if (listData !== previousListData)
-    setPreviousListData(listData)
+    setPreviousListData(messages.slice())
   // The list renders oldest first; `messages` comes newest first unless `isInverted` is off.
   const orderedData = useMemo(() => isInverted ? [...listData].reverse() : listData, [listData, isInverted])
 

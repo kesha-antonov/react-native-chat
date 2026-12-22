@@ -743,7 +743,8 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                               "paddingBottom": 10,
                             }
                           }
-                          estimatedItemSize={64}
+                          drawDistance={51}
+                          estimatedItemSize={48}
                           initialScrollAtEnd={true}
                           itemLayoutAnimation={[Function]}
                           keyboardDismissMode="interactive"
@@ -755,7 +756,7 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                                 "dataChange": true,
                                 "footerLayout": true,
                                 "itemLayout": true,
-                                "layout": false,
+                                "layout": true,
                               },
                             }
                           }
@@ -763,6 +764,7 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                           onContentSizeChange={[Function]}
                           onItemSizeChanged={[Function]}
                           onLayout={[Function]}
+                          onLoad={[Function]}
                           onMetricsChange={[Function]}
                           onMomentumScrollBegin={[Function]}
                           onMomentumScrollEnd={[Function]}
@@ -1813,7 +1815,8 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                               "paddingBottom": 10,
                             }
                           }
-                          estimatedItemSize={64}
+                          drawDistance={51}
+                          estimatedItemSize={48}
                           initialScrollAtEnd={true}
                           itemLayoutAnimation={[Function]}
                           keyboardDismissMode="interactive"
@@ -1825,7 +1828,7 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                                 "dataChange": true,
                                 "footerLayout": true,
                                 "itemLayout": true,
-                                "layout": false,
+                                "layout": true,
                               },
                             }
                           }
@@ -1833,6 +1836,7 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                           onContentSizeChange={[Function]}
                           onItemSizeChanged={[Function]}
                           onLayout={[Function]}
+                          onLoad={[Function]}
                           onMetricsChange={[Function]}
                           onMomentumScrollBegin={[Function]}
                           onMomentumScrollEnd={[Function]}

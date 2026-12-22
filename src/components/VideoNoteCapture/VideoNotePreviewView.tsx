@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-
+import { videoFill } from '../videoFill'
 import { SpeakerIcon } from '../VideoNoteOverlay'
 import { expoVideo } from './optional'
 import { styles } from './styles'
@@ -53,7 +53,7 @@ export function VideoNotePreviewView ({ uri, isClosing, isSlideOut, isFlight }: 
             style={[styles.round, { width: roundSize, height: roundSize, borderRadius: roundSize / 2 }]}
           >
             <VideoView
-              style={StyleSheet.absoluteFill}
+              style={videoFill}
               player={player}
               nativeControls={false}
               contentFit='cover'

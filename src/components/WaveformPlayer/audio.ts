@@ -50,8 +50,10 @@ export const useAudioEngine = (progress: SharedValue<number>, durationProp: numb
   const sourceRef = useRef<any>(null)
   const tickTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const durationRef = useRef(durationProp ?? 0)
-  // A tap on play before a local file has decoded starts it once it has.
-  const pendingPlayRef = useRef(false)
+  // A tap on play before the file has decoded starts it once it has, from this fraction.
+  const pendingPlayRef = useRef<number | null>(null)
+  // Decodes a file whose decode waits for the first play; null when there is none waiting.
+  const startDecodeRef = useRef<(() => void) | null>(null)
   // The latest `playFrom`, for the decode effect and the playlist, which are set up before it.
   const playFromRef = useRef<(fraction: number) => void>(() => {})
   // Resets the note if its file is dropped while it plays; set by `useVoicePlayback`.
@@ -74,5 +76,5 @@ export const useAudioEngine = (progress: SharedValue<number>, durationProp: numb
 
   const dropSource = useCallback(() => dropSourceRef.current(), [])
 
-  return { bufferRef, sourceRef, tickTimerRef, durationRef, pendingPlayRef, playFromRef, dropSourceRef, dropSource, stopRaf, stopRunningSource }
+  return { bufferRef, sourceRef, tickTimerRef, durationRef, pendingPlayRef, startDecodeRef, playFromRef, dropSourceRef, dropSource, stopRaf, stopRunningSource }
 }

@@ -11,6 +11,7 @@ import { useWindowDimensions } from 'react-native-keyboard-controller'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChatContext } from '../ChatContext'
 import { createComposerPanelsStore } from '../components/composerPanels'
+import { CustomRenderer } from '../components/CustomRenderer'
 import { KeyboardLifted, KeyboardLiftContext, useKeyboardLift } from '../components/keyboardLift'
 import { MediaViewerProps } from '../components/mediaViewer/MediaViewer'
 import { MediaViewerHost } from '../components/mediaViewer/MediaViewerHost'
@@ -19,9 +20,9 @@ import { TEST_ID } from '../Constant'
 import { AnimatedList } from '../MessagesContainer'
 import { scrollToMessageKey } from '../MessagesContainer/scrollToMessageKey'
 import { IMessage, User } from '../Models'
-import { sanitizeMessages } from '../sanitizeMessage'
+import { createMessagesSanitizer } from '../sanitizeMessage'
 import stylesCommon from '../styles'
-import { getMessageRowKey, renderComponentOrElement } from '../utils'
+import { getMessageRowKey } from '../utils'
 import { ChatBackground } from './ChatBackground'
 import { ChatMessageList } from './ChatMessageList'
 import { ChatProviders } from './ChatProviders'
@@ -62,7 +63,8 @@ export function Chat<TMessage extends IMessage = IMessage> (
 
   // Messages come from other people: one with a field of the wrong type must not take the chat
   // down. Well-formed messages, and the array when all are, keep their identity.
-  const messages = useMemo(() => sanitizeMessages(rawMessages ?? EMPTY_MESSAGES), [rawMessages])
+  const [sanitizeMessages] = useState(() => createMessagesSanitizer<TMessage>())
+  const messages = useMemo(() => sanitizeMessages(rawMessages ?? EMPTY_MESSAGES as TMessage[]), [sanitizeMessages, rawMessages])
 
   const { mediaController, mediaTransferController, mediaGallery, messagesRef } = useChatMedia({
     messages,
@@ -150,7 +152,7 @@ export function Chat<TMessage extends IMessage = IMessage> (
     selectionStore,
   })
 
-  const { inputToolbarFragment, sendGreeting, notifyInputTextReset } = useComposerHandlers({
+  const { inputToolbarFragment, sendGreeting } = useComposerHandlers({
     ...composer,
     props,
     textInputRef,
@@ -173,7 +175,6 @@ export function Chat<TMessage extends IMessage = IMessage> (
     initialText,
     textStore,
     getTextFromProp: composer.getTextFromProp,
-    notifyInputTextReset,
   })
 
   const isSelectionBarShown = isSelecting && renderSelectionBar !== null
@@ -286,7 +287,7 @@ export function Chat<TMessage extends IMessage = IMessage> (
                 />
               </ChatProviders>
             </View>
-            {!isReady && renderComponentOrElement(renderLoading, {})}
+            {!isReady && <CustomRenderer render={renderLoading} props={{}} />}
           </KeyboardLiftContext.Provider>
         </View>
       </TextHighlightContext.Provider>

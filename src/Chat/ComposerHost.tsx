@@ -1,4 +1,5 @@
 import React from 'react'
+import { CustomRenderer } from '../components/CustomRenderer'
 import { InputToolbar, InputToolbarProps } from '../InputToolbar'
 import { IMessage, ReplyMessage } from '../Models'
 import { Store, useStore } from '../store'
@@ -6,18 +7,6 @@ import { renderComponentOrElement } from '../utils'
 
 // Memoized: the composer re-renders on its own state, not because the chat around it did.
 const MemoInputToolbar = React.memo(InputToolbar) as typeof InputToolbar
-
-/**
- * An app's `renderInputToolbar`, called from a component of its own. Its props carry the
- * composer's ref and ref-backed handlers, which must not be handed to a function called while
- * `Chat` renders.
- */
-function CustomInputToolbar<TProps extends Record<string, any>> ({ render, props }: {
-  render: Parameters<typeof renderComponentOrElement<TProps>>[0]
-  props: TProps
-}) {
-  return <>{renderComponentOrElement(render, props)}</>
-}
 
 const sameText = (text: string) => text
 const sameValue = <T, >(value: T) => value
@@ -52,7 +41,9 @@ export function ComposerHost<TProps extends Record<string, any>> ({
   const text = editMessage ? storedText : controlledText ?? storedText
 
   if (render)
-    return <CustomInputToolbar render={render} props={{ ...props, text, replyMessage, editMessage }} />
+    // Called from a component of its own also because its props carry the composer's ref and
+    // ref-backed handlers, which must not be handed to a function called while this one renders.
+    return <CustomRenderer render={render} props={{ ...props, text, replyMessage, editMessage }} />
 
   // The built-in composer has no use for the messages, and leaving them out lets its memo
   // skip the render a new message would otherwise cost it.

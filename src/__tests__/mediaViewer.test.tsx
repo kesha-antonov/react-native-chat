@@ -1,6 +1,6 @@
 import React from 'react'
-import { Dimensions, Image, Text } from 'react-native'
-import { act, render as renderBase } from '@testing-library/react-native'
+import { Dimensions, FlatList, I18nManager, Image, Text, Platform } from 'react-native'
+import { act, fireEvent, render as renderBase } from '@testing-library/react-native'
 import { State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 
@@ -143,6 +143,84 @@ describe('MediaViewer', () => {
 
     await act(() => page?.onZoomStateChange(0, false))
     expect(getByTestId('media-viewer-pager').props.scrollEnabled).toBe(true)
+  })
+})
+
+describe('MediaViewer paging', () => {
+  const photos = [message(1, 'file:///a.png'), message(2, 'file:///b.png'), message(3, 'file:///c.png')]
+  const PAGE_GAP = 15
+  const isRTL = I18nManager.isRTL
+  const window = Dimensions.get('window')
+
+  beforeEach(() => {
+    jest.spyOn(Image, 'getSize').mockImplementation(() => {})
+  })
+
+  afterEach(async () => {
+    I18nManager.isRTL = isRTL
+    await act(() => Dimensions.set({ window }))
+  })
+
+  const scrollEvent = (x: number, pageWidth: number) => ({
+    nativeEvent: {
+      contentOffset: { x, y: 0 },
+      contentSize: { width: photos.length * pageWidth, height: 1 },
+      layoutMeasurement: { width: pageWidth, height: 1 },
+    },
+  })
+
+  it.each([
+    ['left to right', false, [0, 1, 2]],
+    // Both platforms report the offset from the left edge, where the last page is.
+    ['right to left', true, [2, 1, 0]],
+  ])('counts the page it settled on, %s', async (_name, rtl, pages) => {
+    I18nManager.isRTL = rtl
+    const pageWidth = window.width + PAGE_GAP
+    const { getByTestId, getByText } = await render(<MediaViewer items={photos} initialIndex={1} onClose={() => {}} />)
+
+    for (const [index, page] of pages.entries()) {
+      await fireEvent(getByTestId('media-viewer-pager'), 'momentumScrollEnd', scrollEvent(page * pageWidth, pageWidth))
+      expect(getByText(`${index + 1} of 3`)).toBeTruthy()
+    }
+  })
+
+  it('follows the scroll itself on web, where no momentum event comes', async () => {
+    const { OS } = Platform
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' })
+    try {
+      const pageWidth = window.width + PAGE_GAP
+      const { getByTestId, getByText } = await render(<MediaViewer items={photos} initialIndex={0} onClose={() => {}} />)
+      await fireEvent(getByTestId('media-viewer-pager'), 'scroll', scrollEvent(pageWidth, pageWidth))
+      expect(getByText('2 of 3')).toBeTruthy()
+    } finally {
+      Object.defineProperty(Platform, 'OS', { configurable: true, value: OS })
+    }
+  })
+
+  it('opens where there is no resolveAssetSource, as on web', async () => {
+    const { resolveAssetSource } = Image
+    Object.assign(Image, { resolveAssetSource: undefined })
+    try {
+      const { getByText } = await render(<MediaViewer items={photos} initialIndex={0} onClose={() => {}} />)
+      expect(getByText('1 of 3')).toBeTruthy()
+    } finally {
+      Object.assign(Image, { resolveAssetSource })
+    }
+  })
+
+  it('stays on its photo when the window changes size', async () => {
+    const scrollToOffset = jest.spyOn(FlatList.prototype, 'scrollToOffset').mockImplementation(() => {})
+    const { getByTestId, getByText } = await render(<MediaViewer items={photos} initialIndex={2} onClose={() => {}} />)
+    const pager = getByTestId('media-viewer-pager')
+    await fireEvent(pager, 'contentSizeChange', 3 * (window.width + PAGE_GAP), window.height)
+    expect(scrollToOffset).not.toHaveBeenCalled()
+
+    await act(() => Dimensions.set({ window: { ...window, width: window.height, height: window.width } }))
+    await fireEvent(pager, 'contentSizeChange', 3 * (window.height + PAGE_GAP), window.width)
+
+    expect(scrollToOffset).toHaveBeenCalledTimes(1)
+    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 2 * (window.height + PAGE_GAP), animated: false })
+    expect(getByText('3 of 3')).toBeTruthy()
   })
 })
 

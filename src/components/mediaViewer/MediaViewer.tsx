@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BackHandler, ImageProps, NativeScrollEvent, NativeSyntheticEvent, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native'
+import { BackHandler, I18nManager, ImageProps, Modal, NativeScrollEvent, NativeSyntheticEvent, Platform, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { FlatList, GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
 import { OverKeyboardView } from 'react-native-keyboard-controller'
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -90,10 +90,25 @@ export function MediaViewer<TMessage extends IMessage = IMessage> ({ items, init
   }, [close])
 
   // The counter and the bottom bar follow the page once it has settled, as Telegram's do.
-  const onMomentumScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = Math.round(event.nativeEvent.contentOffset.x / pageWidth)
+  const onPageScrolled = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent
+    // Measured from the left edge on both platforms, while a right-to-left list starts at the right.
+    const offset = I18nManager.isRTL
+      ? contentSize.width - layoutMeasurement.width - contentOffset.x
+      : contentOffset.x
+    const next = Math.round(offset / pageWidth)
     setIndex(Math.max(0, Math.min(items.length - 1, next)))
   }, [pageWidth, items.length])
+
+  // A rotation changes the width of every page but not how far the list is scrolled, which left it
+  // between two photos. Done once the content has its new size: before that the scroll is clamped.
+  const alignedWidthRef = useRef(pageWidth)
+  const onContentSizeChange = () => {
+    if (alignedWidthRef.current === pageWidth)
+      return
+    alignedWidthRef.current = pageWidth
+    listRef.current?.scrollToOffset({ offset: index * pageWidth, animated: false })
+  }
 
   const dismissPan = usePanGesture({
     enabled: !isZoomed && !isClosing,
@@ -157,7 +172,7 @@ export function MediaViewer<TMessage extends IMessage = IMessage> ({ items, init
   ), [pageWidth])
 
   return (
-    <OverKeyboardView visible>
+    <FullScreen onClose={close}>
       <SafeAreaProvider>
         {/* White on the black viewer, whatever the app's own bar style. */}
         <StatusBar animated barStyle='light-content' />
@@ -177,7 +192,11 @@ export function MediaViewer<TMessage extends IMessage = IMessage> ({ items, init
                 pagingEnabled
                 scrollEnabled={!isZoomed}
                 showsHorizontalScrollIndicator={false}
-                onMomentumScrollEnd={onMomentumScrollEnd}
+                onMomentumScrollEnd={onPageScrolled}
+                // A browser reports no momentum: there the page follows the scroll itself.
+                onScroll={Platform.OS === 'web' ? onPageScrolled : undefined}
+                scrollEventThrottle={16}
+                onContentSizeChange={onContentSizeChange}
                 initialNumToRender={1}
                 maxToRenderPerBatch={2}
                 windowSize={3}
@@ -190,8 +209,18 @@ export function MediaViewer<TMessage extends IMessage = IMessage> ({ items, init
           </Animated.View>
         </GestureHandlerRootView>
       </SafeAreaProvider>
-    </OverKeyboardView>
+    </FullScreen>
   )
+}
+
+/**
+ * The whole screen, over the keyboard without closing it. On web `OverKeyboardView` is a plain view
+ * the size of whatever holds it, which left the viewer a strip a few points wide.
+ */
+function FullScreen ({ onClose, children }: { onClose: () => void, children: React.ReactNode }) {
+  if (Platform.OS === 'web')
+    return <Modal transparent visible animationType='none' onRequestClose={onClose}>{children}</Modal>
+  return <OverKeyboardView visible>{children}</OverKeyboardView>
 }
 
 const styles = StyleSheet.create({

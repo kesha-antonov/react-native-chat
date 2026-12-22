@@ -2,6 +2,7 @@ import { SharedValue } from 'react-native-reanimated'
 
 import { AudioRecordingProps, IMessage } from '../../Models'
 import { RecordExitReason } from '../RecordButton'
+import { VoiceClip } from '../voiceEditing'
 
 /** A paused take, waiting to be replayed, trimmed, resumed, sent or deleted. */
 export interface VoiceRecordingPreview {
@@ -26,6 +27,12 @@ export interface VoiceRecordingState {
   levels: number[]
   /** Set while a paused take is shown for review instead of recording. */
   preview?: VoiceRecordingPreview | null
+}
+
+/** A paused take as it was before a resume cut it to its trim handles. */
+export interface PausedTake {
+  preview: VoiceRecordingPreview
+  clips: VoiceClip[]
 }
 
 /** A release that landed before the recorder finished starting up. */

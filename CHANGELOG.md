@@ -2,6 +2,58 @@
 
 ## [Unreleased]
 
+### ✨ Features
+- `EmojiGrid` takes `isOpen`: a grid kept mounted in a closed panel starts over on the next open
+
+### 🐛 Fixes
+- An installed `react-native-gesture-handler` older than 3 is named in the log instead of only crashing with "usePanGesture is not a function" ([#75](https://github.com/kesha-antonov/react-native-chat/issues/75))
+- `useStreamingMessages`: starting a new stream keeps the previous one's last tokens, and tokens after `stop()` no longer land in the next reply
+- Links cover whole phone numbers and multi-part hosts, and leave out the punctuation that ends the sentence
+- Built-in markdown: bold italic, brackets and titles in link targets, a spaced `*` as plain text, and `highlightText`
+- Matchers of the same `type` each keep their own handlers
+- Custom renderers (`renderSend`, `renderComposer`, `renderInputToolbar`, `renderChatFooter`, `renderLoading` and others) may use hooks
+- A draft passed in `text` is no longer cleared as the chat opens, and `onDraftChange` reports clearing it
+- Voice notes and attachments sent while editing a message are posted instead of dropped
+- A voice recording is no longer lost when text appears in the composer during it
+- The emoji keyboard opens on the grid with fresh recents, respects `textInputProps.maxLength`, and closes on web and with a hardware keyboard
+- The attachment gallery shows new photos and changed photo access each time it opens
+- With `isMultiline={false}` the field keeps focus on web after Enter sends
+- The unread badge drops deleted messages, and `firstUnreadMessageId` matches ids of either type
+- A tap on a quote whose message is not loaded no longer shows a way back
+- Day pills name the date of a message dated ahead and stop saying "Today" at midnight
+- The floating date no longer fades out during a drag that starts right after the last one
+- A frozen system message without a `user` no longer throws, and a user with id `0` has no avatar on their own messages
+- `ChatList` drops the selection when the archive opens or closes, asks before deleting on web, and orders day and month as the language does
+- Avatar initials keep an emoji whole and skip extra spaces in the name
+- A paused voice take is kept when resuming it fails or its trimmed file cannot be written
+- A voice note that failed to load recovers when its message gets a new `audio` uri
+- An inline video started from its own controls stops the playing note, and pauses for a note or a recording
+- The now playing bar closes when a voice note ends in the `expo-audio` player
+- A round note that cannot be loaded no longer gets stuck playing, and one paused by a call or another app shows as paused
+- A tap on a round note that failed to load loads it again and plays it
+- The photo viewer counts pages correctly in right-to-left apps and on web, and stays on its photo when the screen rotates
+- A message shows when the app adds it to its own array and passes a copy of that array
+- A chat no longer opens with the scroll-to-bottom button showing at the newest message, or short of that message when a header is laid out late
+- Web: the message list scrolls again and opens at the newest message
+- Web: the field is one line high and grows with the text, and the send button stays in place and keeps working after a long text
+- Web: the emoji keyboard lifts the messages instead of covering them
+- Web: the photo viewer opens over the whole page instead of crashing, and Escape closes it
+- Web: a round note's video fills its circle
+- Web: a page rendered on a server takes the dark theme once it opens in the browser
+
+### ⚡ Performance
+- A chat opens about 25 to 30% sooner: only the messages on screen are drawn first, the ones around them right after
+- Sending, a status tick and a streamed token look only at the messages that changed: 2 to 4 times faster at 2000 messages, up to 10 times at 10000
+- Voice notes with both `waveform` and `duration` are decoded on first play, not when they appear
+
+### 📝 Docs
+- How to install gesture-handler 3 on Expo SDK 57 and older, and a corrected custom matcher example
+- `@lodev09/react-native-true-sheet` needs `@radix-ui/react-dialog` and `@radix-ui/react-presence` on web
+
+### 📲 Example app
+- The web build bundles and renders again
+- The web chat pages open without a hydration error
+
 ## [7.5.2] - 2026-12-22
 
 ### 🐛 Fixes

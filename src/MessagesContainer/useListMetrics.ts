@@ -17,6 +17,15 @@ const LAYOUT_SETTLE_MS = 500
 const FOLLOW_END_ON = Platform.OS === 'web'
   ? undefined
   : { dataChange: true, itemLayout: true, footerLayout: true, layout: false }
+// A chat that is opening is the exception: a header laid out a moment late can resize the list before
+// `ListFrame` has seen its first height, and the chat opened that much short of its newest message.
+const FOLLOW_END_WHILE_OPENING_ON = FOLLOW_END_ON && { ...FOLLOW_END_ON, layout: true }
+
+// How far beyond the screen the first draw goes. Legend List holds the first draw to 50 by itself, but
+// not in a list that opens at its end, as a chat does: about 20 rows were built where 13 show, and
+// the chat appeared that much later. Above 50, because then the list draws again one frame after
+// loading, by which time the full distance is back.
+const FIRST_DRAW_DISTANCE = 51
 
 /**
  * The list's size and scroll position as shared values, and the layout and content-size
@@ -29,11 +38,24 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
   // played as messages sliding in each time a chat opened. A chat should open with everything
   // already in place, as Telegram's does, so the slide starts once the first layout has settled.
   const isLayoutAnimated = useSharedValue(false)
+  const [isOpening, setIsOpening] = useState(true)
+  const [isLoaded, setIsLoaded] = useState(false)
+  const onLoad = useCallback((info: { elapsedTimeInMs: number }) => {
+    setIsLoaded(true)
+    listProps?.onLoad?.(info)
+  }, [listProps])
+  const fullDrawDistance = listProps?.drawDistance
+  const drawDistance = isLoaded || !isOpening
+    ? fullDrawDistance
+    : Math.min(fullDrawDistance ?? FIRST_DRAW_DISTANCE, FIRST_DRAW_DISTANCE)
   const listCellTransition = useMemo(() => createListCellTransition(isLayoutAnimated), [isLayoutAnimated])
   useEffect(() => {
     if (!isListLaidOut)
       return
-    const timer = setTimeout(() => isLayoutAnimated.set(true), LAYOUT_SETTLE_MS)
+    const timer = setTimeout(() => {
+      isLayoutAnimated.set(true)
+      setIsOpening(false)
+    }, LAYOUT_SETTLE_MS)
     return () => clearTimeout(timer)
   }, [isListLaidOut, isLayoutAnimated])
 
@@ -77,7 +99,10 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
   // whole conversation still fits, the follow is immediate: an animated one holds back the space
   // that keeps a short chat at the bottom until it ends, and a reply streaming in restarts it
   // every few frames, so the reply grew off screen until it was done.
-  const maintainScrollAtEnd = useMemo(() => ({ animated: !isContentShort, on: FOLLOW_END_ON }), [isContentShort])
+  const maintainScrollAtEnd = useMemo(() => isOpening
+    ? { animated: false, on: FOLLOW_END_WHILE_OPENING_ON }
+    : { animated: !isContentShort, on: FOLLOW_END_ON }
+  , [isContentShort, isOpening])
 
   return {
     isListLaidOut,
@@ -92,6 +117,8 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
     onContentSizeChange,
     onMetricsChange,
     maintainScrollAtEnd,
+    drawDistance,
+    onLoad,
   }
 }
 

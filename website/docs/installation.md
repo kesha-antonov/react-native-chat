@@ -78,7 +78,7 @@ Every feature below turns itself on when its package is installed and stays hidd
 | `react-native-vision-camera` 5 | In-chat round video capture | `roundVideoCapture` |
 | `expo-image-picker` | System camera fallback for video notes | `videoRecording` |
 | `react-native-streamdown` | Rich streaming markdown | `markdown` |
-| `@lodev09/react-native-true-sheet` | Native attachment sheet | `nativeSheet` |
+| `@lodev09/react-native-true-sheet` | Native attachment sheet. An app that also builds for web needs `@radix-ui/react-dialog` and `@radix-ui/react-presence` with it | `nativeSheet` |
 | `expo-media-library` | The attachment menu's photo grid | `mediaLibrary` |
 | `expo-image-picker` | The attachment menu's system photo picker and camera | `imagePicker` |
 | `expo-document-picker` | The attachment menu's File tab | `documentPicker` |

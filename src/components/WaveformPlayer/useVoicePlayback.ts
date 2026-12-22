@@ -34,12 +34,13 @@ interface VoicePlaybackOptions {
   isDragging: SharedValue<boolean>
   viewOnce: ViewOnceGate
   markReadRef: RefObject<() => void>
-  setFailed: (failed: boolean) => void
+  markFailed: () => void
   bufferRef: RefObject<any>
   sourceRef: RefObject<any>
   tickTimerRef: RefObject<ReturnType<typeof setInterval> | null>
   durationRef: RefObject<number>
-  pendingPlayRef: RefObject<boolean>
+  pendingPlayRef: RefObject<number | null>
+  startDecodeRef: RefObject<(() => void) | null>
   playFromRef: RefObject<(fraction: number) => void>
   dropSourceRef: RefObject<() => void>
   stopRaf: () => void
@@ -61,12 +62,13 @@ export const useVoicePlayback = ({
   isDragging,
   viewOnce,
   markReadRef,
-  setFailed,
+  markFailed,
   bufferRef,
   sourceRef,
   tickTimerRef,
   durationRef,
   pendingPlayRef,
+  startDecodeRef,
   playFromRef,
   dropSourceRef,
   stopRaf,
@@ -157,8 +159,24 @@ export const useVoicePlayback = ({
     }
   }, [stopSource, setProgressValue])
 
+  // It takes playback already, so another note or a recording started before the decode is done
+  // drops the wait, rather than this note starting over it.
+  const playWhenDecoded = useCallback((fraction: number) => {
+    pendingPlayRef.current = fraction
+    claimPlayback(playerId, () => {
+      pendingPlayRef.current = null
+    })
+  }, [playerId, pendingPlayRef])
+
   const playFrom = useCallback((fraction: number) => {
     const buffer = bufferRef.current
+    // Its decode was left for the first play (see `useVoiceSource`), which comes back here.
+    const startDecode = startDecodeRef.current
+    if (!buffer && startDecode) {
+      playWhenDecoded(fraction)
+      startDecode()
+      return
+    }
     const ctx = buffer ? getAudioContext() : null
     ctxRef.current = ctx
     if (!ctx || !buffer)
@@ -230,9 +248,9 @@ export const useVoicePlayback = ({
     } catch {
       stopSource()
       releasePlayback(playerId)
-      setFailed(true)
+      markFailed()
     }
-  }, [tick, stopRaf, stopSource, playerId, onStop, notifyEnded, markStarted, setProgressValue, bufferRef, durationRef, sourceRef, tickTimerRef, setFailed])
+  }, [tick, stopRaf, stopSource, playerId, onStop, notifyEnded, markStarted, setProgressValue, bufferRef, durationRef, sourceRef, tickTimerRef, playWhenDecoded, startDecodeRef, markFailed])
 
   useLayoutEffect(() => {
     playFromRef.current = playFrom
@@ -255,11 +273,11 @@ export const useVoicePlayback = ({
   const togglePlayback = useCallback(() => {
     if (isPlaying)
       pause()
-    else if (!bufferRef.current)
-      pendingPlayRef.current = true
+    else if (!bufferRef.current && !startDecodeRef.current)
+      playWhenDecoded(progressRef.current)
     else
       playFrom(progressRef.current)
-  }, [isPlaying, pause, playFrom, bufferRef, pendingPlayRef])
+  }, [isPlaying, pause, playFrom, playWhenDecoded, bufferRef, startDecodeRef])
 
   // The "now playing" bar's close: stop and rewind, as another note would.
   const stopFromBar = useCallback(() => {

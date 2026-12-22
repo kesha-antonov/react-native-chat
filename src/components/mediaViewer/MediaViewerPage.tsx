@@ -57,13 +57,22 @@ export interface MediaViewerPageProps<TMessage extends IMessage = IMessage> {
   onZoomStateChange: (index: number, isZoomed: boolean) => void
 }
 
+/** The uri of one image source. react-native-web has no `resolveAssetSource`, and calling it crashed the viewer. */
+const sourceUri = (source: Exclude<ImageSourcePropType, unknown[]>): string | undefined => {
+  if (Image.resolveAssetSource)
+    return Image.resolveAssetSource(source)?.uri
+  if (typeof source === 'string')
+    return source
+  return typeof source === 'object' ? (source as { uri?: string }).uri : undefined
+}
+
 /**
  * One photo in the viewer, fitted to the screen and zoomable. Panned to its edge while zoomed,
  * it hands the swipe on to the pager, as Telegram's viewer does.
  */
 export function MediaViewerPage<TMessage extends IMessage = IMessage> ({ message, index, width, height, pageWidth, listRef, imageProps, onZoomStateChange }: MediaViewerPageProps<TMessage>) {
   const source: ImageSourcePropType = imageProps?.source ?? { uri: message.image }
-  const uri = Array.isArray(source) ? undefined : Image.resolveAssetSource(source)?.uri
+  const uri = Array.isArray(source) ? undefined : sourceUri(source as Exclude<ImageSourcePropType, unknown[]>)
   const size = useImageSize(uri)
   const sourceKey = Array.isArray(source) ? JSON.stringify(source.map(candidate => candidate.uri)) : uri
   const zoomSession = useMemo(() => ({ index, sourceKey }), [index, sourceKey])

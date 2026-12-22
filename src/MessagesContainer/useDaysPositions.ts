@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { SharedValue } from 'react-native-reanimated'
 
 import { IMessage } from '../Models'
-import { getMessageRowKey, isSameDay, localDayKey } from '../utils'
+import { localDayKey } from '../utils'
+import { createDayStartFinder } from './dayStarts'
 import { ListState } from './listState'
 import { DaysPositions } from './types'
 
@@ -14,14 +15,6 @@ interface DaysPositionsOptions<TMessage extends IMessage> {
   listState: () => ListState | undefined
   daysPositions: SharedValue<DaysPositions>
 }
-
-interface DayStart {
-  id: string
-  time: number
-}
-
-const areSameDayStarts = (a: DayStart[], b: DayStart[]) =>
-  a.length === b.length && a.every((start, i) => start.id === b[i].id && Object.is(start.time, b[i].time))
 
 /** Feeds `daysPositions`, the floating day header's map of where each day starts. */
 export function useDaysPositions<TMessage extends IMessage> ({
@@ -35,21 +28,10 @@ export function useDaysPositions<TMessage extends IMessage> ({
   // Where each day's opening message sits, for the floating day header: the list reports a
   // row's position whenever it changes, so only the rows that open a day are followed, and
   // their moves reach the UI thread once a frame.
-  const currentDayStarts = useMemo(() => {
-    const starts: DayStart[] = []
-    for (let i = 0; i < messages.length; i++) {
-      const previous = isInverted ? messages[i + 1] : messages[i - 1]
-      if (!previous || !isSameDay(messages[i], previous))
-        starts.push({ id: getMessageRowKey(messages[i]), time: new Date(messages[i].createdAt ?? 0).getTime() })
-    }
-    return starts
-  }, [messages, isInverted])
-
-  // Kept while the days are the same: a streamed token would otherwise drop and add back the
-  // listener of every day in the history, once a frame.
-  const [dayStarts, setDayStarts] = useState(currentDayStarts)
-  if (dayStarts !== currentDayStarts && !areSameDayStarts(dayStarts, currentDayStarts))
-    setDayStarts(currentDayStarts)
+  // The list of them is kept while the days are the same: a streamed token would otherwise drop and
+  // add back the listener of every day in the history, once a frame.
+  const [findDayStarts] = useState(createDayStartFinder)
+  const dayStarts = useMemo(() => findDayStarts(messages, isInverted), [findDayStarts, messages, isInverted])
 
   useEffect(() => {
     const state = isListLaidOut && isDayAnimationEnabled ? listState() : undefined
