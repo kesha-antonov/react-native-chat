@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### 🐛 Fixes
+- Android: the composer's emoji keyboard scrolls ([#70](https://github.com/kesha-antonov/react-native-chat/issues/70))
+- A quote no longer says "You" when someone else replies to their own message ([#68](https://github.com/kesha-antonov/react-native-chat/pull/68))
+
+### 📝 Docs
+- The props reference says which order `messages` go in, and the links to a removed Expo Snack are gone ([#71](https://github.com/kesha-antonov/react-native-chat/issues/71))
+
 ## [7.5.1] - 2026-12-16
 
 ### Fixes

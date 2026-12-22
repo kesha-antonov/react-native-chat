@@ -319,4 +319,3 @@ Same props, same `IMessage`. Swap the package and rename: `GiftedChat` → `Chat
 - [Migration guide](https://github.com/kesha-antonov/react-native-chat/blob/main/docs/MIGRATION.md)
 - [Streaming guide](https://github.com/kesha-antonov/react-native-chat/blob/main/docs/STREAMING.md)
 - [Example app](https://github.com/kesha-antonov/react-native-chat/tree/main/example)
-- [Expo Snack playground](https://snack.expo.dev/@kesha-antonov/react-native-chat-playground)

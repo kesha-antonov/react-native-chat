@@ -2,11 +2,9 @@
 title: "Example app"
 sidebar_label: "Example app"
 sidebar_position: 17
-description: "Run the React Native Chat example app on iOS, Android or the web: a small messenger with a chat list built on the defaults. Or try it on Expo Snack."
+description: "Run the React Native Chat example app on iOS, Android or the web: a small messenger with a chat list built on the defaults."
 keywords: ["react native chat example app"]
 ---
-
-Try it without installing anything in the [Expo Snack playground](https://snack.expo.dev/@kesha-antonov/react-native-chat-playground), which runs in the browser and in Expo Go.
 
 <details>
 <summary><strong>Running the demo locally</strong></summary>

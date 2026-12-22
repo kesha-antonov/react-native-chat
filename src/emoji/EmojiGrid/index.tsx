@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  FlatList,
   GestureResponderEvent,
   LayoutChangeEvent,
   ListRenderItemInfo,
@@ -10,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { FlatList } from 'react-native-gesture-handler'
 
 import { selectionHaptic } from '../../components/haptics'
 import { useColorScheme } from '../../hooks/useColorScheme'
@@ -208,6 +208,8 @@ export const EmojiGrid = ({
         <TabStrip tabs={tabs} activeRef={activeTabRef} onPress={scrollToTab} onScrubEnd={endScrub} styles={styles} theme={theme} isRTL={isRTL} />
       )}
       {cellSize > 0 && (
+        // Gesture-handler's list, not React Native's: the keyboard panel hangs outside its parent's
+        // bounds, where Android passes no touches to a plain ScrollView and it could not scroll (#70).
         <FlatList
           // A new list when search starts or ends, so its initial offset applies again.
           key={hasListSearch ? 'with-search' : 'plain'}
