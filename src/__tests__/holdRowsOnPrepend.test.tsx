@@ -1,3 +1,4 @@
+import { Platform } from 'react-native'
 import { renderHook } from '@testing-library/react-native'
 
 import { AnimatedList } from '../MessagesContainer'
@@ -38,6 +39,10 @@ const setup = async (state: { start: number | null, isFollowingEnd?: boolean }, 
 // every row below by the separator's height. A page of another day moved them by how far off the
 // estimated height of its last row was.
 describe('useHoldRowsOnPrepend', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   it('holds the row after the one that opened the day when a page of the same day lands', async () => {
     // The page lands: the row that opened the day (id 40) is now at index 20, first on screen.
     const { anchorVisibleContent, loaded, rerender } = await setup({ start: 20 })
@@ -117,6 +122,13 @@ describe('useHoldRowsOnPrepend', () => {
   it('leaves the list alone when the conversation is replaced', async () => {
     const { anchorVisibleContent, rerender } = await setup({ start: 0 })
     await rerender({ data: messages(100, 60) })
+    expect(anchorVisibleContent).not.toHaveBeenCalled()
+  })
+
+  it('leaves the list alone on the web, where it keeps the rows in place by itself', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web' as typeof Platform.OS)
+    const { anchorVisibleContent, loaded, rerender } = await setup({ start: 20 })
+    await rerender({ data: [...messages(20, 20), ...loaded] })
     expect(anchorVisibleContent).not.toHaveBeenCalled()
   })
 })
