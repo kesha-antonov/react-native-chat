@@ -19,6 +19,7 @@ import Animated, {
   runOnJS,
 } from 'react-native-reanimated'
 
+import { fontFamilyOf } from '../fontFamily'
 import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
 import { formatLabel } from '../i18n'
@@ -103,12 +104,14 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
   },
   text: {
     fontSize: 14,
+    ...fontFamilyOf(theme.typography.replyText),
     color: theme.colors.inputText,
   },
   username: {
     color: theme.colors.accent,
     fontSize: 13,
     fontWeight: '600',
+    ...fontFamilyOf(theme.typography.replyName),
     marginBottom: 2,
   },
   wrapper: {

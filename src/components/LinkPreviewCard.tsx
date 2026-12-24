@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
 import { isLightColor, multiplyAlpha } from '../colorUtils'
+import { fontFamilyOf } from '../fontFamily'
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
 import { IMessage, LinkPreview } from '../Models'
 import { openLinkUrl } from '../safeUrl'
@@ -242,18 +243,21 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
   siteName: {
     fontSize: theme.typography.replyName.fontSize,
     lineHeight: theme.typography.replyName.lineHeight,
+    ...fontFamilyOf(theme.typography.replyName),
     fontWeight: '700',
   },
   title: {
     marginTop: 2,
     fontSize: theme.typography.replyName.fontSize,
     lineHeight: theme.typography.replyName.lineHeight,
+    ...fontFamilyOf(theme.typography.replyName),
     fontWeight: '700',
   },
   description: {
     marginTop: 2,
     fontSize: theme.typography.replyText.fontSize,
     lineHeight: theme.typography.replyText.lineHeight,
+    ...fontFamilyOf(theme.typography.replyText),
   },
   smallImage: {
     width: SMALL_IMAGE,

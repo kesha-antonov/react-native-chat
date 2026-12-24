@@ -7,6 +7,7 @@ import {
   TextStyle,
 } from 'react-native'
 import { Color } from './Color'
+import { fontFamilyOf } from './fontFamily'
 import { useThemedStyles } from './hooks/useTheme'
 import { MessageText, MessageTextProps } from './MessageText'
 import { IMessage } from './Models'
@@ -84,6 +85,7 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
     fontSize: theme.typography.system.fontSize,
     lineHeight: theme.typography.system.lineHeight,
     fontWeight: theme.typography.system.fontWeight,
+    ...fontFamilyOf(theme.typography.system),
     textAlign: 'center',
   },
   link: {

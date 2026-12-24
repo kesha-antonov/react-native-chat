@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native'
 import { TextInput } from 'react-native-gesture-handler'
+import { fontFamilyOf } from './fontFamily'
 import { useColorScheme } from './hooks/useColorScheme'
 import { useIsMirrored } from './hooks/useIsMirrored'
 import { useIsRTL } from './hooks/useIsRTL'
@@ -136,6 +137,7 @@ const createStyles = (theme: ChatTheme) => {
       fontSize: theme.typography.composer.fontSize,
       lineHeight,
       fontWeight: theme.typography.composer.fontWeight,
+      ...fontFamilyOf(theme.typography.composer),
       paddingTop: paddingVertical,
       paddingBottom: paddingVertical,
       paddingHorizontal: 0,

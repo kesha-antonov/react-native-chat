@@ -41,6 +41,7 @@ Token groups: `colors`, `radii`, `spacing`, `typography`, `avatar`, `sendButton`
 - **`nameColors`** - the seven sender-name colors, picked per user id. Empty uses `colors.senderName`.
 - **`avatar.palette` / `avatar.paletteEnd`** - initials avatar gradient stops, picked per user id. An empty `paletteEnd` draws flat colors.
 - **`textScale`** - the text size the user picked, a multiplier of every `typography` size (1 by default): messages, times, names, day and service pills, quotes and the composer grow together, e.g. `theme={{ textScale: 1.2 }}`.
+- **`fontFamily`** - the typeface of every `typography` text and of the file card, e.g. `theme={{ fontFamily: 'Inter' }}`. It replaces any the appearance sets. Set `fontFamily` on one `typography` entry to give it another, as fonts loaded one file per weight need: `typography: { senderName: { fontFamily: 'Inter-Medium' } }`.
 - **`chatList.headerSubtitle` / `chatList.headerSubtitleActive`** - `ChatHeader`'s status line, grey and in the accent color.
 
 A few behaviours follow from the tokens: setting `colors.outgoingBubble` turns the gradient off, setting `colors.senderName` empties `nameColors`, and setting `avatar.palette` without `paletteEnd` draws flat avatars - so an app that picks its own colors keeps seeing them. Bubbles in a run (same sender, at most five minutes apart, `utils.isSameGroup`) share one tail and one name, 2pt apart (`spacing.withinGroup`), with 6pt between runs (`spacing.betweenGroups`).
