@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { AccessibilityActionEvent, I18nManager, LayoutChangeEvent, View } from 'react-native'
-import { GestureDetector, useTapGesture } from 'react-native-gesture-handler'
+import { GestureDetector } from 'react-native-gesture-handler'
+import { useTapGesture } from '../../gestures/gestureHandler'
 import { useIsRTL } from '../../hooks/useIsRTL'
 import { clampProgress } from '../mediaTransfer'
 import { PRESS_HOLD_MS } from '../messagePress'

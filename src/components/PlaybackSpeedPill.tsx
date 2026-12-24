@@ -15,6 +15,7 @@ import Animated, {
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence'
 import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
+import { measureInWindow } from '../measureInWindow'
 import { ChatTheme } from '../Theme'
 import { PLAYBACK_RATE_PRESETS, nextPlaybackRate, setPlaybackRate } from './mediaPlayback'
 
@@ -63,7 +64,7 @@ export function PlaybackSpeedPill ({ rate }: PlaybackSpeedPillProps) {
   }, [rate])
 
   const openMenu = useCallback(() => {
-    pillRef.current?.measureInWindow((x, y, width, height) => {
+    measureInWindow(pillRef.current, (x, y, width, height) => {
       const next = { x: x + width / 2, y: y + height }
       setAnchor(next)
       setLastAnchor(next)

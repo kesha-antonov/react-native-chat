@@ -147,6 +147,13 @@ for the rules the library is built to). ESLint runs the compiler's own checks ov
   only some rows through `useRowSettings(selector)`, not the shared row config. Render-count tests
   (`composerRenderChurn`, `rowRenderChurn`) pin this: a keystroke, reply, edit or recording tick
   must not re-render `Chat` or the rows
+- the library runs on gesture-handler 3 and on 2 (Expo SDK 57 and older). Gesture hooks,
+  `GestureStateManager` and `Touchable` come from `src/gestures/gestureHandler.tsx`, which has both, never
+  from the package; an option the library has not used before needs a check that version 2 has it
+- Expo SDK 55 to 57 differ in two more ways: Reanimated before 4.7 loses the move of a row when a
+  Legend List takes its transition off (`canRowsSlide` in `src/motion.ts`), and React Native before
+  0.86 measures a view in the window short by the status bar on Android (use
+  `src/measureInWindow.ts` for a place on the screen)
 - taps inside a message that sits under gesture handlers use a gesture-handler tap
   (`useTapGesture`, as `PressableBubbleRow` and the round note do), not `Pressable`: on Android a
   real finger's touch can be taken from React Native's responder before release, and injected
@@ -194,6 +201,8 @@ Other things worth knowing before you write a test:
 - `tests/setup.ts` mocks reanimated, worklets, safe-area-context and keyboard-controller. It
   also neutralises `JSReanimated.setCSSEventHandler`, because Reanimated's own `/mock` entry
   throws on import under Jest since 4.6. Leave that in place.
+- `src/__tests__/gestureHandler2.test.tsx` runs the chat on the real gesture-handler 2 (the
+  `react-native-gesture-handler-2` dev dependency); a new gesture belongs there too
 - gesture-handler is set up separately, from `jestSetup.js` listed in `jest.config.cjs`
 - gesture-handler 3's `GestureDetector` throws in development without a `GestureHandlerRootView`
   above it. `Chat` mounts one; a test that renders a lower-level component (a bubble, a player,

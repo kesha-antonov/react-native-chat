@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, I18nManager, ImageProps, Modal, NativeScrollEvent, NativeSyntheticEvent, Platform, StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native'
-import { FlatList, GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
+import { FlatList, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler'
 import { OverKeyboardView } from 'react-native-keyboard-controller'
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-
+import { usePanGesture } from '../../gestures/gestureHandler'
 import { IMessage } from '../../Models'
 import { DECELERATE, EASE_OUT_QUINT } from '../../motion'
 import { MediaViewerChrome } from './MediaViewerChrome'

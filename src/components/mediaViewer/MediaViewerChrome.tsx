@@ -1,11 +1,10 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import dayjs from 'dayjs'
-import { Touchable } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-
 import { useChatContext } from '../../ChatContext'
 import { TIME_FORMAT } from '../../Constant'
+import { Touchable } from '../../gestures/gestureHandler'
 import { useLabels } from '../../hooks/useLabels'
 import { formatLabel } from '../../i18n'
 import { IMessage } from '../../Models'

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### ✨ Features
+- The chat runs on `react-native-gesture-handler` 2.30 and newer as well as on 3, so Expo SDK 55 to 57 keep the version they install ([#75](https://github.com/kesha-antonov/react-native-chat/issues/75))
+
+### 🐛 Fixes
+- Messages no longer lie over each other when a chat opens with `react-native-reanimated` older than 4.7 (Expo SDK 57 and older)
+- The keyboard no longer covers the text field on Android with React Native older than 0.86 (Expo SDK 55 and 56)
+- A pinch to zoom no longer ends and drops a round video note on Android
+
 ## [7.6.0] - 2026-12-24
 
 ### ✨ Features

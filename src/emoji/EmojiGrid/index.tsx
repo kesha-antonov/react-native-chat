@@ -17,6 +17,7 @@ import { useColorScheme } from '../../hooks/useColorScheme'
 import { useIsMirrored } from '../../hooks/useIsMirrored'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
+import { measureInWindow } from '../../measureInWindow'
 import { emojiRecents, getEmojiCategories, withSkinTone } from '../emojiStore'
 import { BackspaceButton } from './BackspaceButton'
 import { CATEGORY_LABEL, GRID_PADDING_BOTTOM, GRID_PADDING_H, SEARCH_ROW } from './constants'
@@ -133,7 +134,7 @@ export const EmojiGrid = ({
   const handleLongPress = useCallback((emoji: string, event: GestureResponderEvent) => {
     const { pageX, pageY, locationY } = event.nativeEvent
     selectionHaptic()
-    containerRef.current?.measureInWindow((x, y) => {
+    measureInWindow(containerRef.current, (x, y) => {
       // The popup sits above the cell, whose top is the touch less its offset in the cell.
       const cellTop = pageY - y - (locationY ?? 0)
       setTonePopup({ emoji, x: pageX - x, y: cellTop })

@@ -428,4 +428,18 @@ export default [
       'react-hooks/use-memo': 'error',
     },
   },
+  {
+    // Version 2 of gesture-handler has none of these; the module has them for both.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/__tests__/**', 'src/gestures/gestureHandler.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['react-native-gesture-handler'],
+          importNamePattern: '^(use[A-Z].*|GestureStateManager|Touchable)$',
+          message: 'Import it from src/gestures/gestureHandler, which also runs on gesture-handler 2.',
+        }],
+      }],
+    },
+  },
 ]

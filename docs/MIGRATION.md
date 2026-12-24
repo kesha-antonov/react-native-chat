@@ -24,7 +24,7 @@ npm install @kesha-antonov/react-native-chat
 ```
 
 The required peers are the same packages as RNGC -
-`react-native-gesture-handler` (now **3.x**), `react-native-reanimated`,
+`react-native-gesture-handler` (2.30+ or 3), `react-native-reanimated`,
 `react-native-safe-area-context`, `react-native-keyboard-controller` - on
 React Native 0.82+ and React 19. Voice notes, round video notes, the photo
 picker and the rest are optional peers; the README's install section lists them.

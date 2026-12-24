@@ -1,5 +1,4 @@
 import { useCallback, useRef } from 'react'
-import { GestureStateManager, usePanGesture } from 'react-native-gesture-handler'
 import { ReduceMotion, SharedValue, runOnJS, withTiming } from 'react-native-reanimated'
 import { recordingHaptic } from '../components/recordingFeedback'
 import {
@@ -12,6 +11,7 @@ import {
   ringRadius,
   useRoundNoteChrome,
 } from '../components/roundNoteChrome'
+import { GestureStateManager, usePanGesture } from '../gestures/gestureHandler'
 import { SEEK_THROTTLE_MS } from './constants'
 import { setPlayer } from './videoPlayers'
 

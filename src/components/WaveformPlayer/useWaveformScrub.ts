@@ -1,7 +1,6 @@
 import { Dispatch, RefObject, SetStateAction, useCallback, useLayoutEffect, useRef } from 'react'
-import { useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler'
 import { SharedValue, cancelAnimation, runOnJS, useSharedValue } from 'react-native-reanimated'
-
+import { useCompetingGestures, usePanGesture, useTapGesture } from '../../gestures/gestureHandler'
 import { DRAG_SLOP } from '../voiceWaveform'
 
 interface WaveformScrubOptions {

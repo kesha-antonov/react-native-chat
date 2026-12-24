@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react'
 import { LayoutChangeEvent, StyleProp, View, ViewStyle } from 'react-native'
-import { GestureDetector, useCompetingGestures } from 'react-native-gesture-handler'
+import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { SharedValue, useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
-
+import { useCompetingGestures } from '../../gestures/gestureHandler'
 import { useLabels } from '../../hooks/useLabels'
 import { AppearingBar, Bars, SweepBand } from './Bars'
 import { barStyles } from './styles'

@@ -9,7 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
-import { GestureHandlerRootView, Touchable } from 'react-native-gesture-handler'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, {
   Easing,
   FadeIn,
@@ -21,10 +21,10 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
-
 import { ChatContext, IChatContext } from '../ChatContext'
 import { impactHaptic } from '../components/haptics'
 import { Icon } from '../components/Icon'
+import { Touchable } from '../gestures/gestureHandler'
 import { normalizeColorScheme, useSystemColorScheme } from '../hooks/useColorScheme'
 import { formatLabel, resolveLabels } from '../i18n'
 import { IconName } from '../Icons'

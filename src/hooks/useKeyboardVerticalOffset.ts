@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { View } from 'react-native'
 import { KeyboardEvents } from 'react-native-keyboard-controller'
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
+import { measureInWindow } from '../measureInWindow'
 
 /**
  * How far down the window the chat container starts - the value
@@ -57,7 +58,7 @@ export function useKeyboardVerticalOffset (): KeyboardVerticalOffset {
     // measureInWindow, not the layout event: the event reports the position
     // within the parent, which is 0 for a fill view and tells us nothing about
     // where the chat sits on screen.
-    ref.current?.measureInWindow((_x, y) => {
+    measureInWindow(ref.current, (_x, y) => {
       if (Number.isFinite(y))
         setMeasured(previous => (previous === y ? previous : y))
     })

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LayoutChangeEvent, Platform } from 'react-native'
-import { SharedValue, useDerivedValue, useSharedValue } from 'react-native-reanimated'
+import { reanimatedVersion, SharedValue, useDerivedValue, useSharedValue } from 'react-native-reanimated'
 
 import { IMessage } from '../Models'
+import { canRowsSlide } from '../motion'
 import { getMessageRowKey } from '../utils'
 import { createEarlyMount } from './earlyMount'
 import { CONTENT_PADDING_BOTTOM, ListState } from './listState'
@@ -57,7 +58,7 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
   // Not on the web: Reanimated runs no custom transition there and plays its default one instead, a slide
   // of every row at any time, the opening of the chat included.
   const listCellTransition = useMemo(
-    () => Platform.OS === 'web' ? undefined : createListCellTransition(isLayoutAnimated),
+    () => Platform.OS !== 'web' && canRowsSlide(reanimatedVersion) ? createListCellTransition(isLayoutAnimated) : undefined,
     [isLayoutAnimated]
   )
   useEffect(() => {

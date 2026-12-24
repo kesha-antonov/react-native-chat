@@ -6,6 +6,7 @@ import {
   SafeAreaProvider,
   initialWindowMetrics,
 } from 'react-native-safe-area-context'
+import { measureInWindow } from '../measureInWindow'
 
 type Frame = Metrics['frame']
 
@@ -47,7 +48,7 @@ export function ChatSafeAreaProvider ({ children }: { children: React.ReactNode 
       return
 
     let isSettled = false
-    ref.current?.measureInWindow?.((x, y, width, height) => {
+    measureInWindow(ref.current, (x, y, width, height) => {
       // A platform that answers asynchronously (web) already got the fallback below, and the
       // provider only reads `initialMetrics` when it mounts.
       if (isSettled)

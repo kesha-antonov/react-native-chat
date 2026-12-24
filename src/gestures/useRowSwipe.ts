@@ -1,5 +1,5 @@
-import { usePanGesture } from 'react-native-gesture-handler'
 import { SharedValue, useSharedValue } from 'react-native-reanimated'
+import { usePanGesture } from './gestureHandler'
 
 export interface RowSwipeOptions {
   testID?: string

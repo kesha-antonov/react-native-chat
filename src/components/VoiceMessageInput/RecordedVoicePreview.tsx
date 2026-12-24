@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
-
+import { GestureDetector } from 'react-native-gesture-handler'
+import { usePanGesture } from '../../gestures/gestureHandler'
 import { useThemedStyles } from '../../hooks/useTheme'
 import { claimPlayback, releasePlayback } from '../mediaPlayback'
 import { PlayPauseIcon } from '../PlayPauseIcon'

@@ -26,7 +26,7 @@ to `babel.config.js` (`plugins: ['react-native-worklets/plugin']` for Reanimated
 read the first error in the log; it is usually a native peer installed without rebuilding the app,
 or (in Expo) installed with `npm install` instead of `npx expo install`.
 
-Requires React Native >= 0.82, React 19, `react-native-gesture-handler` >= 3 (`npx expo install` picks 2 on Expo SDK 57 and older: install `react-native-gesture-handler@^3` there), iOS >= 15.1, Android API 24+,
+Requires React Native >= 0.82, React 19, `react-native-gesture-handler` 3 or >= 2.30 (either works: keep the one `npx expo install` picks), `react-native-keyboard-controller` >= 1.21.7 (`npx expo install` picks an older one on Expo SDK 55 and 56, and the chat crashes on it: install `react-native-keyboard-controller@~1.21.9` there), iOS >= 15.1, Android API 24+,
 Expo SDK 55+ (the example app runs SDK 58 / React Native 0.88).
 
 ## Minimal working example

@@ -1,7 +1,6 @@
 import React, { useRef } from 'react'
-import { useCompetingGestures, useLongPressGesture } from 'react-native-gesture-handler'
 import { SharedValue, runOnJS, useSharedValue, withTiming } from 'react-native-reanimated'
-
+import { useCompetingGestures, useLongPressGesture } from '../../gestures/gestureHandler'
 import { recordingHaptic, retireLockHint } from '../recordingFeedback'
 import { expectSendFlight } from '../sendFlight'
 import {

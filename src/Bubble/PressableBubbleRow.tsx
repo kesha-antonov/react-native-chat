@@ -1,9 +1,9 @@
 import React from 'react'
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
-import { GestureDetector, useExclusiveGestures, useLongPressGesture, useTapGesture } from 'react-native-gesture-handler'
+import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { AnimatedRef, runOnJS } from 'react-native-reanimated'
-
 import { PRESS_HOLD_MS } from '../components/messagePress'
+import { useExclusiveGestures, useLongPressGesture, useTapGesture } from '../gestures/gestureHandler'
 import { IMessage } from '../Models'
 
 /** The original bubble while the long-press overlay shows its lifted copy. */
@@ -49,6 +49,7 @@ export const PressableBubbleRow = <TMessage extends IMessage>({
   children,
 }: PressableBubbleRowProps<TMessage>) => {
   const tapGesture = useTapGesture({
+    testID: 'message-tap',
     // Only attached when there is something to call - otherwise it would
     // compete with interactive content inside the bubble for no reason.
     enabled: !!onPressMessage,

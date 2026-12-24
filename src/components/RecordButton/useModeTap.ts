@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { GestureResponderEvent } from 'react-native'
-import { useTapGesture } from 'react-native-gesture-handler'
 import { runOnJS } from 'react-native-reanimated'
-
+import { useTapGesture } from '../../gestures/gestureHandler'
 import { recordingHaptic } from '../recordingFeedback'
 import { HOLD_DELAY_MS, TAP_MAX_MS, TOUCH_EVENTS_WAIT_MS } from './constants'
 

@@ -70,6 +70,15 @@ describe('isCameraControlError', () => {
     expect(isCameraControlError(new Error('java.lang.IllegalStateException: No flash unit'))).toBe(true)
   })
 
+  // What CameraX says of a call that a newer one replaced. A release build minifies the class name.
+  it.each([
+    'nt: Cancelled due to another zoom value being set.',
+    'nt: Cancelled by another startFocusAndMetering()',
+    'nt: There is a new enableTorch being set',
+  ])('keeps the take when a call is replaced: %s', message => {
+    expect(isCameraControlError(new Error(message))).toBe(true)
+  })
+
   it('keeps a real camera failure fatal', () => {
     expect(isCameraControlError(new Error('No camera available'))).toBe(false)
     expect(isCameraControlError(new Error('Camera session failed to configure'))).toBe(false)

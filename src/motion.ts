@@ -34,3 +34,14 @@ export const overshoot = (tension: number) => (t: number) => {
  * while the field grew and shrank, and could end up off the screen.
  */
 export const entrance = (keyframe: InstanceType<typeof Keyframe>) => Platform.OS === 'web' ? undefined : keyframe
+
+/**
+ * Whether the rows of a Legend List can slide to their new place (its `itemLayoutAnimation`). Reanimated before
+ * 4.7 (Expo SDK 57 and older) holds back the move of a row until its slide starts, and forgets it when
+ * the transition is taken off the row in between, as the list does for every scroll: the row then
+ * stays where it was, over its neighbours. There the rows go to their new place at once.
+ */
+export function canRowsSlide (reanimated: string | undefined) {
+  const [major, minor] = (reanimated ?? '0.0').split('.').map(Number)
+  return major > 4 || (major === 4 && minor >= 7)
+}

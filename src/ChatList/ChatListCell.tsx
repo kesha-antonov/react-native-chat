@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useState } from 'react'
 import { I18nManager, Image, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
-import { GestureDetector, Touchable, useCompetingGestures, usePanGesture } from 'react-native-gesture-handler'
+import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
   Easing,
   FadeIn,
@@ -12,11 +12,11 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated'
-
 import { useChatContext } from '../ChatContext'
 import { selectionHaptic } from '../components/haptics'
 import { Icon } from '../components/Icon'
 import { TypingStatus } from '../components/TypingStatus'
+import { Touchable, useCompetingGestures, usePanGesture } from '../gestures/gestureHandler'
 import { useRowSwipe } from '../gestures/useRowSwipe'
 import { useLabels } from '../hooks/useLabels'
 import { useTheme } from '../hooks/useTheme'

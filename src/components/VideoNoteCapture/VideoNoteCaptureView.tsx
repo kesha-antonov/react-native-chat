@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
-import { GestureDetector, usePinchGesture } from 'react-native-gesture-handler'
+import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -8,7 +8,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated'
-
+import { usePinchGesture } from '../../gestures/gestureHandler'
 import { useLabels } from '../../hooks/useLabels'
 import { VideoRecordingProps } from '../../Models'
 import { FlashIcon, FlipCameraIcon } from '../MediaControls'

@@ -131,8 +131,10 @@ export function createVideoNoteRecorder (videoOutput: any): VideoNoteRecorderCon
 }
 
 // CameraX's own failures of a single control call, as vision-camera's Android side reports them
-// (the Java exception text travels in the message).
-const CAMERA_CONTROL_FAILURE = /CameraControl\$OperationCanceledException|Camera is not active|No flash unit/
+// (the Java exception text travels in the message). By their words as well as the class: a release
+// build renames the class, and each step of a pinch cancels the zoom before it.
+const CAMERA_CONTROL_FAILURE =
+  /CameraControl\$OperationCanceledException|Camera is not active|No flash unit|Cancelled (due to|by) |There is a new .+ being set/
 
 /**
  * A failed zoom, torch or focus call, which leaves the camera session running, as opposed to a

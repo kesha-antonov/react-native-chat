@@ -12,7 +12,18 @@ keywords: ["react-native-chat install"]
 |---|---|---|---|---|---|
 | >= 0.82.0 | >= 19 | >= 15.1 | API 24+ (7.0) | SDK 55+ | >= 5.0 (optional) |
 
-The floor comes from `react-native-gesture-handler` 3, which the library is built on (3.0+ is required; it supports React Native 0.82 and newer). The example app runs Expo SDK 58 with React Native 0.88.
+The chat runs on the versions Expo SDK 57 and 58 install. SDK 55 and 56 need a newer `react-native-keyboard-controller`:
+
+| Expo SDK | React Native | `react-native-gesture-handler` | `react-native-reanimated` | `react-native-keyboard-controller` |
+|---|---|---|---|---|
+| 58 | 0.88 | 3.3 | 4.7 | 1.22 |
+| 57 | 0.86 | 2.32 | 4.5 | 1.21.9 |
+| 56 | 0.85 | 2.31 | 4.3 | 1.21.9 (the SDK installs 1.21.6) |
+| 55 | 0.83 | 2.30 | 4.2 | 1.21.9 (the SDK installs 1.20.7) |
+
+The oldest supported versions are `react-native-gesture-handler` 2.30 and `react-native-keyboard-controller` 1.21.7; gesture-handler 3 works too. On React Native 0.88 use gesture-handler 3, or 2.33.1 and newer: 2.32 does not compile there on iOS.
+
+One thing looks different on Expo SDK 57 and older: with `react-native-reanimated` older than 4.7, messages that make room for a new one or for a reaction jump to their place instead of sliding there.
 
 ---
 
@@ -25,14 +36,14 @@ The floor comes from `react-native-gesture-handler` 3, which the library is buil
 npx expo install @kesha-antonov/react-native-chat react-native-reanimated react-native-gesture-handler react-native-safe-area-context react-native-keyboard-controller
 ```
 
-On Expo SDK 57 and older, `npx expo install` picks `react-native-gesture-handler` 2, which the chat does not run on. Install version 3 by hand, tell Expo not to ask for the older one, and rebuild the app:
+On Expo SDK 55 and 56, `npx expo install` picks a `react-native-keyboard-controller` older than 1.21.7, and the chat crashes on it. Install a newer one by hand, tell Expo not to ask for the older one, and rebuild the app:
 
 ```bash
-npx expo install react-native-gesture-handler@^3
+npx expo install react-native-keyboard-controller@~1.21.9
 ```
 
 ```json
-{ "expo": { "install": { "exclude": ["react-native-gesture-handler"] } } }
+{ "expo": { "install": { "exclude": ["react-native-keyboard-controller"] } } }
 ```
 
 The second block goes into `package.json`.

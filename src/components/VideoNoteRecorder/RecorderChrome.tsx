@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler'
+import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-
+import { usePanGesture } from '../../gestures/gestureHandler'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme } from '../../hooks/useTheme'
 import { CloseIcon, FlashIcon, FlipCameraIcon, PauseIcon, PlayIcon } from '../MediaControls'

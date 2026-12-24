@@ -20,17 +20,16 @@ This means the package threw while it was being loaded, so the import came back 
 <details>
 <summary><strong>"usePanGesture is not a function", "useTapGesture is not a function"</strong></summary>
 
-`react-native-gesture-handler` 2 is installed, and the chat needs 3. On Expo SDK 57 and older, `npx expo install` picks `react-native-gesture-handler` 2, which the chat does not run on. Install version 3 by hand, tell Expo not to ask for the older one, and rebuild the app:
+Versions 6.0.0 to 7.6.0 of the chat need `react-native-gesture-handler` 3, and Expo SDK 57 and older install version 2. Update the chat: 7.7.0 and newer run on both.
 
-```bash
-npx expo install react-native-gesture-handler@^3
-```
+If you installed version 3 by hand to get past this, you can go back to the version your SDK expects: remove `react-native-gesture-handler` from `expo.install.exclude` in `package.json`, run `npx expo install --fix`, and rebuild the app.
 
-```json
-{ "expo": { "install": { "exclude": ["react-native-gesture-handler"] } } }
-```
+</details>
 
-The second block goes into `package.json`.
+<details>
+<summary><strong>"Element type is invalid" from ReanimatedScrollBridge when a chat opens</strong></summary>
+
+`react-native-keyboard-controller` is older than 1.21.7. Expo SDK 55 and 56 install such a version: see [Expo projects](./installation.md#expoprojects) for how to get a newer one, then rebuild the app.
 
 </details>
 
