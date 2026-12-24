@@ -1,5 +1,5 @@
 import React, { useContext, useMemo } from 'react'
-import { Platform, View } from 'react-native'
+import { Platform, ScrollViewProps, View } from 'react-native'
 import { KeyboardAwareLegendList } from '@legendapp/list/keyboard'
 import { AnimatedLegendList } from '@legendapp/list/reanimated'
 import Animated, { useAnimatedRef, useAnimatedStyle, useDerivedValue, useSharedValue } from 'react-native-reanimated'
@@ -47,6 +47,14 @@ import { useViewabilityPairs } from './viewability'
 
 // An offset no keyboard comes up to: nothing of one is left for the list to make room for by itself.
 const OUT_OF_THE_KEYBOARDS_REACH = 1e6
+
+// Legend List asks its scroll view for an event every 0 ms, which React Native Web takes for one as the
+// scroll starts and one as it ends: no row was drawn in between. With a scroll view of its own the
+// animated list asks for one every millisecond. iOS and Android must not get the prop, not even as
+// `undefined`: it takes the place of the scroll view the keyboard-aware list comes with.
+const WEB_SCROLL_VIEW = {
+  renderScrollComponent: (props: ScrollViewProps) => <Animated.ScrollView {...props} />,
+}
 
 export * from './types'
 
@@ -348,6 +356,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       itemLayoutAnimation={listCellTransition}
       sharedValues={sharedValues}
       refScrollView={scrollRef}
+      {...Platform.OS === 'web' ? WEB_SCROLL_VIEW : undefined}
       style={styles.list}
       ListEmptyComponent={renderChatEmpty}
       ListHeaderComponent={ListHeaderComponent}
