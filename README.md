@@ -92,6 +92,15 @@ That is the whole setup - everything else is optional. Bare React Native project
 
 ## Features
 
+<!-- chat-showcase:start -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/v7.7.0/media/features-light.gif" />
+    <img width="760" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/v7.7.0/media/features-dark.gif" alt="A chat with an assistant, opened on a big waving emoji and quick replies: a long press adds a heart reaction, a swipe quotes the message in the composer, the reply is sent and its ticks turn to read, the assistant's answer streams in word by word with a link preview, a held mic sends a voice note, a round video note is filmed and sent, a photo is picked from the attachment sheet, then the same chat switches to the dark theme. Beside it, the features list and the other built-in features" />
+  </picture>
+</p>
+<!-- chat-showcase:end -->
+
 - 💬 **[Chat list](https://kesha-antonov.com/react-native-chat/chat-list)** - the list of chats with search, selection actions, archive, swipe to archive and draggable pinned chats; plug in your backend
 - 🌗 **[Dark mode & theming](https://kesha-antonov.com/react-native-chat/theming)** - full light/dark token system, switchable at runtime
 - 🤖 **[Streaming AI messages](https://kesha-antonov.com/react-native-chat/streaming-ai-messages)** - token-by-token replies with a typing caret and stop control
@@ -110,6 +119,32 @@ That is the whole setup - everything else is optional. Bare React Native project
 - 📝 **[TypeScript](https://kesha-antonov.com/react-native-chat/guides#typescript)** - complete definitions, generic over your message type
 
 Actively maintained, New Architecture ready, built for the latest Reanimated / Gesture Handler. [All features, with a demo](https://kesha-antonov.com/react-native-chat#features).
+
+### Screenshots
+
+<p align="center">
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/chat-list-light.png" alt="Chat list with unread badges, pins, mutes and swipe-to-archive" />
+  &nbsp;
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/group-chat-light.png" alt="Group chat with names, avatars, a photo, a file, a reply and reactions" />
+  &nbsp;
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/reactions-picker.png" alt="Long-press menu with the quick reactions bar" />
+</p>
+
+<p align="center">
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/emoji-keyboard.png" alt="Built-in emoji keyboard in place of the system keyboard" />
+  &nbsp;
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/attachment-sheet.png" alt="Attachment menu with the photo grid, two photos picked and a caption field" />
+  &nbsp;
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/link-preview-big-emoji.png" alt="Link preview cards and an emoji-only message shown large" />
+</p>
+
+<p align="center">
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/chat-list-dark.png" alt="Chat list in the dark theme" />
+  &nbsp;
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/group-chat-dark.png" alt="The same group chat in the dark theme" />
+  &nbsp;
+  <img width="200" src="https://raw.githubusercontent.com/kesha-antonov/react-native-chat/main/media/reactions-emoji-browser.png" alt="The expanded reactions grid with search and tabs" />
+</p>
 
 ## Documentation
 
