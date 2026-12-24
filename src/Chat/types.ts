@@ -148,6 +148,8 @@ export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<Messa
   textInputProps?: Partial<React.ComponentProps<typeof TextInput>>
   /* Force send button */
   isSendButtonAlwaysVisible?: boolean
+  /* Keep the attachment button while there is text; by default it steps aside */
+  isAttachButtonAlwaysVisible?: boolean
   /* Image style */
   imageStyle?: StyleProp<ViewStyle>
   /**
