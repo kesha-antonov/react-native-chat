@@ -127,4 +127,12 @@ export const de: Partial<ChatLabels> = {
   seek: 'Spulen',
   sendVideoMessage: 'Videonachricht senden',
   startRecording: 'Aufnahme starten',
+  photo: 'Foto',
+  downloadPhoto: 'Foto herunterladen',
+  cancelUpload: 'Upload abbrechen',
+  cancelDownload: 'Download abbrechen',
+  statusSending: 'Wird gesendet',
+  statusSent: 'Gesendet',
+  statusRead: 'Gelesen',
+  statusFailed: 'Nicht gesendet',
 }

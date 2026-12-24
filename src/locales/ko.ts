@@ -127,4 +127,12 @@ export const ko: Partial<ChatLabels> = {
   seek: '재생 위치',
   sendVideoMessage: '동영상 메시지 보내기',
   startRecording: '녹화 시작',
+  photo: '사진',
+  downloadPhoto: '사진 다운로드',
+  cancelUpload: '업로드 취소',
+  cancelDownload: '다운로드 취소',
+  statusSending: '보내는 중',
+  statusSent: '보냄',
+  statusRead: '읽음',
+  statusFailed: '전송되지 않음',
 }

@@ -127,4 +127,12 @@ export const ja: Partial<ChatLabels> = {
   seek: '再生位置',
   sendVideoMessage: 'ビデオメッセージを送信',
   startRecording: '録画を開始',
+  photo: '写真',
+  downloadPhoto: '写真をダウンロード',
+  cancelUpload: 'アップロードをキャンセル',
+  cancelDownload: 'ダウンロードをキャンセル',
+  statusSending: '送信中',
+  statusSent: '送信済み',
+  statusRead: '既読',
+  statusFailed: '未送信',
 }

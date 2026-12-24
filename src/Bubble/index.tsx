@@ -15,6 +15,7 @@ import { useBubbleLayout } from './layout'
 import { hiddenStyle, PressableBubbleRow } from './PressableBubbleRow'
 import { createBubbleStyles } from './styles'
 import { BubbleProps } from './types'
+import { useMessageGroupLabel } from './useMessageGroupLabel'
 
 export * from './types'
 export type { PressableBubbleRowProps } from './PressableBubbleRow'
@@ -41,6 +42,7 @@ export const Bubble = <TMessage extends IMessage = IMessage>(props: BubbleProps<
   const styles = useThemedStyles(createBubbleStyles)
   const layout = useBubbleLayout(props)
   const menu = useBubbleMenu()
+  const groupLabel = useMessageGroupLabel(props, layout.statusKind)
   const {
     visualPosition,
     maxWidth,
@@ -139,7 +141,7 @@ export const Bubble = <TMessage extends IMessage = IMessage>(props: BubbleProps<
     // `rowSurface` spans the whole message row, so a long-press in the empty
     // space beside the bubble opens the picker too.
     return (
-      <Animated.View style={containerStyleList}>
+      <Animated.View {...groupLabel} style={containerStyleList}>
         <PressableBubbleRow
           isGestureEnabled={isGestureEnabled}
           isLifted={menu.isOriginalHidden}
@@ -176,7 +178,7 @@ export const Bubble = <TMessage extends IMessage = IMessage>(props: BubbleProps<
   // Default path: unchanged behaviour for existing users, preserving
   // touchableProps, native press feedback, and the onLongPressMessage callback.
   return (
-    <View style={containerStyleList}>
+    <View {...groupLabel} style={containerStyleList}>
       <View style={wrapperStyleList}>
         {isGestureEnabled
           ? (

@@ -127,4 +127,12 @@ export const hi: Partial<ChatLabels> = {
   seek: 'आगे-पीछे करें',
   sendVideoMessage: 'वीडियो संदेश भेजें',
   startRecording: 'रिकॉर्डिंग शुरू करें',
+  photo: 'फ़ोटो',
+  downloadPhoto: 'फ़ोटो डाउनलोड करें',
+  cancelUpload: 'अपलोड रद्द करें',
+  cancelDownload: 'डाउनलोड रद्द करें',
+  statusSending: 'भेजा जा रहा है',
+  statusSent: 'भेजा गया',
+  statusRead: 'पढ़ा गया',
+  statusFailed: 'नहीं भेजा गया',
 }

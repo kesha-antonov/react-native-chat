@@ -127,4 +127,12 @@ export const ru: Partial<ChatLabels> = {
   seek: 'Перемотка',
   sendVideoMessage: 'Отправить видеосообщение',
   startRecording: 'Начать запись',
+  photo: 'Фото',
+  downloadPhoto: 'Скачать фото',
+  cancelUpload: 'Отменить отправку',
+  cancelDownload: 'Отменить загрузку',
+  statusSending: 'Отправляется',
+  statusSent: 'Отправлено',
+  statusRead: 'Прочитано',
+  statusFailed: 'Не отправлено',
 }

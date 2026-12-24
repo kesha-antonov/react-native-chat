@@ -127,4 +127,12 @@ export const id: Partial<ChatLabels> = {
   seek: 'Geser posisi',
   sendVideoMessage: 'Kirim pesan video',
   startRecording: 'Mulai merekam',
+  photo: 'Foto',
+  downloadPhoto: 'Unduh foto',
+  cancelUpload: 'Batalkan unggahan',
+  cancelDownload: 'Batalkan unduhan',
+  statusSending: 'Mengirim',
+  statusSent: 'Terkirim',
+  statusRead: 'Dibaca',
+  statusFailed: 'Tidak terkirim',
 }
