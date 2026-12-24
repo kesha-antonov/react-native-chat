@@ -16,6 +16,7 @@ interface UseTakePreviewActionsOptions {
   meter: RecordingMeter
   preview: VoiceRecordingPreview | null
   setPreview: (preview: VoiceRecordingPreview | null) => void
+  setIsSending: (isSending: boolean) => void
   setIsLocked: (isLocked: boolean) => void
   setIsResuming: (isResuming: boolean) => void
   clipsRef: RefObject<VoiceClip[]>
@@ -44,6 +45,7 @@ export function useTakePreviewActions ({
   meter,
   preview,
   setPreview,
+  setIsSending,
   setIsLocked,
   setIsResuming,
   clipsRef,
@@ -86,6 +88,7 @@ export function useTakePreviewActions ({
       return
 
     setPreview(null)
+    setIsSending(true)
     const paused = clipsRef.current
     const clips = trimmedClips()
     clipsRef.current = []
@@ -115,11 +118,13 @@ export function useTakePreviewActions ({
       })
       .finally(() => {
         discardFiles(kept)
+        if (mountedRef.current)
+          setIsSending(false)
         workRef.current = null
       })
     workRef.current = work
     await work.catch(() => {})
-  }, [preview, onSend, config, trimmedClips, clipsRef, trimRef, isTrimmed, isViewOnceRef, setPreview, workRef, mountedRef, cancelledRef, filesRef, discardFiles])
+  }, [preview, onSend, config, trimmedClips, clipsRef, trimRef, isTrimmed, isViewOnceRef, setPreview, setIsSending, workRef, mountedRef, cancelledRef, filesRef, discardFiles])
 
   // Resume: cut the take to the handles, then record onto its end.
   const resume = useCallback(() => {

@@ -94,6 +94,8 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
   const [activeTab, setActiveTab] = useState<AttachmentTab>(initialTab)
   const [selected, setSelected] = useState<GalleryAsset[]>([])
   const [caption, setCaption] = useState('')
+  // What Send takes: a photo or letters may come together with the press on it, before a render.
+  const draft = useRef<{ selected: GalleryAsset[], caption: string }>({ selected: [], caption: '' })
   const [location, setLocation] = useState<CurrentLocation | 'locating' | null>(null)
   const locationRequest = useRef<object | null>(null)
   const isLocationOpen = useRef(false)
@@ -127,6 +129,9 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
         setCaption('')
     }
   }
+  useLayoutEffect(() => {
+    draft.current = { selected: [], caption: '' }
+  }, [isMounted])
 
   const isGridTab = activeTab === 'gallery' && hasGrid
   const gallery = useGallery(isMounted && isGridTab)
@@ -243,20 +248,27 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
   }, [location, closeThen, sendPicked, fetchLocation])
 
   const toggleAsset = useCallback((asset: GalleryAsset) => {
-    setSelected(previous => previous.some(item => item.id === asset.id)
+    const previous = draft.current.selected
+    draft.current.selected = previous.some(item => item.id === asset.id)
       ? previous.filter(item => item.id !== asset.id)
-      : [...previous, asset])
+      : [...previous, asset]
+    setSelected(draft.current.selected)
+  }, [])
+  const changeCaption = useCallback((text: string) => {
+    draft.current.caption = text
+    setCaption(text)
   }, [])
 
   const sendSelection = useCallback(() => {
-    const picks = selected
-    const text = caption
+    const { selected: picks, caption: text } = draft.current
+    if (!picks.length)
+      return
     closeThen(() => {
       Promise.all(picks.map(toPickedAttachment))
         .then(attachments => sendPicked(attachments, text))
         .catch(() => {})
     })
-  }, [selected, caption, closeThen, sendPicked])
+  }, [closeThen, sendPicked])
 
   const keyboard = useReanimatedKeyboardAnimation()
   const fallbackKeyboard = useSharedValue(0)
@@ -342,7 +354,7 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
           <CaptionBar
             count={selected.length}
             caption={caption}
-            onChangeCaption={setCaption}
+            onChangeCaption={changeCaption}
             onSend={sendSelection}
             captionShown={captionShown}
             keyboardHeight={keyboardHeight}

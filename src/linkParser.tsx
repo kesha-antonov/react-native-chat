@@ -88,10 +88,11 @@ const DEFAULT_MATCHERS: LinkMatcher[] = [
   },
   {
     type: 'phone',
-    // Up to 15 digits (the longest international number) in any grouping, on one line: a pattern
-    // of a few fixed groups cut longer numbers short, and a tap dialled the wrong one. Not up
-    // to a `:` and a digit, which is a time after a date.
-    pattern: /\+?\(?\d(?:[ \t\u00A0.\-()]{0,2}\d){2,14}(?![A-Za-z0-9_]|\.[a-z]{2,4}|:\d)/gi,
+    // 5 to 15 digits in any grouping, on one line. Fewer are a year, a price or a room number, by
+    // the measure Android's own links go by. 15 is the longest international number: a pattern of a
+    // few fixed groups cut longer ones short, and a tap dialled the wrong one. Not up to a `:` and
+    // a digit, which is a time after a date.
+    pattern: /\+?\(?\d(?:[ \t\u00A0.\-()]{0,2}\d){4,14}(?![A-Za-z0-9_]|\.[a-z]{2,4}|:\d)/gi,
     notPrecededBy: /[A-Za-z0-9_]/,
     getLinkUrl: (text: string) => {
       const cleaned = text.replace(/[\s.()\-]/g, '')

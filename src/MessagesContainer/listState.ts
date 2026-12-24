@@ -1,4 +1,5 @@
-import { RefObject, useCallback } from 'react'
+import { RefObject, useCallback, useEffect } from 'react'
+import { useSharedValue } from 'react-native-reanimated'
 
 import { AnimatedList } from './types'
 
@@ -6,8 +7,12 @@ import { AnimatedList } from './types'
 export interface ListState {
   positionByKey: (key: string) => number | undefined
   listenToPosition: (key: string, callback: (position: number) => void) => () => void
-  listen: (type: 'totalSize', callback: (value: number) => void) => () => void
+  listen: {
+    (type: 'totalSize', callback: (value: number) => void): () => void
+    (type: 'isFollowingEnd', callback: (value: boolean) => void): () => void
+  }
   sizes: Map<string, number>
+  /** The list goes to its end by itself, or stays there. The user scrolling away ends it. */
   isFollowingEnd: boolean
   isAtEnd: boolean
   isNearEnd: boolean
@@ -28,4 +33,19 @@ export function useListState (forwardRef: RefObject<AnimatedList | null> | undef
   return useCallback((): ListState | undefined =>
     (forwardRef?.current as unknown as { getState?: () => ListState } | null)?.getState?.()
   , [forwardRef])
+}
+
+/** `isFollowingEnd` for the UI thread. */
+export function useFollowingEnd (isListLaidOut: boolean, listState: () => ListState | undefined) {
+  const isFollowingEnd = useSharedValue(false)
+  useEffect(() => {
+    const state = isListLaidOut ? listState() : undefined
+    if (!state)
+      return
+    isFollowingEnd.set(state.isFollowingEnd)
+    return state.listen('isFollowingEnd', value => {
+      isFollowingEnd.set(value)
+    })
+  }, [isListLaidOut, listState, isFollowingEnd])
+  return isFollowingEnd
 }

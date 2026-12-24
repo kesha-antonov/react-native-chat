@@ -47,6 +47,47 @@ Chat props ──► ChatStores (created once per Chat)
 `Chat` writes props into the stores; it does not re-render on store changes. Each leaf subscribes
 to the smallest slice it draws.
 
+## The keyboard and the list
+
+One shared value, the chat's `lift` (`components/keyboardLift.tsx`), says how far the composer is up:
+the keyboard's height or that of the panel in its place, whichever is more. Nothing else moves the
+composer or the list for a keyboard. The keyboard-aware list is only told what room to make.
+
+- **The rows move with the composer, in the same commit.** A list that fills its space is scrolled by
+  the lift (`useLiftScroll`). One with blank space above its rows, or none measured yet, has nothing
+  to scroll and goes up as a whole with its frame (`planListLift`, `ListFrame`).
+- **On iOS the whole way is one change, made in the event that the keyboard sets out with.** UIKit
+  animates what changes there with the keyboard's own curve. A tick later is too late: it jumps.
+- **Reanimated holds changes back between a commit of React's and its mount**, and React's next commit
+  takes them along. So `useKeyboardLift` moves a hidden probe first, and follows the keyboard frame by
+  frame when that did not get through. On Android it always does.
+- **On iOS the keyboard's `progress` and `height` are at their end as soon as it sets out.** For "is it
+  still on its way" read `isMoving`.
+- **A press that sends the keyboard away and changes the screen goes through `dismissKeyboardThen`.**
+  A commit of React's right then would hold the lift back.
+- **A raised list is moved by its layout (`bottom`), not by a transform.** iOS 26 blurs a list under a
+  navigation bar and does not hear of a transform.
+- **Shared values that must change together are set outside a mapper run**, in a
+  `requestAnimationFrame` callback: during one, the style takes the first of them a frame early.
+- **While the lift is under way nothing else may scroll the list to its end.** As soon as a row is
+  measured the engine sends it there with the platform's animation, which on Android takes turns with
+  ours: `leaveEndToLift` drops that scroll where it goes no further than the lift does.
+- **The list hears of its rows' new height some frames after it has scrolled by it.** `planLiftScroll`
+  does not stop such a scroll at the end it knows of.
+- **On iOS and Android the first draw goes the whole distance.** Rows drawn after loading are measured
+  above the newest message, and the list jumped for a frame.
+
+## Right to left
+
+React Native mirrors `row`, `left` and `right`, one-sided borders and a text's `textAlign` in an app
+that is right-to-left itself, and nothing in one that is not. So there are two questions:
+
+- **`useIsMirrored()`: does this component have to mirror its own layout?** For styles.
+- **`useIsRTL()`: does the chat read right-to-left?** For what is computed in screen coordinates, such
+  as a translation, which React Native never mirrors.
+- A drawing made of borders and `left` says `direction: 'ltr'`, and so does a layer placed by measured
+  coordinates (`ContextMenu`), which tells what it holds with `NativeRTLContext`.
+
 ## Migration plan
 
 Each phase lands as its own commits with the gate green, benchmarked where it touches scrolling.

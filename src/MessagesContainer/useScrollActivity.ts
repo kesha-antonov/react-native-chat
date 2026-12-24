@@ -3,6 +3,9 @@ import { useSharedValue } from 'react-native-reanimated'
 
 import { useScrollGatedOpacity } from './components/DayAnimated/useScrollGatedOpacity'
 
+// A finger that stops a fling comes down with its end, or right after it.
+const FLING_STOPPED_MS = 50
+
 /**
  * Whether a finger or a fling is moving the list, from the list's drag and momentum events,
  * and the floating day header's fade that follows it.
@@ -26,7 +29,10 @@ export function useScrollActivity () {
     dragEndedAtRef.current = Date.now()
     isScrollActive.set(false)
   }, [isScrollActive])
+  // When the last fling ended; in the future while it runs.
+  const flingEndedAtRef = useRef(0)
   const onMomentumScrollEnd = useCallback(() => {
+    flingEndedAtRef.current = Math.min(flingEndedAtRef.current, Date.now())
     isScrollActive.set(false)
   }, [isScrollActive])
 
@@ -34,9 +40,12 @@ export function useScrollActivity () {
   // following a new one) start momentum on Android without ever ending it, which left the
   // header up for good.
   const onMomentumScrollBegin = useCallback(() => {
-    if (Date.now() - dragEndedAtRef.current < 300)
+    if (Date.now() - dragEndedAtRef.current < 300) {
+      flingEndedAtRef.current = Infinity
       isScrollActive.set(true)
+    }
   }, [isScrollActive])
+  const isFlung = useCallback(() => Date.now() - flingEndedAtRef.current < FLING_STOPPED_MS, [])
 
   return {
     isScrollActive,
@@ -45,5 +54,6 @@ export function useScrollActivity () {
     onScrollEndDrag,
     onMomentumScrollBegin,
     onMomentumScrollEnd,
+    isFlung,
   }
 }

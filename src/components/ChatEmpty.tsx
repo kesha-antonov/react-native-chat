@@ -26,9 +26,12 @@ export function ChatEmpty ({ greeting = '👋', onPressGreeting }: ChatEmptyProp
   const labels = useLabels()
 
   return (
-    <View style={styles.card} testID='chat-empty'>
-      <Text style={[styles.text, styles.title]}>{labels.emptyChatTitle}</Text>
-      {!!greeting && <Text style={styles.text}>{labels.emptyChatText}</Text>}
+    <View style={styles.card} testID='chat-empty' pointerEvents='box-none'>
+      {/* A tap beside the greeting is one on the chat: it closes the keyboard. */}
+      <View pointerEvents='none'>
+        <Text style={[styles.text, styles.title]}>{labels.emptyChatTitle}</Text>
+        {!!greeting && <Text style={styles.text}>{labels.emptyChatText}</Text>}
+      </View>
       {!!greeting && (
         <Pressable
           onPress={() => onPressGreeting?.(greeting)}

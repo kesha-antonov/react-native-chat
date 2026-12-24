@@ -5,6 +5,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated'
 import { Icon } from '../components/Icon'
 import { TrashIcon } from '../components/MediaControls'
 import { RecordedVoicePreview, VoiceRecordingPreview, formatElapsed } from '../components/VoiceMessageInput'
+import { useIsMirrored } from '../hooks/useIsMirrored'
 import { useIsRTL } from '../hooks/useIsRTL'
 import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
@@ -25,10 +26,11 @@ interface TakePreviewBarProps {
 export function TakePreviewBar ({ voicePreview, videoPreview, onDelete, onTrimVoice }: TakePreviewBarProps) {
   const styles = useThemedStyles(createStyles)
   const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
   const labels = useLabels()
 
   return (
-    <View style={[styles.recordingBar, styles.previewBar, isRTL && styles.rowReverse]}>
+    <View style={[styles.recordingBar, styles.previewBar, isMirrored && styles.rowReverse]}>
       {/* The delete button pops in once the circle has shrunk away. */}
       <Animated.View entering={ZoomIn.delay(150).duration(150)}>
         <Pressable

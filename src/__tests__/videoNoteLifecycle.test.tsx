@@ -4,6 +4,7 @@ import { act, render } from '@testing-library/react-native'
 import { VideoNoteSession, useVideoNoteSession } from '../components/VideoNoteCapture'
 import { RecordingCallbacks, VideoNoteRecorderController, createVideoNoteRecorder } from '../components/visionCamera'
 import { VideoRecordingProps } from '../Models'
+import { Store, createStore } from '../store'
 
 // What the camera view was last rendered with: the session hands it the ref it records through
 // and the callback that says the camera is up.
@@ -11,6 +12,7 @@ const mockCamera = {
   props: null as null | {
     cameraRef: React.RefObject<VideoNoteRecorderController | null>
     onReady: () => void
+    isPaused?: boolean
   },
 }
 
@@ -113,8 +115,12 @@ describe('round video note session', () => {
   let now = 0
   const holder: { session: VideoNoteSession | null } = { session: null }
 
-  function Harness ({ config, onSend }: { config?: VideoRecordingProps, onSend: jest.Mock }) {
-    const session = useVideoNoteSession({ config, onSend })
+  function Harness ({ config, onSend, elapsedStore }: {
+    config?: VideoRecordingProps
+    onSend: jest.Mock
+    elapsedStore?: Store<number>
+  }) {
+    const session = useVideoNoteSession({ config, onSend, elapsedStore })
     useLayoutEffect(() => {
       holder.session = session
     })
@@ -186,6 +192,22 @@ describe('round video note session', () => {
     expect(calls).toEqual(['start', 'stop'])
     expect(onSend).toHaveBeenCalledTimes(1)
     expect(onSend).toHaveBeenCalledWith({ video: 'file:///cache/note.mov', videoNote: true, duration: 2 }, false)
+    await view.unmount()
+  })
+
+  // The composer's meter keeps the last take's time, voice or video, for the bar that lingers
+  // after a cancel: the next round note showed it until its camera was up.
+  it('shows a new take from zero while the camera still opens', async () => {
+    const elapsedStore = createStore(18000)
+    const view = await render(<Harness onSend={jest.fn()} elapsedStore={elapsedStore} />)
+
+    await act(async () => {
+      session().start()
+    })
+
+    expect(session().isActive).toBe(true)
+    expect(session().isCapturing).toBe(false)
+    expect(elapsedStore.get()).toBe(0)
     await view.unmount()
   })
 
@@ -362,6 +384,120 @@ describe('round video note session', () => {
     })
     expect(onSend).toHaveBeenCalledWith({ video: 'file:///cache/note.mov', videoNote: true, duration: 2 }, false)
     await view.unmount()
+  })
+
+  // The circle went from the frame it was paused on back to the live camera to fly off or close.
+  it.each([
+    ['sent', false],
+    ['deleted', true],
+  ])('holds the frame of a paused take that is %s until the circle is gone', async (_, isCancelled) => {
+    const { controller, takes } = createController()
+    const view = await render(<Harness onSend={jest.fn()} />)
+
+    await record(controller)
+    expect(mockCamera.props?.isPaused).toBe(false)
+    await act(async () => {
+      session().pause?.()
+    })
+    expect(mockCamera.props?.isPaused).toBe(true)
+
+    await act(async () => {
+      session().finish(isCancelled)
+    })
+    expect(mockCamera.props?.isPaused).toBe(true)
+    await act(async () => {
+      takes[0].onRecordingFinished({ path: '/cache/note.mov' })
+    })
+    expect(session().isActive).toBe(false)
+    expect(mockCamera.props?.isPaused).toBe(true)
+
+    await record(controller)
+    expect(mockCamera.props?.isPaused).toBe(false)
+    await view.unmount()
+  })
+
+  it('lets the camera run again when a paused take goes on', async () => {
+    const { controller } = createController()
+    const view = await render(<Harness onSend={jest.fn()} />)
+
+    await record(controller)
+    await act(async () => {
+      session().pause?.()
+    })
+    await act(async () => {
+      session().resume?.()
+    })
+    expect(mockCamera.props?.isPaused).toBe(false)
+    await view.unmount()
+  })
+
+  describe('at its time limit', () => {
+    /** Records until the time runs out; the file is not written yet. */
+    const recordToTheLimit = async (controller: VideoNoteRecorderController) => {
+      await record(controller, 60000)
+      await act(async () => {
+        await new Promise(resolve => setTimeout(resolve, 120))
+      })
+    }
+
+    // The composer took the take for over until the file was written, and showed its field for that long.
+    it('opens the preview at once, before the file is written', async () => {
+      const { controller, calls, takes } = createController()
+      const view = await render(<Harness onSend={jest.fn()} />)
+
+      await recordToTheLimit(controller)
+      expect(calls).toEqual(['start', 'stop'])
+      const whileWritten = {
+        isActive: session().isActive, buttonPhase: session().buttonPhase, preview: session().preview,
+      }
+      expect(whileWritten).toEqual({ isActive: true, buttonPhase: 'preview', preview: { durationMs: 60000 } })
+
+      await act(async () => {
+        takes[0].onRecordingFinished({ path: '/cache/note.mov' })
+      })
+      expect({
+        isActive: session().isActive, buttonPhase: session().buttonPhase, preview: session().preview,
+      }).toEqual(whileWritten)
+      await view.unmount()
+    })
+
+    it('sends the take once the file is written, when send was pressed before that', async () => {
+      const onSend = jest.fn()
+      const { controller, calls, takes } = createController()
+      const view = await render(<Harness onSend={onSend} />)
+
+      await recordToTheLimit(controller)
+      await act(async () => {
+        session().send()
+      })
+      expect(onSend).not.toHaveBeenCalled()
+
+      await act(async () => {
+        takes[0].onRecordingFinished({ path: '/cache/note.mov' })
+      })
+      expect(calls).toEqual(['start', 'stop'])
+      expect(onSend).toHaveBeenCalledTimes(1)
+      expect(onSend).toHaveBeenCalledWith({ video: 'file:///cache/note.mov', videoNote: true, duration: 60 }, false)
+      await view.unmount()
+    })
+
+    // The button is the one being held until the preview's bar is drawn in its place.
+    it('stays in the preview when the finger lets go of the button right then', async () => {
+      const onSend = jest.fn()
+      const { controller, takes } = createController()
+      const view = await render(<Harness onSend={onSend} />)
+
+      await recordToTheLimit(controller)
+      await act(async () => {
+        session().finish(false)
+      })
+      await act(async () => {
+        takes[0].onRecordingFinished({ path: '/cache/note.mov' })
+      })
+      expect(onSend).not.toHaveBeenCalled()
+      expect(session().buttonPhase).toBe('preview')
+      await view.unmount()
+    })
   })
 
   it('hands the recording quality to the camera view', async () => {

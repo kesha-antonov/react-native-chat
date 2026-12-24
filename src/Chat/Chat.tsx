@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChatContext } from '../ChatContext'
 import { createComposerPanelsStore } from '../components/composerPanels'
 import { CustomRenderer } from '../components/CustomRenderer'
-import { KeyboardLifted, KeyboardLiftContext, useKeyboardLift } from '../components/keyboardLift'
+import { KeyboardLifted, KeyboardLiftContext, KeyboardLiftProbe, useKeyboardLift } from '../components/keyboardLift'
 import { MediaViewerProps } from '../components/mediaViewer/MediaViewer'
 import { MediaViewerHost } from '../components/mediaViewer/MediaViewerHost'
 import { TextHighlightContext } from '../components/textHighlight'
@@ -258,7 +258,7 @@ export function Chat<TMessage extends IMessage = IMessage> (
                   isUsernameVisible={isUsernameVisible}
                   sendGreeting={sendGreeting}
                 />
-                <KeyboardLifted>
+                <KeyboardLifted viewRef={keyboardLift.composerRef}>
                   {isSelectionBarShown && (
                     <ChatSelectionBar<TMessage>
                       store={selectionStore}
@@ -281,6 +281,7 @@ export function Chat<TMessage extends IMessage = IMessage> (
                     {inputToolbarFragment}
                   </View>
                 </KeyboardLifted>
+                <KeyboardLiftProbe viewRef={keyboardLift.probe.ref} place={keyboardLift.probe.place} />
                 <MediaViewerHost
                   gallery={mediaGallery}
                   renderPage={props.renderMediaViewerPage as MediaViewerProps['renderPage']}

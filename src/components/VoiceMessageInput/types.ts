@@ -17,6 +17,8 @@ export interface VoiceRecordingPreview {
 /** Live recording state surfaced to the InputToolbar so it can render the bar. */
 export interface VoiceRecordingState {
   active: boolean
+  /** Released to be sent, with its file still being written: unmounted now, the input would drop it. */
+  isSending?: boolean
   locked: boolean
   elapsed: number
   /** Released here, the take would be cancelled. */

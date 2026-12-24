@@ -27,8 +27,7 @@ export function useModeMorph (mode: 'voice' | 'video') {
   return modeSV
 }
 
-interface ModeButtonProps {
-  gesture: ReturnType<typeof useRecordGesture>
+interface ModeButtonProps extends ReturnType<typeof useRecordGesture> {
   /** 1 while the button shows, 0 while it hides under the big circle. */
   buttonShown: SharedValue<number>
   modeSV: SharedValue<number>
@@ -37,7 +36,7 @@ interface ModeButtonProps {
 }
 
 /** The 36pt button a take is held on, with its mic and camera icons. */
-export function ModeButton ({ gesture, buttonShown, modeSV, isVideo, styles }: ModeButtonProps) {
+export function ModeButton ({ gesture, touchHandlers, buttonShown, modeSV, isVideo, styles }: ModeButtonProps) {
   // Hidden under the big circle while a take records, back once it has left.
   const buttonStyle = useAnimatedStyle(() => ({
     opacity: buttonShown.value,
@@ -56,6 +55,7 @@ export function ModeButton ({ gesture, buttonShown, modeSV, isVideo, styles }: M
   return (
     <GestureDetector gesture={gesture}>
       <Animated.View
+        {...touchHandlers}
         accessibilityRole='button'
         accessibilityLabel={isVideo ? 'record video message' : 'record voice message'}
         style={[styles.button, buttonStyle]}

@@ -67,8 +67,13 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
     color: theme.colors.placeholder,
   },
   // Flush banner: full-bleed inside the bar, sharing the bar background with a
-  // bottom hairline, so it reads as the composer growing a header.
+  // bottom hairline, so it reads as the composer growing a header. Absolute, so it
+  // lays out at its full height whatever the bar's is as it opens.
   container: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',

@@ -4,7 +4,7 @@ import { Pressable, Text, View } from 'react-native'
 import { Icon } from '../../components/Icon'
 import { PinIcon } from '../../components/MediaControls'
 import { Spinner } from '../../components/Spinner'
-import { useIsRTL } from '../../hooks/useIsRTL'
+import { useIsMirrored } from '../../hooks/useIsMirrored'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
 import { formatLabel } from '../../i18n'
@@ -28,7 +28,7 @@ export function TabPanel ({ activeTab, location, onSendLocation, hasGrid, galler
   const styles = useThemedStyles(createStyles)
   const theme = useTheme()
   const labels = useLabels()
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
 
   if (activeTab === 'location') {
     const subtitle = location === 'locating' || location == null
@@ -37,13 +37,13 @@ export function TabPanel ({ activeTab, location, onSendLocation, hasGrid, galler
         ? (location.accuracy ? formatLabel(labels.attachLocationAccuracy, { meters: Math.round(location.accuracy) }) : '')
         : location.status === 'denied' ? labels.attachLocationDenied : labels.attachLocationUnavailable
     return (
-      <Pressable onPress={onSendLocation} style={[styles.locationRow, isRTL && styles.rowReverse]} accessibilityRole='button' accessibilityLabel={labels.attachSendLocation}>
+      <Pressable onPress={onSendLocation} style={[styles.locationRow, isMirrored && styles.rowReverse]} accessibilityRole='button' accessibilityLabel={labels.attachSendLocation}>
         <View style={styles.locationIcon}>
           <Icon name='location' color='#FFFFFF' size={24} fallback={<PinIcon color='#FFFFFF' size={24} />} />
         </View>
         <View style={styles.locationText}>
-          <Text style={[styles.locationTitle, isRTL && styles.textRTL]} numberOfLines={1}>{labels.attachSendLocation}</Text>
-          {!!subtitle && <Text style={[styles.locationSubtitle, isRTL && styles.textRTL]} numberOfLines={2}>{subtitle}</Text>}
+          <Text style={[styles.locationTitle, isMirrored && styles.textRTL]} numberOfLines={1}>{labels.attachSendLocation}</Text>
+          {!!subtitle && <Text style={[styles.locationSubtitle, isMirrored && styles.textRTL]} numberOfLines={2}>{subtitle}</Text>}
         </View>
         {/* No spinner: "Locating…" under the title is the whole fetching state. */}
       </Pressable>

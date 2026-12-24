@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native'
 import { normalizeColorScheme } from '../hooks/useColorScheme'
 import { resolveLabels } from '../i18n'
 import { IMessage } from '../Models'
-import { isRTLLocale } from '../rtl'
+import { resolveIsRTL } from '../rtl'
 import { resolveTheme } from '../Theme'
 import { ChatProps } from './types'
 
@@ -39,7 +39,7 @@ export function useChatContextValue<TMessage extends IMessage> ({
   )
 
   const isRTL = useMemo(
-    () => forceRTL ?? isRTLLocale(locale),
+    () => resolveIsRTL(locale, forceRTL),
     [forceRTL, locale]
   )
 

@@ -1,5 +1,6 @@
-import React, { useCallback, useMemo } from 'react'
+import React, { ComponentProps, useCallback, useDeferredValue, useMemo } from 'react'
 import { View } from 'react-native'
+import Animated from 'react-native-reanimated'
 
 import { useTheme } from '../hooks/useTheme'
 import { LoadEarlierMessages } from '../LoadEarlierMessages'
@@ -10,9 +11,13 @@ import { MessagesContainerProps } from './types'
 
 /**
  * What the list draws around the rows: the "Load earlier" header, the typing indicator (or a
- * custom footer), the empty state, and loading earlier messages on reaching the top.
+ * custom footer), the empty state, and loading earlier messages on reaching the top. `headerStyle` holds
+ * the header in sight (`headerShift`).
  */
-export function useListChrome<TMessage extends IMessage> (props: MessagesContainerProps<TMessage>) {
+export function useListChrome<TMessage extends IMessage> (
+  props: MessagesContainerProps<TMessage>,
+  headerStyle: ComponentProps<typeof Animated.View>['style']
+) {
   const {
     isTyping = false,
     renderChatEmpty: renderChatEmptyProp,
@@ -76,10 +81,12 @@ export function useListChrome<TMessage extends IMessage> (props: MessagesContain
     if (!content)
       return undefined
 
-    return (
-      <View style={stylesCommon.fill}>{content}</View>
-    )
-  }, [renderLoadEarlier])
+    // As tall as what is in it: the list has no height to share with a view that fills.
+    return <Animated.View style={headerStyle}>{content}</Animated.View>
+  }, [renderLoadEarlier, headerStyle])
+  // The last page of earlier messages takes the header away, one commit after it has landed: the
+  // list makes up for what is above the screen, and before the page lands the header is not.
+  const leavingHeader = useDeferredValue(ListHeaderComponent)
 
   // The oldest messages are at the top, so infinite scroll loads earlier ones on reaching it.
   const onStartReached = useCallback(() => {
@@ -92,5 +99,10 @@ export function useListChrome<TMessage extends IMessage> (props: MessagesContain
       loadEarlierMessagesProps.onPress()
   }, [loadEarlierMessagesProps])
 
-  return { ListHeaderComponent, ListFooterComponent, renderChatEmpty, onStartReached }
+  return {
+    ListHeaderComponent: ListHeaderComponent ?? leavingHeader,
+    ListFooterComponent,
+    renderChatEmpty,
+    onStartReached,
+  }
 }

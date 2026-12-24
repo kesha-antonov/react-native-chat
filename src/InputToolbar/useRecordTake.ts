@@ -13,20 +13,19 @@ import { OnSend } from './types'
 interface UseRecordTakeOptions<TMessage extends IMessage> {
   videoConfig: VideoRecordingProps | undefined
   onSend: OnSend<TMessage> | undefined
-  closeEmoji: () => void
 }
 
 /**
  * The take in progress, voice or video: whether it is recording, paused into a preview, or
  * lingering after a cancel, and how the last one ended.
  */
-export function useRecordTake<TMessage extends IMessage> ({ videoConfig, onSend, closeEmoji }: UseRecordTakeOptions<TMessage>) {
+export function useRecordTake<TMessage extends IMessage> ({ videoConfig, onSend }: UseRecordTakeOptions<TMessage>) {
   // Recording state is owned by VoiceMessageInput (it holds the recorder) and
   // by the video session; both report up here so the bar - timer, "slide to
   // cancel", CANCEL once locked, the paused take's preview - can span the full
   // input row.
   const [voiceState, setVoiceState] = useState<VoiceRecordingState>({
-    active: false, locked: false, elapsed: 0, cancelArmed: false, levels: [], preview: null,
+    active: false, isSending: false, locked: false, elapsed: 0, cancelArmed: false, levels: [], preview: null,
   })
   // The running time and loudness of a take, ticking ten times a second: the timer and the
   // record button read them from here, so a tick does not re-render the composer.
@@ -36,6 +35,7 @@ export function useRecordTake<TMessage extends IMessage> ({ videoConfig, onSend,
   const updateVoiceState = useCallback((next: VoiceRecordingState) => {
     setVoiceState(prev =>
       prev.active === next.active &&
+      prev.isSending === next.isSending &&
       prev.locked === next.locked &&
       prev.cancelArmed === next.cancelArmed &&
       prev.preview === next.preview
@@ -76,12 +76,8 @@ export function useRecordTake<TMessage extends IMessage> ({ videoConfig, onSend,
   const isPreviewing = !!voicePreview || !!videoPreview
   const isRecordingActive = recording.active
   const isTakeInProgress = isRecordingActive || isPreviewing
-
-  // A take replaces the field, so the emoji panel goes with it.
-  useEffect(() => {
-    if (isTakeInProgress)
-      closeEmoji()
-  }, [isTakeInProgress, closeEmoji])
+  // A take is over once released, its recorder only when the message has been handed over.
+  const isRecorderBusy = isTakeInProgress || !!voiceState.isSending
 
   // A cancelled take keeps the bar up a moment for the trash can, then the
   // composer comes back (`recordDeleteImageView`).
@@ -129,11 +125,6 @@ export function useRecordTake<TMessage extends IMessage> ({ videoConfig, onSend,
       clearTimeout(lingerTimerRef.current)
   }, [])
 
-  // The composer comes back with a fade only after a take, not on first mount.
-  const [hasHadTake, setHasHadTake] = useState(false)
-  if (isTakeInProgress && !hasHadTake)
-    setHasHadTake(true)
-
   const cancelRecording = useCallback(() => {
     setLastExit({ reason: 'cancel', at: Date.now() })
     startCancelLinger()
@@ -160,10 +151,10 @@ export function useRecordTake<TMessage extends IMessage> ({ videoConfig, onSend,
     isPreviewing,
     isRecordingActive,
     isTakeInProgress,
+    isRecorderBusy,
     isCancelLingering,
     lastExit,
     onRecordExit,
-    hasHadTake,
     cancelRecording,
   }
 }

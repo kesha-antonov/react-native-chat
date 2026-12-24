@@ -1,4 +1,4 @@
-import { Easing, FadeIn, Keyframe, withDelay, withTiming } from 'react-native-reanimated'
+import { Easing, Keyframe, withDelay, withTiming } from 'react-native-reanimated'
 
 import { entrance } from '../motion'
 
@@ -50,58 +50,6 @@ export const stretchOut = () => {
     },
   }
 }
-
-// The composer's controls leave as a take starts and come back after it:
-// over 150ms decelerate the
-// emoji button scales to nothing, the attach button shrinks to half while it
-// slides 30 towards the record button, and the text slides 20 the same way,
-// all fading. Coming back, the icons grow back in over 150ms and the text
-// fades in over 200ms - 200 / 150ms after a send, 700 / 300ms after a cancel.
-const DECELERATE = Easing.out(Easing.quad)
-export const CONTROLS_MS = 150
-const TEXT_IN_MS = 200
-export const ATTACH_SHIFT = 30
-const TEXT_SHIFT = 20
-export const RETURN_DELAYS = {
-  send: { icons: 200, text: 150 },
-  cancel: { icons: 700, text: 300 },
-}
-
-export const emojiOut = new Keyframe({
-  0: { opacity: 1, transform: [{ scale: 1 }] },
-  100: { opacity: 0, transform: [{ scale: 0 }], easing: DECELERATE },
-}).duration(CONTROLS_MS)
-const makeAttachOut = (shift: number) => new Keyframe({
-  0: { opacity: 1, transform: [{ translateX: 0 }, { scale: 1 }] },
-  100: { opacity: 0, transform: [{ translateX: shift }, { scale: 0.5 }], easing: DECELERATE },
-}).duration(CONTROLS_MS)
-export const attachOut = makeAttachOut(ATTACH_SHIFT)
-export const attachOutRTL = makeAttachOut(-ATTACH_SHIFT)
-const makeTextOut = (shift: number) => new Keyframe({
-  0: { opacity: 1, transform: [{ translateX: 0 }] },
-  100: { opacity: 0, transform: [{ translateX: shift }], easing: DECELERATE },
-}).duration(CONTROLS_MS)
-export const textOut = makeTextOut(TEXT_SHIFT)
-export const textOutRTL = makeTextOut(-TEXT_SHIFT)
-
-/** The way back in, waiting out whatever of the delay has not passed yet. */
-// Read once, as the field comes back, and kept in state from then on: the delays are only
-// read when the field's parts mount.
-export const elapsedSince = (at: number) => Date.now() - at
-
-export const makeReturn = (delays: { icons: number, text: number }, attachShift: number) => ({
-  emoji: entrance(new Keyframe({
-    0: { opacity: 0, transform: [{ scale: 0 }] },
-    100: { opacity: 1, transform: [{ scale: 1 }], easing: DECELERATE },
-  }).duration(CONTROLS_MS).delay(delays.icons)),
-  attach: entrance(new Keyframe({
-    0: { opacity: 0, transform: [{ translateX: attachShift }, { scale: 0.5 }] },
-    100: { opacity: 1, transform: [{ translateX: 0 }, { scale: 1 }], easing: DECELERATE },
-  }).duration(CONTROLS_MS).delay(delays.icons)),
-  text: FadeIn.duration(TEXT_IN_MS).delay(delays.text),
-})
-
-export type ReturnAnimations = ReturnType<typeof makeReturn>
 
 // The mic and the send button swap by scaling one to 0.1 while the other grows from it,
 // over 220ms on EASE_OUT_QUINT.

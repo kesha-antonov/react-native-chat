@@ -4,7 +4,7 @@ import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated'
 
 import { Icon } from '../../components/Icon'
 import { CameraIcon } from '../../components/MediaControls'
-import { useIsRTL } from '../../hooks/useIsRTL'
+import { useIsMirrored } from '../../hooks/useIsMirrored'
 import { useLabels } from '../../hooks/useLabels'
 import { useThemedStyles } from '../../hooks/useTheme'
 import { GalleryAsset } from '../gallery'
@@ -44,7 +44,7 @@ export function GalleryGrid ({
 }) {
   const styles = useThemedStyles(createStyles)
   const labels = useLabels()
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
 
   const gridItems = useMemo<GridItem[]>(
     () => (pickCamera ? ['camera' as const, ...assets] : assets),
@@ -54,11 +54,11 @@ export function GalleryGrid ({
 
   const cornerFor = useCallback((index: number) => {
     if (index === 0)
-      return isRTL ? styles.cornerTopRight : styles.cornerTopLeft
+      return isMirrored ? styles.cornerTopRight : styles.cornerTopLeft
     if (index === COLUMNS - 1)
-      return isRTL ? styles.cornerTopLeft : styles.cornerTopRight
+      return isMirrored ? styles.cornerTopLeft : styles.cornerTopRight
     return null
-  }, [styles, isRTL])
+  }, [styles, isMirrored])
 
   const renderItem = useCallback(({ item, index }: ListRenderItemInfo<GridItem>) => {
     if (item === 'camera')
@@ -78,12 +78,12 @@ export function GalleryGrid ({
         size={cellSize}
         selection={selectionIndex.get(item.id) ?? 0}
         cornerStyle={cornerFor(index)}
-        isRTL={isRTL}
+        isMirrored={isMirrored}
         onToggle={onToggle}
         styles={styles}
       />
     )
-  }, [styles, cellSize, cornerFor, labels, runPicker, pickCamera, selectionIndex, onToggle, isRTL])
+  }, [styles, cellSize, cornerFor, labels, runPicker, pickCamera, selectionIndex, onToggle, isMirrored])
 
   const onScrollEndDrag = useCallback((event: { nativeEvent: { contentOffset: { y: number } } }) => {
     // Pulled down past the top: the sheet goes.
@@ -97,7 +97,7 @@ export function GalleryGrid ({
       keyExtractor={(item: GridItem) => (item === 'camera' ? 'camera' : item.id)}
       renderItem={renderItem}
       numColumns={COLUMNS}
-      columnWrapperStyle={[styles.gridRow, isRTL && styles.rowReverse]}
+      columnWrapperStyle={[styles.gridRow, isMirrored && styles.rowReverse]}
       ListHeaderComponent={<Pressable style={{ height: spacer + HEADER }} onPress={onDismiss} />}
       contentContainerStyle={[styles.grid, { paddingBottom: bottomArea + 16 }]}
       onScroll={onScroll}

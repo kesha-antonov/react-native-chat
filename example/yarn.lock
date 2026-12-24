@@ -2474,9 +2474,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@legendapp/list@npm:3.7.1":
-  version: 3.7.1
-  resolution: "@legendapp/list@npm:3.7.1"
+"@legendapp/list@npm:3.10.0":
+  version: 3.10.0
+  resolution: "@legendapp/list@npm:3.10.0"
   dependencies:
     use-sync-external-store: "npm:^1.5.0"
   peerDependencies:
@@ -2486,7 +2486,7 @@ __metadata:
       optional: true
     react-native:
       optional: true
-  checksum: 10c0/a445838e5b99a637fe88b0badc408dc2b9763e57e9e107c0122135359555521c126c44e50767754ec297ec2788874d9b9fec76ce3c90fad5444586e40addd303
+  checksum: 10c0/f7fe8f35699baa533fa39e18d3a0f35636877d389c4183ebf64ec1be5dca87111e3d9329039001e120680978673963079e05a9fe6b6948a81e430aaf06dc42ec
   languageName: node
   linkType: hard
 
@@ -5640,7 +5640,7 @@ __metadata:
     "@expo/react-native-action-sheet": "npm:^4.1.1"
     "@expo/vector-icons": "npm:^15.1.1"
     "@kesha-antonov/react-native-chat": "link:.."
-    "@legendapp/list": "npm:3.7.1"
+    "@legendapp/list": "npm:3.10.0"
     "@lodev09/react-native-true-sheet": "npm:^4.0.1"
     "@radix-ui/react-dialog": "npm:^1.3.6"
     "@radix-ui/react-presence": "npm:^1.1.15"

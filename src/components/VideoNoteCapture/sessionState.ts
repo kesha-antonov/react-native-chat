@@ -14,15 +14,14 @@ export function ringProgressOf (
 ): RingProgress {
   // Closed: the ring holds the share it had when the take ended.
   const progressPhase = phase === 'idle' ? closing?.fromPhase ?? 'idle' : phase
+  if (progressPhase === 'preparing' || progressPhase === 'idle')
+    return 0
+  if (progressPhase === 'preview')
+    return 1
   // While recording, the ring reads the running time itself.
-  let progress: RingProgress = 0
-  if (progressPhase === 'recording' || progressPhase === 'paused')
-    progress = phase === 'idle'
-      ? Math.min(1, (closing?.elapsed ?? 0) / maxMs)
-      : { elapsed: elapsedStore, maxMs }
-  else if (progressPhase !== 'preparing' && progressPhase !== 'idle')
-    progress = 1
-  return progress
+  return phase === 'idle'
+    ? Math.min(1, (closing?.elapsed ?? 0) / maxMs)
+    : { elapsed: elapsedStore, maxMs }
 }
 
 /** Which view the overlay shows: the camera, the paused take's preview, or nothing. */
@@ -31,8 +30,14 @@ export const overlayKindOf = (phase: Phase, closing: ClosingTake | null, preview
     ? closing?.kind ?? null
     : phase === 'preview' && previewUri ? 'preview' : 'capture'
 
+/**
+ * The composer shows the preview's bar. From the moment the take stops: its file takes a while to
+ * write, and the composer came back for that long.
+ */
+export const isInPreview = (phase: Phase) => phase === 'paused' || phase === 'stopping' || phase === 'preview'
+
 export const buttonPhaseOf = (phase: Phase, isLocked: boolean): RecordButtonPhase =>
-  phase === 'preview' || phase === 'paused'
+  isInPreview(phase)
     ? 'preview'
     : phase === 'preparing' || phase === 'recording'
       ? (isLocked ? 'locked' : 'recording')

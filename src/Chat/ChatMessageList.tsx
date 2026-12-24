@@ -5,7 +5,7 @@ import { ChatLoadingOverlay } from '../components/ChatLoadingOverlay'
 import { ChatOverlaySlot } from '../components/ChatOverlay'
 import { CustomRenderer } from '../components/CustomRenderer'
 import { FloatingRoundNote } from '../components/FloatingRoundNote'
-import { KeyboardLifted, KeyboardLiftedOverlay } from '../components/keyboardLift'
+import { AboveComposerOverlay, KeyboardLifted, KeyboardLiftedOverlay } from '../components/keyboardLift'
 import { NowPlayingBar } from '../components/NowPlayingBar'
 import { AnimatedList, MessagesContainer, MessagesContainerProps } from '../MessagesContainer'
 import { PageDownReturn, PageDownReturnContext } from '../MessagesContainer/pageDownReturn'
@@ -127,10 +127,13 @@ export function ChatMessageList<TMessage extends IMessage> ({
             reply={replyForList}
           />
         </PageDownReturnContext.Provider>
+        {/* In the middle of what the keyboard leaves: the composer would cover the greeting. */}
         {isChatEmptyShown && (
-          <View style={styles.emptyOverlay} pointerEvents='box-none'>
-            <ChatEmpty greeting={emptyChatGreeting} onPressGreeting={sendGreeting} />
-          </View>
+          <AboveComposerOverlay>
+            <View style={styles.emptyOverlay} pointerEvents='box-none'>
+              <ChatEmpty greeting={emptyChatGreeting} onPressGreeting={sendGreeting} />
+            </View>
+          </AboveComposerOverlay>
         )}
         <ChatLoadingOverlay isVisible={isHistoryLoading} />
         {/* Docked to the list's bottom edge, which the keyboard covers: it rides up with it. */}

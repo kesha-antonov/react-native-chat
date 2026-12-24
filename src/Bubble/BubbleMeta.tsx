@@ -82,7 +82,7 @@ export function BubbleMeta<TMessage extends IMessage> ({ bubble, layout }: { bub
   const theme = useTheme()
   const styles = useThemedStyles(createBubbleStyles)
   const { currentMessage, position, bottomContainerStyle } = bubble
-  const { metaMode, statusKind, isRTL, isVideoNote, isVoiceNote, isFileNote, timeTextStyle } = layout
+  const { metaMode, statusKind, isMirrored, isVideoNote, isVoiceNote, isFileNote, timeTextStyle } = layout
 
   // `tone` picks the colors: in the bubble, on a photo's dark pill, or on a round note's pill.
   const renderTicks = (tone: Tone) => {
@@ -155,8 +155,8 @@ export function BubbleMeta<TMessage extends IMessage> ({ bubble, layout }: { bub
         style={[
           styles.meta,
           position === 'right'
-            ? (isRTL ? styles.metaOutgoingStart : styles.metaOutgoingEnd)
-            : (isRTL ? styles.metaIncomingStart : styles.metaIncomingEnd),
+            ? (isMirrored ? styles.metaOutgoingStart : styles.metaOutgoingEnd)
+            : (isMirrored ? styles.metaIncomingStart : styles.metaIncomingEnd),
           bottomContainerStyle?.[position],
         ]}
         pointerEvents='none'
@@ -183,7 +183,7 @@ export function BubbleMeta<TMessage extends IMessage> ({ bubble, layout }: { bub
     const background = bubble.mediaOverlay?.background
     return (
       <View
-        style={[styles.mediaMeta, isRTL ? styles.mediaMetaStart : styles.mediaMetaEnd, background != null && styles.customMediaMeta, bottomContainerStyle?.[position]]}
+        style={[styles.mediaMeta, isMirrored ? styles.mediaMetaStart : styles.mediaMetaEnd, background != null && styles.customMediaMeta, bottomContainerStyle?.[position]]}
         pointerEvents='none'
       >
         {background}

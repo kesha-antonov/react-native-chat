@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react'
+import React, { useState, useMemo, useCallback, useRef } from 'react'
 import {
   StyleSheet,
   View,
@@ -79,6 +79,8 @@ export function QuickReplies ({
 
   const { type } = currentMessage!.quickReplies!
   const [replies, setReplies] = useState<Reply[]>([])
+  // The choices as of the last tap: more than one may come before a render.
+  const chosen = useRef<Reply[]>([])
 
   const shouldComponentDisplay = useMemo(() => {
     const hasReplies = !!currentMessage && !!currentMessage!.quickReplies
@@ -94,7 +96,7 @@ export function QuickReplies ({
     return false
   }, [currentMessage, nextMessage])
 
-  const handleSend = useCallback((repliesData: Reply[]) => () => {
+  const send = useCallback((repliesData: Reply[]) => {
     onQuickReply?.(
       repliesData.map((reply: Reply) => ({
         ...reply,
@@ -109,14 +111,14 @@ export function QuickReplies ({
         const { type } = currentMessage.quickReplies!
         switch (type) {
           case 'radio': {
-            handleSend([reply])()
+            send([reply])
             return
           }
           case 'checkbox': {
-            if (replies.find(sameReply(reply)))
-              setReplies(replies.filter(diffReply(reply)))
-            else
-              setReplies([...replies, reply])
+            chosen.current = chosen.current.find(sameReply(reply))
+              ? chosen.current.filter(diffReply(reply))
+              : [...chosen.current, reply]
+            setReplies(chosen.current)
 
             return
           }
@@ -126,8 +128,13 @@ export function QuickReplies ({
         }
       }
     },
-    [replies, currentMessage, handleSend]
+    [currentMessage, send]
   )
+
+  const sendChosen = useCallback(() => {
+    if (chosen.current.length)
+      send(chosen.current)
+  }, [send])
 
   const renderSendButton = useMemo(() => {
     if (!replies.length)
@@ -136,14 +143,14 @@ export function QuickReplies ({
     return (
       <TouchableOpacity
         style={[stylesCommon.centerItems, styles.quickReply, styles.sendLink]}
-        onPress={handleSend(replies)}
+        onPress={sendChosen}
       >
         {renderQuickReplySend?.() || (
           <Text style={styles.sendLinkText}>{sendLabel}</Text>
         )}
       </TouchableOpacity>
     )
-  }, [replies, handleSend, renderQuickReplySend, sendLabel, styles])
+  }, [replies, sendChosen, renderQuickReplySend, sendLabel, styles])
 
   if (!shouldComponentDisplay)
     return null

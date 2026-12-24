@@ -9,6 +9,7 @@ import {
   landSendFlight,
   onSendFlightFinished,
 } from '../sendFlight'
+import { useMeasureLanding } from '../sendFlightTarget'
 import { VOICE_BUTTON_SIZE } from '../voiceWaveform'
 
 interface SendFlightReveal {
@@ -36,6 +37,7 @@ export const useSendFlightReveal = ({
   const playReveal = useSharedValue(appearOnMount && isSendFlightExpected('voice') ? 0 : 1)
   const hasLandedRef = useRef(false)
   const flightCleanupRef = useRef<(() => void) | null>(null)
+  const measureLanding = useMeasureLanding()
 
   const onPlayLayout = useCallback(() => {
     if (!appearOnMount || hasLandedRef.current)
@@ -51,10 +53,11 @@ export const useSendFlightReveal = ({
       return
     }
 
-    node.measureInWindow((x, y, width, height) => {
+    flightCleanupRef.current = measureLanding(node, ({ x, y, width, height, list }) => {
       const isLanded = width > 0 && landSendFlight('voice', {
         x: x + width / 2,
         y: y + height / 2,
+        list,
         radius: VOICE_BUTTON_SIZE / 2,
         color: flightColor,
         iconColor: flightIconColor,
@@ -77,7 +80,7 @@ export const useSendFlightReveal = ({
         off()
       }
     })
-  }, [appearOnMount, playReveal, flightColor, flightIconColor])
+  }, [appearOnMount, playReveal, flightColor, flightIconColor, measureLanding])
 
   useEffect(() => () => flightCleanupRef.current?.(), [])
 

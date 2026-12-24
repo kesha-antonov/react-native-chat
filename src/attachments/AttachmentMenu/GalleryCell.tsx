@@ -25,9 +25,9 @@ const Thumbnail = ({ asset, style }: { asset: GalleryAsset, style: object }) => 
   return <Image source={{ uri }} style={style} resizeMode='cover' />
 }
 
-export const GalleryCell = memo(({ asset, size, selection, cornerStyle, isRTL, onToggle, styles }: {
+export const GalleryCell = memo(({ asset, size, selection, cornerStyle, isMirrored, onToggle, styles }: {
   asset: GalleryAsset
-  isRTL: boolean
+  isMirrored: boolean
   size: number
   /** 1-based pick order, or 0. */
   selection: number
@@ -63,8 +63,8 @@ export const GalleryCell = memo(({ asset, size, selection, cornerStyle, isRTL, o
           </View>
         )}
       </Animated.View>
-      <View style={[styles.checkRing, isRTL && styles.checkStart]} pointerEvents='none' />
-      <Animated.View style={[styles.checkDisc, isRTL && styles.checkStart, checkStyle]} pointerEvents='none'>
+      <View style={[styles.checkRing, isMirrored && styles.checkStart]} pointerEvents='none' />
+      <Animated.View style={[styles.checkDisc, isMirrored && styles.checkStart, checkStyle]} pointerEvents='none'>
         <Text style={[styles.checkNumber, selection > 99 && styles.checkNumberSmall]} allowFontScaling={false}>
           {selection > 0 ? String(selection) : ''}
         </Text>

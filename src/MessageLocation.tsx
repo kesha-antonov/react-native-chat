@@ -3,6 +3,7 @@ import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Icon } from './components/Icon'
 import { PinIcon } from './components/MediaControls'
 import { suppressPressAfterHold } from './components/messagePress'
+import { useIsRTL } from './hooks/useIsRTL'
 import { useLabels } from './hooks/useLabels'
 import { useThemedStyles } from './hooks/useTheme'
 import { IMessage, MessageLocationProps } from './Models'
@@ -29,6 +30,7 @@ export function MessageLocation<TMessage extends IMessage = IMessage> ({
 }: Partial<MessageLocationProps<TMessage>>) {
   const styles = useThemedStyles(position === 'right' ? createRightStyles : createLeftStyles)
   const labels = useLabels()
+  const isRTL = useIsRTL()
 
   const location = currentMessage?.location
 
@@ -47,6 +49,8 @@ export function MessageLocation<TMessage extends IMessage = IMessage> ({
   if (!location)
     return null
 
+  // Numbers alone have no direction: in a right-to-left text the two trade places and the minus goes
+  // to the other end, unless they are marked as left-to-right.
   const coords = `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
 
   return (
@@ -63,7 +67,7 @@ export function MessageLocation<TMessage extends IMessage = IMessage> ({
         </View>
         <View style={styles.meta}>
           <Text style={styles.title} numberOfLines={1}>{labels.location}</Text>
-          <Text style={styles.coords} numberOfLines={1}>{coords}</Text>
+          <Text style={styles.coords} numberOfLines={1}>{isRTL ? `\u2066${coords}\u2069` : coords}</Text>
         </View>
       </Pressable>
     </View>

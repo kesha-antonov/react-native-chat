@@ -7,7 +7,7 @@ import {
   ViewStyle,
 } from 'react-native'
 import { ChatAvatar } from './ChatAvatar'
-import { useIsRTL } from './hooks/useIsRTL'
+import { useIsMirrored } from './hooks/useIsMirrored'
 import { useThemedStyles } from './hooks/useTheme'
 import { IMessage, LeftRightStyle, User } from './Models'
 import { mirrorPosition } from './rtl'
@@ -85,10 +85,10 @@ export function Avatar<TMessage extends IMessage = IMessage> (
   } = props
 
   const styles = useThemedStyles(createStyles)
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
   // Built-in margin only - `containerStyle`/`imageStyle` overrides below stay keyed by the
   // real, unmirrored `position` ("my avatar vs. theirs"), not by physical screen side.
-  const visualPosition = mirrorPosition(position, isRTL)
+  const visualPosition = mirrorPosition(position, isMirrored)
 
   const messageToCompare = isAvatarOnTop ? previousMessage : nextMessage
 

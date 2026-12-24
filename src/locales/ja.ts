@@ -75,6 +75,7 @@ export const ja: Partial<ChatLabels> = {
   emptyChatTitle: 'まだメッセージはありません...',
   emptyChatText: 'メッセージを送信するか、下のあいさつをタップしてください。',
   unreadMessages: '未読メッセージ',
+  scrollToBottom: '一番下へ移動',
   mediaViewerCounter: '{index}/{count}',
   mediaViewerDate: '{date} {time}',
   actionSelect: '選択',

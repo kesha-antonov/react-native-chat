@@ -7,9 +7,9 @@ import { BACKSPACE_REPEAT_DELAY, BACKSPACE_REPEAT_MS } from './constants'
 import { Styles } from './styles'
 
 /** Repeats while held, like a keyboard's backspace. */
-export const BackspaceButton = ({ onBackspace, styles, color, label, isRTL }: {
+export const BackspaceButton = ({ onBackspace, styles, color, label, isMirrored }: {
   onBackspace: () => void
-  isRTL: boolean
+  isMirrored: boolean
   styles: Styles
   color: string
   label: string
@@ -36,7 +36,7 @@ export const BackspaceButton = ({ onBackspace, styles, color, label, isRTL }: {
     <Pressable
       onPressIn={start}
       onPressOut={stop}
-      style={[styles.backspace, isRTL && styles.backspaceRTL]}
+      style={[styles.backspace, isMirrored && styles.backspaceRTL]}
       accessibilityRole='button'
       accessibilityLabel={label}
       hitSlop={6}

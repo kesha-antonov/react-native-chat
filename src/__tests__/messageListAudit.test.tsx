@@ -111,6 +111,28 @@ it('offers no way back from a quote whose message is not loaded', async () => {
   expect(result.current.pageDownReturn.messageId).toBeNull()
 })
 
+describe('the way back from a quote', () => {
+  const tapQuote = async (isAtEnd: boolean) => {
+    const list = { scrollToKey: () => Promise.resolve(), getState: () => ({ isAtEnd }) }
+    const { result } = await renderHook(() => useMessageNavigation({
+      messagesRef: React.useRef([message(1), message(2)]),
+      messagesContainerRef: React.useRef(list) as any,
+      mediaController: React.useState(createMediaPlaybackController)[0],
+    }))
+    const { jumpToQuotedMessage } = result.current
+    await act(async () => jumpToQuotedMessage(message(1) as any, message(2)))
+    return result.current.pageDownReturn.messageId
+  }
+
+  it('is offered once the list has left the newest message', async () => {
+    expect(await tapQuote(false)).toBe(2)
+  })
+
+  it('is not where the quoted message was in sight already', async () => {
+    expect(await tapQuote(true)).toBeNull()
+  })
+})
+
 it('shows a reactor as in their newest message', async () => {
   const newest = message(2, { user: { _id: 2, name: 'New' } })
   const oldest = message(1, { user: { _id: 2, name: 'Old' } })

@@ -28,7 +28,7 @@ import { Icon } from '../components/Icon'
 import { normalizeColorScheme, useSystemColorScheme } from '../hooks/useColorScheme'
 import { formatLabel, resolveLabels } from '../i18n'
 import { IconName } from '../Icons'
-import { isRTLLocale } from '../rtl'
+import { resolveIsRTL } from '../rtl'
 import { sanitizeChats } from '../sanitizeMessage'
 import { ChatTheme, resolveTheme } from '../Theme'
 import { ChatListAvatar } from './ChatListAvatar'
@@ -82,7 +82,7 @@ export function ChatList<TChat extends ChatListItem = ChatListItem> (props: Chat
   const colorScheme = normalizeColorScheme(colorSchemeProp !== undefined ? colorSchemeProp : systemColorScheme)
   const resolvedTheme = useMemo(() => resolveTheme(colorScheme, theme, darkTheme, appearance), [colorScheme, theme, darkTheme, appearance])
   const resolvedLabels = useMemo(() => resolveLabels(locale, labels), [locale, labels])
-  const isRTL = useMemo(() => isRTLLocale(locale), [locale])
+  const isRTL = useMemo(() => resolveIsRTL(locale), [locale])
   const context = useMemo<IChatContext>(() => ({
     actionSheet: () => ({ showActionSheetWithOptions: () => {} }),
     getLocale: () => locale ?? 'en',

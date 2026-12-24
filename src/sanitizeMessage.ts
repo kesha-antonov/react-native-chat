@@ -1,4 +1,4 @@
-import { changedRange } from './changedRange'
+import { ChangedRange, changedRange } from './changedRange'
 import { warning } from './logging'
 import type { IMessage, User } from './Models'
 import { getTranscriptionWords } from './transcription'
@@ -236,9 +236,14 @@ export function sanitizeMessage<TMessage extends IMessage> (message: TMessage): 
   return (copy ?? message) as TMessage
 }
 
-// Messages already found well-formed. An update brings a new array of mostly the same objects,
-// and checking each of ten thousand again took half the time of drawing one streamed token.
-const wellFormed = new WeakSet<object>()
+/** What an earlier call found, so that the messages it looked at are not all checked again. */
+interface CheckedMessages {
+  /** The messages outside this range were checked. */
+  start: number
+  end: number
+  /** The ones among them that need cleaning, which gets the ones found now as well. */
+  malformed: Set<unknown>
+}
 
 /**
  * `messages` itself when every message is well-formed and every id is used once, otherwise a
@@ -246,7 +251,7 @@ const wellFormed = new WeakSet<object>()
  * later one with an id already seen: the rows are keyed by id, so it would show in place of the
  * first one and that one would show twice.
  */
-export function sanitizeMessages<TMessage extends IMessage> (messages: TMessage[]): TMessage[] {
+export function sanitizeMessages<TMessage extends IMessage> (messages: TMessage[], checked?: CheckedMessages): TMessage[] {
   if (!Array.isArray(messages))
     return []
 
@@ -255,10 +260,10 @@ export function sanitizeMessages<TMessage extends IMessage> (messages: TMessage[
   const seen = new Set<string>()
   for (let i = 0; i < messages.length; i++) {
     let clean = messages[i]
-    if (!isObject(clean) || !wellFormed.has(clean)) {
+    if (!checked || (i >= checked.start && i < checked.end) || checked.malformed.has(clean)) {
       clean = sanitizeMessage(clean)
-      if (clean === messages[i])
-        wellFormed.add(clean)
+      if (clean !== messages[i])
+        checked?.malformed.add(messages[i])
     }
     const hasId = isId(clean._id)
     const id = String(clean._id)
@@ -369,14 +374,18 @@ export function sanitizeChats<TChat extends object> (chats: TChat[]): TChat[] {
  * those that changed since the last call are looked at, as long as they are all well-formed.
  */
 export function createMessagesSanitizer<TMessage extends IMessage> () {
-  // A copy of the last messages, when they needed nothing done to them.
-  let last: TMessage[] | null = null
-  // Their ids, collected by the first update that needs them.
+  // A copy of the last messages.
+  let last: TMessage[] = []
+  // Whether they needed nothing done to them.
+  let isClean = false
+  // The ones that did. A list of these few: remembering each good message instead took longer than
+  // checking it, for an app that rebuilds all of them on each update.
+  let malformed = new Set<unknown>()
+  // The ids of the last messages, collected by the first update that needs them.
   let ids: Set<string> | null = null
 
   /** Whether the messages that changed are fine too. `ids` is only good for the next call if so. */
-  const isStillClean = (messages: TMessage[], previous: TMessage[]) => {
-    const { start, previousEnd, nextEnd } = changedRange(previous, messages)
+  const isStillClean = (messages: TMessage[], previous: TMessage[], { start, previousEnd, nextEnd }: ChangedRange) => {
     // A new page or a snapshot: collecting the ids would cost more than it saves.
     if ((nextEnd - start) * 2 > messages.length)
       return false
@@ -393,14 +402,20 @@ export function createMessagesSanitizer<TMessage extends IMessage> () {
   }
 
   return (messages: TMessage[]): TMessage[] => {
-    if (last && Array.isArray(messages) && isStillClean(messages, last)) {
+    if (!Array.isArray(messages))
+      return []
+    const range = changedRange(last, messages)
+    if (isClean && isStillClean(messages, last, range)) {
       last = messages.slice()
       return messages
     }
-    const result = sanitizeMessages(messages)
+    // Only those still in the chat are worth keeping.
+    malformed = new Set(malformed.size ? messages.filter(message => malformed.has(message)) : undefined)
+    const result = sanitizeMessages(messages, { start: range.start, end: range.nextEnd, malformed })
     ids = null
+    last = messages.slice()
     // Row keys are checked against each other and the ids, which takes the whole list.
-    last = result === messages && !messages.some(message => message.rowKey !== undefined) ? messages.slice() : null
+    isClean = result === messages && !messages.some(message => message.rowKey !== undefined)
     return result
   }
 }

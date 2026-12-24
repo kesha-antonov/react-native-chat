@@ -8,7 +8,7 @@ import { useIsNoteGrown } from '../components/mediaPlayback'
 import { HighlightOverlay, useMessageHighlightToken } from '../components/messageHighlight'
 import { useMessageSelection } from '../components/messageSelection'
 import { SELECTION_CHECKBOX_SIZE, SelectionCheckbox } from '../components/SelectionCheckbox'
-import { useIsRTL } from '../hooks/useIsRTL'
+import { useIsMirrored } from '../hooks/useIsMirrored'
 import { useTheme } from '../hooks/useTheme'
 import { IMessage } from '../Models'
 import { mirrorPosition } from '../rtl'
@@ -71,11 +71,11 @@ export const Message = <TMessage extends IMessage = IMessage>(props: MessageProp
   const swipeToReplyActionContainerStyle = swipeToReply?.actionContainerStyle
 
   const theme = useTheme()
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
   // Only for the row's own layout (which side the avatar/bubble render on) -
   // `containerStyle?.[position]` stays keyed by the real, unmirrored `position`
   // below, since that is "my message vs. theirs", not a physical screen side.
-  const visualPosition = mirrorPosition(position, isRTL)
+  const visualPosition = mirrorPosition(position, isMirrored)
 
   // The flash after jumping here from a reply quote.
   const highlightToken = useMessageHighlightToken(currentMessage?._id)
@@ -106,7 +106,7 @@ export const Message = <TMessage extends IMessage = IMessage>(props: MessageProp
   }, [selection.isActive, isSelectionChromeShown, selectionProgress])
 
   // The check goes on the reading side; rows drawn on that side make room for it.
-  const checkSide = isRTL ? 'right' : 'left'
+  const checkSide = isMirrored ? 'right' : 'left'
   const isShiftedForCheck = visualPosition === checkSide
   const shiftStyle = useMemo(() => {
     if (!isSelectionChromeShown || !isShiftedForCheck)

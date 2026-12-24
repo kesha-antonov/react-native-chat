@@ -1,17 +1,19 @@
-import React, { useLayoutEffect, useRef } from 'react'
-import { useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler'
-import { SharedValue, runOnJS, withTiming } from 'react-native-reanimated'
+import React, { useRef } from 'react'
+import { useCompetingGestures, useLongPressGesture } from 'react-native-gesture-handler'
+import { SharedValue, runOnJS, useSharedValue, withTiming } from 'react-native-reanimated'
 
 import { recordingHaptic, retireLockHint } from '../recordingFeedback'
 import { expectSendFlight } from '../sendFlight'
 import {
   HOLD_DELAY_MS,
+  HOLD_MAX_DISTANCE,
   LOCK_BLOCK_PROGRESS,
   LOCK_HINT_HIDE_PROGRESS,
   QUICK_RELEASE_MS,
   RELEASE_CANCEL_PROGRESS,
 } from './constants'
 import { RecordCallbacks, TakeExitReason } from './types'
+import { useModeTap } from './useModeTap'
 
 interface RecordGestureOptions {
   onTap?: () => void
@@ -33,8 +35,12 @@ interface RecordGestureOptions {
 }
 
 /**
- * The hold: a pan that becomes a take, slides to cancel and up to lock, raced
+ * The hold: a long press that becomes a take, slides to cancel and up to lock, raced
  * against a tap that switches modes when the button has two.
+ *
+ * Not a pan with `activateAfterLongPress`: on iOS gesture-handler times that with a run loop timer
+ * that stands still while a list scrolls, so a hold right after a fling recorded nothing. A
+ * long press has no translation of its own, so the slide is read from the touches.
  */
 export function useRecordGesture ({
   onTap,
@@ -90,23 +96,46 @@ export function useRecordGesture ({
       setIsLockHintVisible(false)
   }
 
-  const panGesture = usePanGesture({
-    activateAfterLongPress: onTap ? HOLD_DELAY_MS : 0,
+  // The finger the take began with, and where it went down.
+  const fingerId = useSharedValue(0)
+  const startX = useSharedValue(0)
+  const startY = useSharedValue(0)
+
+  const holdGesture = useLongPressGesture({
+    testID: 'record-hold',
+    minDuration: onTap ? HOLD_DELAY_MS : 0,
+    maxDistance: HOLD_MAX_DISTANCE,
+    shouldCancelWhenOutside: false,
+    onTouchesDown: event => {
+      'worklet'
+      if (event.numberOfTouches > 1)
+        return
+
+      const [touch] = event.changedTouches
+      fingerId.set(touch.id)
+      startX.set(touch.absoluteX)
+      startY.set(touch.absoluteY)
+    },
     onActivate: () => {
       'worklet'
       isTakeSV.set(1)
       runOnJS(jsStart)()
     },
-    onUpdate: event => {
+    onTouchesMove: event => {
       'worklet'
       if (isTakeSV.value === 0 || lockedSV.value > 0)
         return
 
+      const touch = event.changedTouches.find(({ id }) => id === fingerId.value)
+      if (!touch)
+        return
+
+      const slid = touch.absoluteX - startX.value
       const dx = cancelSign === -1
-        ? Math.max(-slideDistance, Math.min(0, event.translationX))
-        : Math.min(slideDistance, Math.max(0, event.translationX))
+        ? Math.max(-slideDistance, Math.min(0, slid))
+        : Math.min(slideDistance, Math.max(0, slid))
       const progress = 1 - Math.abs(dx) / slideDistance
-      const up = Math.max(0, Math.min(lockDistance, -event.translationY))
+      const up = Math.max(0, Math.min(lockDistance, startY.value - touch.absoluteY))
 
       // The circle tracks every frame; JS only hears about real changes.
       slideProgress.set(progress)
@@ -161,26 +190,9 @@ export function useRecordGesture ({
     },
   })
 
-  const tapRef = useRef(onTap)
-  useLayoutEffect(() => {
-    tapRef.current = onTap
-  })
-  const jsTap = () => {
-    recordingHaptic()
-    tapRef.current?.()
-  }
-
   // A tap switches voice <-> video; the hold records. Race so whichever
   // recognizes first wins. With a single mode the press records at once.
-  const hasTap = !!onTap
-  const tapGesture = useTapGesture({
-    enabled: hasTap,
-    maxDuration: HOLD_DELAY_MS,
-    onDeactivate: () => {
-      'worklet'
-      runOnJS(jsTap)()
-    },
-  })
-  const raceGesture = useCompetingGestures(tapGesture, panGesture)
-  return hasTap ? raceGesture : panGesture
+  const { tapGesture, touchHandlers } = useModeTap(onTap)
+  const raceGesture = useCompetingGestures(tapGesture, holdGesture)
+  return { gesture: onTap ? raceGesture : holdGesture, touchHandlers }
 }

@@ -75,6 +75,7 @@ export const ar: Partial<ChatLabels> = {
   emptyChatTitle: 'لا توجد رسائل هنا بعد...',
   emptyChatText: 'أرسل رسالة أو انقر على التحية أدناه.',
   unreadMessages: 'رسائل غير مقروءة',
+  scrollToBottom: 'الانتقال إلى الأسفل',
   mediaViewerCounter: '{index} من {count}',
   mediaViewerDate: '{date} في {time}',
   actionSelect: 'تحديد',

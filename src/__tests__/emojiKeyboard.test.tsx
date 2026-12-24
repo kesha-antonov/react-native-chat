@@ -13,6 +13,7 @@ import {
   withoutSkinTone,
 } from '../emoji/emojiStore'
 import { deleteBackward, insertText, previousCharacterStart } from '../emoji/textEditing'
+import { keyboardUp } from './keyboardUp'
 import { render } from './renderWithGestureRoot'
 import { waitForRows } from './waitForRows'
 
@@ -245,6 +246,25 @@ describe('reopening the emoji keyboard', () => {
     await fireEvent(utils.getByTestId(PLACEHOLDER), 'focus', { nativeEvent: {} })
     await fireEvent.press(utils.getByLabelText('Emoji'))
     expect(firstRecent()).toBe('❤️')
+  })
+})
+
+describe('leaving the emoji search', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  it('takes the search away once the keyboard has set out, for the composer to go down with it', async () => {
+    const utils = await mountChat(<Chat messages={[]} onSend={() => {}} user={ME} />)
+    await openEmojiKeyboard(utils)
+    await fireEvent.press(utils.getByLabelText('Search Emoji'))
+    const onDismiss = jest.fn()
+    const { says } = keyboardUp({ onDismiss })
+
+    await fireEvent.press(utils.getByLabelText('Cancel'))
+    expect(onDismiss).toHaveBeenCalled()
+    expect(utils.queryByLabelText('Backspace')).toBeNull()
+
+    await act(async () => says('keyboardWillHide'))
+    expect(utils.getByLabelText('Backspace')).toBeTruthy()
   })
 })
 

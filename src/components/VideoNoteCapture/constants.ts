@@ -3,6 +3,10 @@ import { Easing } from 'react-native-reanimated'
 import { ROUND_FLIGHT_FADE_MS, ROUND_FLIGHT_MS, SEND_FLIGHT_WAIT_MS } from '../sendFlight'
 
 export const MAX_ROUND_SIZE = 360
+/** Too small to see yourself in: the keyboard closes to make room for a larger circle. */
+export const MIN_ROUND_SIZE = 120
+/** Kept free above and below the circle together, for its ring and the camera's buttons. */
+export const ROUND_MARGIN = 96
 export const RING_GAP = 8
 export const RING_STROKE = 3
 /** If the capture never reports back after a stop, give up and close. */

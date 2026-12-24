@@ -4,18 +4,18 @@ import { GestureResponderEvent, Text, View } from 'react-native'
 import { emojiRecents, takesSkinTone, withSkinTone } from '../emojiStore'
 import { Styles } from './styles'
 
-export const EmojiRow = memo(({ emojis, cellSize, fontSize, isRTL, onPress, onLongPress, styles }: {
+export const EmojiRow = memo(({ emojis, cellSize, fontSize, isMirrored, onPress, onLongPress, styles }: {
   emojis: string[]
   cellSize: number
   fontSize: number
-  isRTL: boolean
+  isMirrored: boolean
   /** Bumped when a remembered tone changes, so the row redraws with it. */
   toneVersion: number
   onPress: (emoji: string) => void
   onLongPress: (emoji: string, event: GestureResponderEvent) => void
   styles: Styles
 }) => (
-  <View style={[styles.row, isRTL && styles.rowReverse]}>
+  <View style={[styles.row, isMirrored && styles.rowReverse]}>
     {emojis.map(emoji => {
       const shown = withSkinTone(emoji, emojiRecents.getTone(emoji))
       return (

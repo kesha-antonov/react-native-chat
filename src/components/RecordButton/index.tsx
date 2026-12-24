@@ -103,7 +103,7 @@ export function RecordButton ({
     toggleOnce,
   } = useRecordHints({ phase, isVideo, pauseHint, onPause, onToggleViewOnce, isViewOnce, lastReported })
 
-  const gesture = useRecordGesture({
+  const { gesture, touchHandlers } = useRecordGesture({
     onTap,
     isVoice,
     cancelSign,
@@ -136,8 +136,7 @@ export function RecordButton ({
           values={circle}
           slideDistance={slideDistance}
           cancelSign={cancelSign}
-          flightColor={flightTarget?.color}
-          flightIconColor={flightTarget?.iconColor}
+          flightTarget={flightTarget}
         />
       )}
 
@@ -156,8 +155,8 @@ export function RecordButton ({
           onPause={onPause && (() => {
             retirePauseHint()
             setIsPauseHintVisible(false)
-            // A round take only reaches `preview` once its file is written,
-            // so remember the reason rather than read it off the phase.
+            // A voice take reaches `preview` only once its file is written, so
+            // the reason is remembered rather than read off the phase.
             exitReasonRef.current = 'preview'
             callbacksRef.current.onExit?.('preview')
             onPause()
@@ -213,7 +212,7 @@ export function RecordButton ({
             <Icon name='send' color={colors.onAccent} size={20} fallback={<SendIcon color={colors.onAccent} size={20} />} />
           </Pressable>
         )
-        : <ModeButton gesture={gesture} buttonShown={buttonShown} modeSV={modeSV} isVideo={isVideo} styles={styles} />}
+        : <ModeButton gesture={gesture} touchHandlers={touchHandlers} buttonShown={buttonShown} modeSV={modeSV} isVideo={isVideo} styles={styles} />}
     </View>
   )
 }

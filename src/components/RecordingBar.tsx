@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
+import { useIsMirrored } from '../hooks/useIsMirrored'
 import { useIsRTL } from '../hooks/useIsRTL'
 import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
@@ -100,6 +101,7 @@ export function RecordingBar ({
   const styles = useThemedStyles(createStyles)
   const labels = useLabels()
   const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
   const cancelSign = isRTL ? 1 : -1
 
   // A locked take cancelled with CANCEL is no longer locked, but the bar has to stay in its
@@ -175,11 +177,11 @@ export function RecordingBar ({
   const partIn = isRTL ? PART_IN_RTL : PART_IN
 
   return (
-    <Animated.View style={[styles.bar, isRTL && styles.rowReverse]} exiting={FadeOut.duration(150)}>
+    <Animated.View style={[styles.bar, isMirrored && styles.rowReverse]} exiting={FadeOut.duration(150)}>
       <Animated.View entering={DOT_IN}>
         <RecordDot isBlinking={isBlinking} isCancelled={isCancelled} />
       </Animated.View>
-      <Animated.View entering={partIn} style={isRTL ? styles.timerRTL : styles.timerLTR}>
+      <Animated.View entering={partIn} style={isMirrored ? styles.timerRTL : styles.timerLTR}>
         <Animated.View style={timerStyle}>
           <RecordingTime elapsed={elapsed} style={styles.timerText} />
         </Animated.View>
@@ -187,7 +189,7 @@ export function RecordingBar ({
       {/* Clipped so the hint never slides over the timer. */}
       <View style={styles.hintArea} onLayout={onLabelLayout}>
         <Animated.View entering={partIn} style={styles.hintFill} pointerEvents='none'>
-          <Animated.View style={[styles.hint, isRTL && styles.rowReverse, hintStyle]}>
+          <Animated.View style={[styles.hint, isMirrored && styles.rowReverse, hintStyle]}>
             <ChevronIcon color={styles.hintColor.color} size={12} direction={isRTL ? 'right' : 'left'} />
             <Text style={styles.hintText} numberOfLines={1}>{labels.slideToCancel}</Text>
           </Animated.View>
@@ -314,12 +316,15 @@ const DOT_SIZE = 10
 const LID_WIDTH = 14
 
 const createStyles = (theme: ChatTheme) => StyleSheet.create({
-  // Sized like the field so the row height does not jump.
+  // Over the field, which keeps the composer's height.
   bar: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: theme.composer.minHeight,
     paddingHorizontal: theme.composer.fieldPaddingH,
   },
   rowReverse: {
@@ -383,6 +388,8 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
   },
   // `m:ss,t`: wide enough for the tenths so the bar does not jitter.
   timerRow: {
+    // A slot per digit, in the order they are read in any language.
+    direction: 'ltr',
     flexDirection: 'row',
     minWidth: 58,
   },

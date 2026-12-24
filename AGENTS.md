@@ -277,6 +277,15 @@ Android-only pitfalls seen in this library: a nested `<Text>` colored `'transpar
 its parent's color (use `HIDDEN_TEXT_COLOR` from `src/Bubble/styles.ts`), and a `TextInput`
 focused in the frame it mounts gets the cursor but not the soft keyboard (use `autoFocus`).
 
+iOS-only pitfalls: a pan with `activateAfterLongPress` does not start while a list is still moving, so
+a hold there becomes a tap (use a long press gesture, as `RecordButton/useRecordGesture.ts` does), and
+`pointerEvents='none'` around a focused `TextInput` closes the keyboard (use `'box-only'`).
+
+On both platforms the presses and text changes that come in while JavaScript is busy are handled in one
+batch, with no render in between: a handler takes the latest text from the store or a ref, not from
+its render. What the keyboard moves is described in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md);
+read it before touching anything that moves with it.
+
 ## Dependency policy
 
 The example is an **Expo SDK 58** app (React Native 0.88, React 19.3). `npx expo install --check`

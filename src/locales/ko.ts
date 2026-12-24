@@ -75,6 +75,7 @@ export const ko: Partial<ChatLabels> = {
   emptyChatTitle: '아직 메시지가 없습니다...',
   emptyChatText: '메시지를 보내거나 아래 인사를 탭하세요.',
   unreadMessages: '읽지 않은 메시지',
+  scrollToBottom: '맨 아래로 이동',
   mediaViewerCounter: '{index}/{count}',
   mediaViewerDate: '{date} {time}',
   actionSelect: '선택',

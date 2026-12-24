@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated'
 
 import { useAnimatedPresence } from '../hooks/useAnimatedPresence'
+import { AboveComposerOverlay } from './keyboardLift'
 import { ServiceSpinner } from './ServiceSpinner'
 
 /**
@@ -43,11 +44,13 @@ export function ChatLoadingOverlay ({ isVisible }: { isVisible: boolean }) {
     return null
 
   return (
-    <Animated.View testID='chat-loading' pointerEvents='none' style={[StyleSheet.absoluteFill, styles.center]}>
-      <Animated.View style={style}>
-        <ServiceSpinner />
+    <AboveComposerOverlay>
+      <Animated.View testID='chat-loading' pointerEvents='none' style={[StyleSheet.absoluteFill, styles.center]}>
+        <Animated.View style={style}>
+          <ServiceSpinner />
+        </Animated.View>
       </Animated.View>
-    </Animated.View>
+    </AboveComposerOverlay>
   )
 }
 

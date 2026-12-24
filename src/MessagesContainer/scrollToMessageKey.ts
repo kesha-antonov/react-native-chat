@@ -8,11 +8,11 @@ const scrollsRunning = new WeakMap<AnimatedList, number>()
 /**
  * Scrolls the list to a message's row (a quote, the now-playing bar, `chatRef.scrollToMessage`)
  * and keeps count of it until Legend List settles it, so the container knows the list is on its
- * way somewhere.
+ * way somewhere. Done once it has.
  */
 export function scrollToMessageKey (list: AnimatedList | null | undefined, params: ScrollToKeyParams) {
   if (!list)
-    return
+    return Promise.resolve()
 
   scrollsRunning.set(list, (scrollsRunning.get(list) ?? 0) + 1)
   const settle = () => {
@@ -22,7 +22,7 @@ export function scrollToMessageKey (list: AnimatedList | null | undefined, param
     else
       scrollsRunning.delete(list)
   }
-  Promise.resolve(list.scrollToKey(params)).then(settle, settle)
+  return Promise.resolve(list.scrollToKey(params)).then(settle, settle)
 }
 
 export const isScrollingToMessage = (list: AnimatedList) => scrollsRunning.has(list)

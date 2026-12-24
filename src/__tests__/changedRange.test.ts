@@ -126,3 +126,40 @@ it('cleans the messages as from scratch', () => {
       }
     }
 })
+
+describe('messages already checked', () => {
+  /** Counts how often a message is checked: only the check reads its `waveform`. */
+  const createCounted = (id: number, onCheck: () => void, extra?: object) => Object.defineProperty(
+    { _id: id, text: `text ${id}`, createdAt: 1.79e12 - id, user: { _id: 2 }, ...extra } as IMessage,
+    'waveform',
+    { get: () => {
+      onCheck()
+    }, enumerable: false }
+  )
+
+  it.each([
+    ['one has a row key', { rowKey: 'draft' }],
+    ['one is malformed', { text: 7 }],
+  ])('are not checked again by an update when %s', (_, odd) => {
+    let checks = 0
+    const count = () => {
+      checks++
+    }
+    const messages = Array.from({ length: 50 }, (_, i) => createCounted(i, count, i === 20 ? odd : undefined))
+    const sanitize = createMessagesSanitizer<IMessage>()
+    const first = sanitize(messages)
+    expect(first.map(message => typeof message.text)).toEqual(messages.map(() => 'string'))
+    expect(checks).toBeGreaterThanOrEqual(messages.length)
+
+    checks = 0
+    const next = [createCounted(100, count), ...messages]
+    const result = sanitize(next)
+    expect(result).toEqual(sanitizeMessages(next))
+    expect(typeof result[21].text).toBe('string')
+
+    checks = 0
+    sanitize([createCounted(101, count), ...next])
+    // The new one, and the malformed one, which is cleaned each time.
+    expect(checks).toBeLessThan(5)
+  })
+})

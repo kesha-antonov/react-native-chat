@@ -5,6 +5,7 @@ import Animated, { SharedValue, useAnimatedStyle, useSharedValue, withTiming } f
 
 import { GlassSurface } from '../../components/GlassSurface'
 import { Icon } from '../../components/Icon'
+import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
 import stylesCommon from '../../styles'
 import styles, { createThemedStyles } from '../styles'
@@ -53,6 +54,7 @@ export function ScrollToBottomButton ({
 }: ScrollToBottomButtonProps) {
   const themedStyles = useThemedStyles(createThemedStyles)
   const theme = useTheme()
+  const labels = useLabels()
 
   const scrollToBottomPressScale = useSharedValue(1)
   // The pressed state is the icon color at 15% over the circle.
@@ -132,6 +134,10 @@ export function ScrollToBottomButton ({
   if (!isEnabled || !isVisible)
     return null
 
+  const ownLabel = unreadCount > 0 && !unreadBadge
+    ? `${labels.scrollToBottom}, ${labels.unreadMessages}: ${unreadCount}`
+    : labels.scrollToBottom
+
   return (
     <Pressable
       style={[styles.scrollToBottom, scrollToBottomStyle]}
@@ -139,7 +145,7 @@ export function ScrollToBottomButton ({
       onPressIn={handleScrollToBottomPressIn}
       onPressOut={handleScrollToBottomPressOut}
       accessibilityRole='button'
-      accessibilityLabel={unreadBadge?.accessibilityLabel}
+      accessibilityLabel={unreadBadge?.accessibilityLabel ?? ownLabel}
       hitSlop={6}
     >
       {scrollToBottomContent}

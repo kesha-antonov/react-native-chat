@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import { ColorSchemeName } from 'react-native'
+import { ColorSchemeName, I18nManager } from 'react-native'
 import { ChatLabels } from './i18n'
 import { ChatIcons } from './Icons'
 import { ChatTheme } from './Theme'
@@ -46,7 +46,7 @@ export interface IChatContext {
 
 export const ChatContext = createContext<IChatContext>({
   getLocale: () => 'en',
-  getIsRTL: () => false,
+  getIsRTL: () => I18nManager.isRTL,
   actionSheet: () => ({
     showActionSheetWithOptions: () => {},
   }),

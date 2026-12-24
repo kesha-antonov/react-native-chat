@@ -24,9 +24,13 @@ exports[`should render <ReplyPreview /> and compare with snapshot 1`] = `
           "borderBottomColor": "rgba(17, 20, 24, 0.08)",
           "borderBottomWidth": 0.5,
           "flexDirection": "row",
+          "left": 0,
           "overflow": "hidden",
           "paddingLeft": 7,
           "paddingRight": 7,
+          "position": "absolute",
+          "right": 0,
+          "top": 0,
         },
         undefined,
       ]
@@ -42,6 +46,7 @@ exports[`should render <ReplyPreview /> and compare with snapshot 1`] = `
       <View
         style={
           {
+            "direction": "ltr",
             "height": 18,
             "justifyContent": "center",
             "width": 18,
@@ -260,9 +265,13 @@ exports[`should render <ReplyPreview /> with image and compare with snapshot 1`]
           "borderBottomColor": "rgba(17, 20, 24, 0.08)",
           "borderBottomWidth": 0.5,
           "flexDirection": "row",
+          "left": 0,
           "overflow": "hidden",
           "paddingLeft": 7,
           "paddingRight": 7,
+          "position": "absolute",
+          "right": 0,
+          "top": 0,
         },
         undefined,
       ]
@@ -278,6 +287,7 @@ exports[`should render <ReplyPreview /> with image and compare with snapshot 1`]
       <View
         style={
           {
+            "direction": "ltr",
             "height": 18,
             "justifyContent": "center",
             "width": 18,

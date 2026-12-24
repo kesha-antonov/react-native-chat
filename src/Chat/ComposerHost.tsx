@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useLayoutEffect } from 'react'
 import { CustomRenderer } from '../components/CustomRenderer'
 import { InputToolbar, InputToolbarProps } from '../InputToolbar'
 import { IMessage, ReplyMessage } from '../Models'
@@ -18,6 +18,7 @@ const sameValue = <T, >(value: T) => value
  */
 export function ComposerHost<TProps extends Record<string, any>> ({
   textStore,
+  onTextShown,
   controlledText,
   replyStore,
   controlledReply,
@@ -26,6 +27,8 @@ export function ComposerHost<TProps extends Record<string, any>> ({
   props,
 }: {
   textStore: Store<string>
+  /** Told the text the composer shows, once the field has been given it. */
+  onTextShown: (text: string) => void
   controlledText: string | undefined
   replyStore: Store<ReplyMessage | null>
   /** The app's `reply.message`; `undefined` leaves the reply to the store. */
@@ -39,6 +42,9 @@ export function ComposerHost<TProps extends Record<string, any>> ({
   const replyMessage = controlledReply === undefined ? storedReply : controlledReply
   const editMessage = useStore(editStore, sameValue, null)
   const text = editMessage ? storedText : controlledText ?? storedText
+  useLayoutEffect(() => {
+    onTextShown(text)
+  }, [text, onTextShown])
 
   if (render)
     // Called from a component of its own also because its props carry the composer's ref and

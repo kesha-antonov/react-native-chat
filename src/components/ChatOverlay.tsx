@@ -1,5 +1,6 @@
 import React, { createContext, ReactNode, useContext, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+
+import { AboveComposerOverlay } from './keyboardLift'
 
 /*
  * A layer over the message list that the composer can draw into.
@@ -32,14 +33,7 @@ export function ChatOverlayProvider ({ children }: { children: ReactNode }) {
 /** Where the overlay is drawn: over the message list, never over the composer. */
 export function ChatOverlaySlot () {
   const node = useContext(OverlayNodeContext)
-  if (!node)
-    return null
-
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents='box-none'>
-      {node}
-    </View>
-  )
+  return node ? <AboveComposerOverlay>{node}</AboveComposerOverlay> : null
 }
 
 /** The overlay setter, or `null` when rendered outside a `Chat`. */

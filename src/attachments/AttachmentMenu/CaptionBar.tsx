@@ -3,7 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native'
 import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 
 import { Icon } from '../../components/Icon'
-import { useIsRTL } from '../../hooks/useIsRTL'
+import { useIsMirrored } from '../../hooks/useIsMirrored'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
 import { TAB_PILL, TABS_ROW } from './constants'
@@ -24,7 +24,7 @@ export function CaptionBar ({ count, caption, onChangeCaption, onSend, captionSh
   const styles = useThemedStyles(createStyles)
   const theme = useTheme()
   const labels = useLabels()
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
 
   const captionStyle = useAnimatedStyle(() => ({
     opacity: captionShown.value,
@@ -35,14 +35,14 @@ export function CaptionBar ({ count, caption, onChangeCaption, onSend, captionSh
   }))
 
   return (
-    <Animated.View style={[styles.captionRow, { bottom: bottomInset + (TABS_ROW - TAB_PILL) / 2 }, isRTL && styles.rowReverse, captionStyle]}>
+    <Animated.View style={[styles.captionRow, { bottom: bottomInset + (TABS_ROW - TAB_PILL) / 2 }, isMirrored && styles.rowReverse, captionStyle]}>
       <View style={styles.captionPill}>
         <TextInput
           value={caption}
           onChangeText={onChangeCaption}
           placeholder={labels.attachCaption}
           placeholderTextColor={theme.attachments.secondaryText}
-          style={[styles.captionInput, isRTL && styles.textRTL]}
+          style={[styles.captionInput, isMirrored && styles.textRTL]}
           multiline
           keyboardAppearance={isDark ? 'dark' : 'default'}
           accessibilityLabel={labels.attachCaption}

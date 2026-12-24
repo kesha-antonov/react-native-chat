@@ -35,6 +35,16 @@ export const dayPositionScreenTop = (scrolledY: number, day: DayPosition) => {
   return day.y - scrolledY
 }
 
+// How much of the floating header shows, out of the scroll's fade. A conversation that fits the list
+// (`needed`, the height its rows take, against the `space` there is) has every date in sight where it
+// belongs. Pulled down, or let go while iOS closes the keyboard, its first date faded out and showed
+// at the pin instead.
+export const floatingDayFade = (fade: number, needed: number, space: number) => {
+  'worklet'
+
+  return needed <= space ? 0 : fade
+}
+
 // The measured position of the day with the given createdAt (ms), or undefined if
 // that day hasn't been laid out yet.
 export const findDayPosition = (positions: DaysPositions, createdAt: number): DayPosition | undefined => {

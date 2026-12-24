@@ -14,7 +14,7 @@
 - Custom renderers (`renderSend`, `renderComposer`, `renderInputToolbar`, `renderChatFooter`, `renderLoading` and others) may use hooks
 - A draft passed in `text` is no longer cleared as the chat opens, and `onDraftChange` reports clearing it
 - Voice notes and attachments sent while editing a message are posted instead of dropped
-- A voice recording is no longer lost when text appears in the composer during it
+- A voice note is no longer lost when text appears in the composer while it is recorded or sent, or when a tap switches to video right after it
 - The emoji keyboard opens on the grid with fresh recents, respects `textInputProps.maxLength`, and closes on web and with a hardware keyboard
 - The attachment gallery shows new photos and changed photo access each time it opens
 - With `isMultiline={false}` the field keeps focus on web after Enter sends
@@ -34,17 +34,59 @@
 - The photo viewer counts pages correctly in right-to-left apps and on web, and stays on its photo when the screen rotates
 - A message shows when the app adds it to its own array and passes a copy of that array
 - A chat no longer opens with the scroll-to-bottom button showing at the newest message, or short of that message when a header is laid out late
+- A chat under a navigation header that is laid out late no longer keeps the unread separator behind the header, nor on iOS its first messages
+- With the keyboard open, the scroll-to-bottom button no longer hides a keyboard's height short of the newest message, and a tapped quote shows the way back
+- The scroll-to-bottom button no longer comes up when the keyboard opens or closes over older messages, or when the chat is pulled past its top
+- The scroll-to-bottom button no longer stays at the newest message after a tap on a quote whose message is in sight there
+- The scroll-to-bottom button no longer flashes while the list follows new messages, and screen readers call it "Go to bottom" (`labels.scrollToBottom`)
+- "Go to bottom", a tapped quote, `scrollToMessage` and the list ref's scroll methods show messages all the way instead of an empty list
+- The list follows a growing streamed reply without stops, and goes all the way to a message sent from older ones
+- A message the app adds a moment after `onSend` no longer makes the list start its scroll again
+- Messages sent or received in quick succession no longer make the list step back between them
+- A short chat keeps its messages in place when a bar above it, the reply bar or the composer changes height, and when it opens under a navigation header
+- A short chat goes up and down together with the composer, instead of trailing it, jumping or staying behind it
+- Messages stay with the composer while the keyboard, the emoji keyboard and its search take turns, and come back to where they were
+- The composer and the messages glide down instead of dropping when a tap on the chat, the attachment button or Cancel in the emoji search sends the keyboard away
+- Android: messages move in step with the composer as the keyboard opens and closes, instead of trailing it
+- Android: the keyboard no longer closes and comes back as a voice take starts
+- iOS: the composer and the messages glide with the keyboard also while uploads or a streamed reply keep updating the chat, instead of jumping there at once
+- With the keyboard open, the empty chat's card and the loading spinner stay above the composer, and a tap on the card closes the keyboard
+- `renderChatEmpty` fills the list of a chat with `isAlignedTop` instead of collapsing
+- The "Load earlier" button shows again instead of an empty strip, stays put in a short chat as the keyboard opens, and no longer moves the messages when it takes turns with its spinner or leaves with the last page
+- The floating date changes on time, and a row scrolled to the top is not left behind it, while something is open above the chat or over the composer
+- In a chat that fits the screen the date stays with its messages when the list is pulled, instead of showing twice
+- Holding the record button records while the list is still moving or the app is busy, instead of switching between voice and video
+- The composer keeps its height, the messages their place and the keyboard stays open while a voice or video take is recorded
+- The circle over a held record button grows and follows the voice again, and lands on the sent message when the list is moving
+- A video take counts from zero, and its progress ring keeps to the circle at any size
+- A video take that reaches its time limit goes straight to its preview, and a paused one keeps its frame while it is sent or deleted
+- A message sent while the app is busy keeps its last letters and goes out once
+- A key pressed right after sending no longer brings the sent text back
+- An attachment keeps the caption typed, and the photo picked, just before the press on send
+- Quick replies with checkboxes keep two choices made in quick succession
+- A phone number needs at least five digits to become a link: "room 305" and "in 2026" are plain text
+- Android 15 and newer: the composer's placeholder is no longer cut off in an Arabic app, nor too high in a Hindi one
+- Right-to-left: the coordinates of a location message are no longer shown in reverse order
+- In an app that is right-to-left itself (`I18nManager.isRTL`) the chat is laid out right-to-left whatever its `locale`: with an Arabic or Hebrew one bubbles, composer and panels were half mirrored back
+- Spelling of the German, French and Spanish translations
 - Web: the message list scrolls again and opens at the newest message
 - Web: the field is one line high and grows with the text, and the send button stays in place and keeps working after a long text
 - Web: the emoji keyboard lifts the messages instead of covering them
 - Web: the photo viewer opens over the whole page instead of crashing, and Escape closes it
 - Web: a round note's video fills its circle
 - Web: a page rendered on a server takes the dark theme once it opens in the browser
+- Web: a sent or received message scrolls into view when the chat is at its newest message, instead of staying below the last row
+- Web: a chat opens with its messages in place, instead of sliding in over each other
 
 ### ⚡ Performance
-- A chat opens about 25 to 30% sooner: only the messages on screen are drawn first, the ones around them right after
+- Web: a chat opens sooner: only the messages on screen are drawn first, the ones around them right after
 - Sending, a status tick and a streamed token look only at the messages that changed: 2 to 4 times faster at 2000 messages, up to 10 times at 10000
+- An update that rebuilds every message object is about a quarter faster at 10000 messages
+- iOS: a chat opens about a frame sooner on Legend List 3.9.2 and newer, which had made it a frame later
 - Voice notes with both `waveform` and `duration` are decoded on first play, not when they appear
+
+### 📦 Dependencies
+- `@legendapp/list` `^3.10.0` (was `^3.7.1`)
 
 ### 📝 Docs
 - How to install gesture-handler 3 on Expo SDK 57 and older, and a corrected custom matcher example

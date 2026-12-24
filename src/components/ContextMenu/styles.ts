@@ -33,6 +33,8 @@ export const createStyles = (theme: ChatTheme) => {
   return StyleSheet.create({
     root: {
       flex: 1,
+      // Placed by where the bubble was measured, which an app that is right-to-left would mirror.
+      direction: 'ltr',
     },
     scrim: {
       backgroundColor: colors.scrim,
@@ -52,6 +54,9 @@ export const createStyles = (theme: ChatTheme) => {
       borderRadius: MENU_RADIUS,
       backgroundColor: colors.background,
       ...shadow,
+    },
+    menuRTL: {
+      direction: 'rtl',
     },
     menuClip: {
       borderRadius: MENU_RADIUS,
@@ -77,7 +82,7 @@ export const createStyles = (theme: ChatTheme) => {
       color: colors.text,
     },
     rowLabelWithIcon: {
-      paddingLeft: TITLE_GAP,
+      paddingStart: TITLE_GAP,
     },
     tail: {
       ...StyleSheet.absoluteFill,

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
+  I18nManager,
   LayoutChangeEvent,
   Modal,
   Pressable,
@@ -15,6 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
+import { NativeRTLContext } from '../../hooks/useIsMirrored'
 import { useIsRTL } from '../../hooks/useIsRTL'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
@@ -228,77 +230,80 @@ export const ContextMenu = ({
       {/* The lit copy can carry gesture-driven content (a waveform's scrubber); a Modal is its
           own native root, so it needs its own. */}
       <GestureHandlerRootView style={styles.root}>
-        <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]} pointerEvents='none' />
-        <Pressable style={StyleSheet.absoluteFill} onPress={handleOutsidePress} accessibilityLabel={labels.close} />
+        <NativeRTLContext.Provider value={false}>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrimStyle]} pointerEvents='none' />
+          <Pressable style={StyleSheet.absoluteFill} onPress={handleOutsidePress} accessibilityLabel={labels.close} />
 
-        {messagePreview != null && (
-          <View
-            style={[styles.preview, { top: pageY, left: pageX, width: bubbleWidth }]}
-            pointerEvents='none'
-          >
-            {messagePreview}
-          </View>
-        )}
+          {messagePreview != null && (
+            <View
+              style={[styles.preview, { direction: I18nManager.isRTL ? 'rtl' : 'ltr' }, { top: pageY, left: pageX, width: bubbleWidth }]}
+              pointerEvents='none'
+            >
+              <NativeRTLContext.Provider value={null}>{messagePreview}</NativeRTLContext.Provider>
+            </View>
+          )}
 
-        <Animated.View style={[StyleSheet.absoluteFill, followStyle]} pointerEvents='box-none'>
-          <Animated.View style={[StyleSheet.absoluteFill, closeStyle, { transformOrigin: `${isRTL ? containerLeft : containerLeft + containerWidth}px ${containerTop}px` }]} pointerEvents='box-none'>
-            {hasMenu && (
-              <MenuCard
-                items={items}
-                revealMs={revealMs}
-                top={menuTop}
-                left={menuLeft}
-                isExpanded={isExpanded}
-                reveal={reveal}
-                menuFade={menuFade}
-                onLayout={onMenuLayout}
-                onPress={handlePress}
-                styles={styles}
-                theme={theme}
-              />
-            )}
+          <Animated.View style={[StyleSheet.absoluteFill, followStyle]} pointerEvents='box-none'>
+            <Animated.View style={[StyleSheet.absoluteFill, closeStyle, { transformOrigin: `${isRTL ? containerLeft : containerLeft + containerWidth}px ${containerTop}px` }]} pointerEvents='box-none'>
+              {hasMenu && (
+                <MenuCard
+                  isRTL={isRTL}
+                  items={items}
+                  revealMs={revealMs}
+                  top={menuTop}
+                  left={menuLeft}
+                  isExpanded={isExpanded}
+                  reveal={reveal}
+                  menuFade={menuFade}
+                  onLayout={onMenuLayout}
+                  onPress={handlePress}
+                  styles={styles}
+                  theme={theme}
+                />
+              )}
 
-            {hasReactions && (
-              <ReactionsBar
-                reactions={reactions}
-                quickEmojis={quickEmojis}
-                flyingEmoji={flight?.emoji}
-                hasExpand={hasExpand}
-                isExpanded={isExpanded}
-                isRTL={isRTL}
-                barLeft={barLeft}
-                barWidth={barWidth}
-                pillTop={pillTop}
-                panelLeft={panelLeft}
-                panelTop={panelTop}
-                panelWidth={panelWidth}
-                panelHeight={panelHeight}
-                barIn={barIn}
-                expand={expand}
-                onReaction={handleReaction}
-                onExpand={handleExpand}
-                onExpandedSelect={handleExpandedSelect}
-                onAccessoryLayout={onAccessoryLayout}
-                styles={styles}
-                theme={theme}
-              />
-            )}
+              {hasReactions && (
+                <ReactionsBar
+                  reactions={reactions}
+                  quickEmojis={quickEmojis}
+                  flyingEmoji={flight?.emoji}
+                  hasExpand={hasExpand}
+                  isExpanded={isExpanded}
+                  isRTL={isRTL}
+                  barLeft={barLeft}
+                  barWidth={barWidth}
+                  pillTop={pillTop}
+                  panelLeft={panelLeft}
+                  panelTop={panelTop}
+                  panelWidth={panelWidth}
+                  panelHeight={panelHeight}
+                  barIn={barIn}
+                  expand={expand}
+                  onReaction={handleReaction}
+                  onExpand={handleExpand}
+                  onExpandedSelect={handleExpandedSelect}
+                  onAccessoryLayout={onAccessoryLayout}
+                  styles={styles}
+                  theme={theme}
+                />
+              )}
+            </Animated.View>
           </Animated.View>
-        </Animated.View>
 
-        {flight && (
-          <ReactionFlight
-            flight={flight}
-            target={flightTarget}
-            onEnd={onFlightEnd}
-            emojiStyle={reactions?.emojiStyle}
-            renderReactionIcon={reactions?.renderReactionIcon}
-            iconColor={theme.contextMenu.icon}
-            styles={styles}
-          />
-        )}
+          {flight && (
+            <ReactionFlight
+              flight={flight}
+              target={flightTarget}
+              onEnd={onFlightEnd}
+              emojiStyle={reactions?.emojiStyle}
+              renderReactionIcon={reactions?.renderReactionIcon}
+              iconColor={theme.contextMenu.icon}
+              styles={styles}
+            />
+          )}
 
-        {children}
+          {children}
+        </NativeRTLContext.Provider>
       </GestureHandlerRootView>
     </Modal>
   )

@@ -7,6 +7,7 @@ import {
   landSendFlight,
   onSendFlightFinished,
 } from '../components/sendFlight'
+import { useMeasureLanding } from '../components/sendFlightTarget'
 
 // A just-sent round note's row stays at alpha 0 while the
 // camera circle flies onto it, then shows it at once: it is the same picture.
@@ -18,6 +19,7 @@ export const useSendFlightReveal = (
   const flightReveal = useSharedValue(appearOnMount && isSendFlightExpected('round') ? 0 : 1)
   const hasLandedRef = useRef(false)
   const flightCleanupRef = useRef<(() => void) | null>(null)
+  const measureLanding = useMeasureLanding()
   const onNoteLayout = useCallback(() => {
     if (!appearOnMount || hasLandedRef.current)
       return
@@ -29,8 +31,8 @@ export const useSendFlightReveal = (
       return
     }
 
-    node.measureInWindow((x, y, width) => {
-      if (!(width > 0 && landSendFlight('round', { x, y, size: width }))) {
+    flightCleanupRef.current = measureLanding(node, ({ x, y, width, list }) => {
+      if (!(width > 0 && landSendFlight('round', { x, y, list, size: width }))) {
         flightReveal.set(1)
         return
       }
@@ -47,7 +49,7 @@ export const useSendFlightReveal = (
         off()
       }
     })
-  }, [appearOnMount, flightReveal, noteRef])
+  }, [appearOnMount, flightReveal, measureLanding, noteRef])
   useEffect(() => () => flightCleanupRef.current?.(), [])
   const flightRevealStyle = useAnimatedStyle(() => ({ opacity: flightReveal.get() }))
 

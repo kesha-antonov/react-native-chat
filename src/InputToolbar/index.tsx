@@ -7,7 +7,7 @@ import { GlassSurface } from '../components/GlassSurface'
 import { RecordingBar } from '../components/RecordingBar'
 import { VideoRecordButton } from '../components/VideoRecordButton'
 import { EmojiKeyboardPanel, resolveEmojiKeyboard, useEmojiKeyboard } from '../emoji/EmojiKeyboard'
-import { useIsRTL } from '../hooks/useIsRTL'
+import { useIsMirrored } from '../hooks/useIsMirrored'
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
 import { IMessage } from '../Models'
 import { swapIn, swapOut } from './animations'
@@ -24,7 +24,6 @@ import { useKeyboardInset } from './useKeyboardInset'
 import { useRecordMode } from './useRecordMode'
 import { useRecordTake } from './useRecordTake'
 import { useReportTake } from './useReportTake'
-import { useReturnAnimations } from './useReturnAnimations'
 import { useRightControl } from './useRightControl'
 
 export type { ReplyPreviewProps } from '../components/ReplyPreview'
@@ -37,7 +36,7 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
 
   const styles = useThemedStyles(createStyles)
   const theme = useTheme()
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
 
   // The built-in emoji keyboard, unless the app handles the button itself.
   const emojiConfig = props.onPressEmoji ? null : resolveEmojiKeyboard(props.emojiKeyboard)
@@ -73,9 +72,9 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
 
   const primaryStyles = useMemo(() => [
     styles.primary,
-    isRTL && styles.rowReverse,
+    isMirrored && styles.rowReverse,
     props.primaryStyle,
-  ], [styles, isRTL, props.primaryStyle])
+  ], [styles, isMirrored, props.primaryStyle])
 
   const actionsFragment = useActionsFragment(props, closeEmoji)
 
@@ -98,12 +97,13 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   const attachStyle = useAttachStyle(hasText)
 
   const videoConfig = resolveVideoConfig(props)
-  const take = useRecordTake<TMessage>({ videoConfig, onSend, closeEmoji })
-  const { isTakeInProgress } = take
-  useReportTake(isTakeInProgress, props.onRecordingTakeChange)
+  const take = useRecordTake<TMessage>({ videoConfig, onSend })
+  const { isRecorderBusy } = take
+  useReportTake(take.isTakeInProgress, props.onRecordingTakeChange)
 
-  // Text that arrives under a take (a draft the app restores, an edit started from the menu)
-  // waits for it to end: its button holds the recorder, and unmounted it would drop the take.
+  // Text that arrives under a take (typed on the open keyboard, a draft the app restores, an edit
+  // started from the menu) waits for it to be sent: its button holds the recorder, and unmounted it
+  // would drop the take.
   const {
     canRecord,
     audioConfig,
@@ -112,7 +112,7 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
     showVideo,
     isVideoHoldEnabled,
     canToggleMode,
-  } = resolveRecordingOptions(props, hasText && !isTakeInProgress)
+  } = resolveRecordingOptions(props, hasText && !isRecorderBusy)
 
   // With no voice or video note to record, an empty composer would leave the send button's slot
   // blank: the button stays instead, disabled until there is something to send.
@@ -131,12 +131,11 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
     isPreviewing,
     isRecordingActive,
     isCancelLingering,
-    hasHadTake,
     cancelRecording,
   } = take
 
   const { mode, recordHint, toggleRecordMode, onVoiceQuickRelease, onVideoQuickRelease } =
-    useRecordMode({ canToggleMode, isVoiceEnabled, isTakeInProgress })
+    useRecordMode({ canToggleMode, isVoiceEnabled, isRecorderBusy })
 
   const { rightControl, kind: rightControlKind } = useRightControl<TMessage>({
     mode,
@@ -174,11 +173,6 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   const accessoryFragment = useAccessoryFragment(props)
   const replyPreviewFragment = useReplyPreviewFragment(props)
 
-  // Only a take ever takes the field away, so only then do its parts animate.
-  const canTakeAway = showVoice || isVideoHoldEnabled
-  const isFieldShown = !isPreviewing && !isRecordingActive && !isCancelLingering
-  const returning = useReturnAnimations({ isFieldShown, lastExit: take.lastExit, hasHadTake, isRTL })
-
   return (
     <>
       <Animated.View style={containerStyles}>
@@ -187,11 +181,21 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
             {videoOverlay}
           </View>
         )}
-        <View style={[styles.islandRow, isRTL && styles.rowReverse]}>
+        <View style={[styles.islandRow, isMirrored && styles.rowReverse]}>
           <View style={styles.island}>
             <GlassSurface color={theme.colors.inputBackground} borderColor={theme.colors.inputFieldBorder} style={styles.islandSurface} />
             {replyPreviewFragment}
             <View style={primaryStyles}>
+              <FieldGroup
+                emojiFragment={emojiFragment}
+                composerFragment={composerFragment}
+                actionsFragment={actionsFragment}
+                videoFragment={videoFragment}
+                attachStyle={attachStyle}
+                hasText={hasText}
+                isShown={!isPreviewing && !isRecordingActive && !isCancelLingering}
+                lastExit={take.lastExit}
+              />
               {isPreviewing
                 ? (
                   <TakePreviewBar
@@ -201,31 +205,17 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
                     onTrimVoice={take.trimVoicePreview}
                   />
                 )
-                : isRecordingActive || isCancelLingering
-                  ? (
-                    <RecordingBar
-                      elapsed={meter.elapsed}
-                      isLocked={isRecordingActive && recording.locked}
-                      isBlinking={!isVideoTake || videoSession.isCapturing}
-                      isCancelled={!isRecordingActive}
-                      slideProgress={take.slideProgress}
-                      slideDistance={take.slideDistance}
-                      onCancel={cancelRecording}
-                    />
-                  )
-                  : (
-                    <FieldGroup
-                      emojiFragment={emojiFragment}
-                      composerFragment={composerFragment}
-                      actionsFragment={actionsFragment}
-                      videoFragment={videoFragment}
-                      attachStyle={attachStyle}
-                      hasText={hasText}
-                      hasHadTake={hasHadTake}
-                      canTakeAway={canTakeAway}
-                      returning={returning}
-                    />
-                  )}
+                : (isRecordingActive || isCancelLingering) && (
+                  <RecordingBar
+                    elapsed={meter.elapsed}
+                    isLocked={isRecordingActive && recording.locked}
+                    isBlinking={!isVideoTake || videoSession.isCapturing}
+                    isCancelled={!isRecordingActive}
+                    slideProgress={take.slideProgress}
+                    slideDistance={take.slideDistance}
+                    onCancel={cancelRecording}
+                  />
+                )}
             </View>
           </View>
           <LayoutAnimationConfig skipEntering>

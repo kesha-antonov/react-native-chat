@@ -6,6 +6,7 @@ import { hasVideoContent } from '../components/mediaTransfer'
 import { MessageStatusKind } from '../components/MessageStatus'
 import { TIME_FORMAT } from '../Constant'
 import { countEmojiOnly } from '../emojiOnly'
+import { useIsMirrored } from '../hooks/useIsMirrored'
 import { useIsRTL } from '../hooks/useIsRTL'
 import { useTheme } from '../hooks/useTheme'
 import { IMessage, LeftRightStyle } from '../Models'
@@ -49,11 +50,12 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
 
   const theme = useTheme()
   const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
   const windowSize = useWindowDimensions()
   // Only for physical layout (alignment, corner radii) - `wrapper`'s background
   // color and every `xStyle?.[position]` consumer override stay keyed by
   // the real, unmirrored `position` ("my bubble vs. theirs"), not screen side.
-  const visualPosition = mirrorPosition(position, isRTL)
+  const visualPosition = mirrorPosition(position, isMirrored)
 
   // A pure video note (round video, no text) drops the bubble background so the
   // circle floats on its own. Its meta row then has no bubble to sit on,
@@ -188,6 +190,7 @@ export function useBubbleLayout<TMessage extends IMessage> (props: BubbleProps<T
   return {
     visualPosition,
     isRTL,
+    isMirrored,
     hasVideo,
     isVideoNote,
     isVoiceNote,

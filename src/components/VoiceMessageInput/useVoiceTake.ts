@@ -45,6 +45,8 @@ export function useVoiceTake (
   // While a paused take is being joined into its preview file, which takes
   // a moment once it has been trimmed, so the bar stays put meanwhile.
   const [isJoining, setIsJoining] = useState(false)
+  // From the release of a take until `onSend` has it, while the bar has long moved on.
+  const [isSending, setIsSending] = useState(false)
   // View-once: off at the start of a take but kept across its
   // pauses and resumes, read when it is sent.
   const [isViewOnce, setIsViewOnce] = useState(false)
@@ -121,7 +123,7 @@ export function useVoiceTake (
   const maxDurationMs = config?.maxDurationMs ?? 600000
 
   const isActive = isRecording || isResuming || isJoining
-  useStateReport({ onStateChange, isActive, isLocked, cancelArmed, preview, meter, levelsRef })
+  useStateReport({ onStateChange, isActive, isSending, isLocked, cancelArmed, preview, meter, levelsRef })
 
   const clearTimer = useCallback(() => {
     if (timerRef.current) {
@@ -172,6 +174,7 @@ export function useVoiceTake (
     clearTimer()
     setIsRecording(false)
     setCancelArmed(false)
+    setIsSending(outcome === 'send')
     if (outcome === 'preview')
       setIsJoining(true)
     else
@@ -250,6 +253,7 @@ export function useVoiceTake (
         discardFiles(kept)
         if (mountedRef.current) {
           setIsJoining(false)
+          setIsSending(false)
           setIsLocked(false)
         }
         // Last, and after the bar has moved on: switching the session back can take a while
@@ -333,7 +337,10 @@ export function useVoiceTake (
       return mountedRef.current && !cancelledRef.current
     }
     const work = (async () => {
-      const permission = await expoAudio.AudioModule.requestRecordingPermissionsAsync()
+      // Asked for only while it is not granted: on Android asking opens a window of the system's in any
+      // case, and as that takes the focus the keyboard goes away and comes back.
+      const known = await expoAudio.AudioModule.getRecordingPermissionsAsync?.()
+      const permission = known?.granted ? known : await expoAudio.AudioModule.requestRecordingPermissionsAsync()
       if (!isCurrent())
         return
       if (!permission?.granted) {
@@ -485,7 +492,7 @@ export function useVoiceTake (
       // The recorder is paused in the background, so a live take ends here, kept as a paused
       // one. A take already released to send goes on being sent. A take that is still starting
       // is left to `start`, which looks at the app's state once the recorder is ready: Android
-      // reports "background" for a moment while the permission is asked for, granted or not.
+      // reports "background" for a moment while the permission is asked for.
       if (isRecordingRef.current)
         void stopTakeRef.current('preview')
     })
@@ -526,6 +533,7 @@ export function useVoiceTake (
     meter,
     preview,
     setPreview,
+    setIsSending,
     setIsLocked,
     setIsResuming,
     clipsRef,

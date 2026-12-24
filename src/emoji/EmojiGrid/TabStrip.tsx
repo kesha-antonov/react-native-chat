@@ -2,16 +2,17 @@ import React, { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { GestureDetector, GestureStateManager, usePanGesture } from 'react-native-gesture-handler'
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-
 import { selectionHaptic } from '../../components/haptics'
 import { Icon } from '../../components/Icon'
+import { useIsMirrored } from '../../hooks/useIsMirrored'
+import { useIsRTL } from '../../hooks/useIsRTL'
 import { ChatTheme } from '../../Theme'
 import { INDICATOR_MOVE, TAB_FALLBACK, TAB_GAP, TAB_ICON, TAB_ICONS, TAB_SIZE } from './constants'
 import { Styles } from './styles'
 import { Tab } from './types'
 
 /** The tab strip with its sliding indicator; owns the active tab so a scroll re-renders only it. */
-export const TabStrip = memo(({ tabs, activeRef, onPress, onScrubEnd, styles, theme, isRTL }: {
+export const TabStrip = memo(({ tabs, activeRef, onPress, onScrubEnd, styles, theme }: {
   tabs: Tab[]
   activeRef: React.MutableRefObject<(index: number) => void>
   /** A tab was touched (`isScrub` false) or the finger slid onto it along the strip. */
@@ -19,7 +20,6 @@ export const TabStrip = memo(({ tabs, activeRef, onPress, onScrubEnd, styles, th
   onScrubEnd: () => void
   styles: Styles
   theme: ChatTheme
-  isRTL: boolean
 }) => {
   const [active, setActive] = useState(0)
   const activeIndexRef = useRef(0)
@@ -36,6 +36,8 @@ export const TabStrip = memo(({ tabs, activeRef, onPress, onScrubEnd, styles, th
   }, [activeRef, select])
 
   const step = TAB_SIZE + TAB_GAP
+  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
   const direction = isRTL ? -1 : 1
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: position.value * step * direction }],
@@ -79,8 +81,8 @@ export const TabStrip = memo(({ tabs, activeRef, onPress, onScrubEnd, styles, th
   return (
     <View style={styles.tabs}>
       <GestureDetector gesture={gesture}>
-        <View style={[styles.tabRow, isRTL && styles.rowReverse]}>
-          <Animated.View style={[styles.indicator, isRTL ? styles.indicatorRTL : null, indicatorStyle]} />
+        <View style={[styles.tabRow, isMirrored && styles.rowReverse]}>
+          <Animated.View style={[styles.indicator, isMirrored ? styles.indicatorRTL : null, indicatorStyle]} />
           {tabs.map((tab, index) => {
             const color = index === active ? theme.emojiKeyboard.iconSelected : theme.emojiKeyboard.icon
             const activate = () => {

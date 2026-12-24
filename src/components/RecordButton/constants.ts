@@ -19,6 +19,12 @@ export const LOCK_HINT_HIDE_PROGRESS = 0.8
 export const SLIDE_WIDTH_SHARE = 0.35
 /** Hold before recording starts when a tap switches modes (`recordAudioVideoRunnable`, 150ms). */
 export const HOLD_DELAY_MS = 150
+/** The finger may slide any distance during a hold, which ends only when it lifts. */
+export const HOLD_MAX_DISTANCE = 100000
+/** A press the finger held for longer than this switches no mode, even when recognized as a tap. */
+export const TAP_MAX_MS = 2 * HOLD_DELAY_MS
+/** The touch events follow the recognizer's tap within a frame or two; a mouse has none. */
+export const TOUCH_EVENTS_WAIT_MS = 50
 /**
  * A take released sooner than this was a tap, not a hold, and shows
  * the "Hold to record" hint.

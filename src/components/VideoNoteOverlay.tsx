@@ -159,10 +159,11 @@ const Ring = ({ size, maxSize, chrome }: { size: SharedValue<number>, maxSize: n
     }
   })
 
-  const arcProps = (progress: number, alpha: number) => {
+  // The note's size is handed in: read only in here, it would not move the arc.
+  const arcProps = (noteSize: number, progress: number, alpha: number) => {
     'worklet'
     const pause = pausedAmount(chrome.pause.value, chrome.isPaused.value)
-    const radius = Math.max(0, ringRadius(size.value, chrome.grow.value, pause))
+    const radius = Math.max(0, ringRadius(noteSize, chrome.grow.value, pause))
     return {
       r: radius,
       strokeWidth: RING_STROKE * (1 + RING_PAUSED_STROKE_GAIN * chrome.pause.value),
@@ -172,8 +173,8 @@ const Ring = ({ size, maxSize, chrome }: { size: SharedValue<number>, maxSize: n
   }
 
   // While a wrap fades out, the new arc fades in against it.
-  const progressProps = useAnimatedProps(() => arcProps(chrome.progress.value, 1 - chrome.wrapAlpha.value))
-  const wrapProps = useAnimatedProps(() => arcProps(chrome.wrapProgress.value, chrome.wrapAlpha.value))
+  const progressProps = useAnimatedProps(() => arcProps(size.value, chrome.progress.value, 1 - chrome.wrapAlpha.value))
+  const wrapProps = useAnimatedProps(() => arcProps(size.value, chrome.wrapProgress.value, chrome.wrapAlpha.value))
 
   // The knob is a plain view moved around the centre: a transform keeps it
   // where the ring is, whatever the note's size is at that moment.

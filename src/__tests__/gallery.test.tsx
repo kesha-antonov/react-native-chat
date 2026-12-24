@@ -1,5 +1,7 @@
-import { act, renderHook } from '@testing-library/react-native'
+import React from 'react'
+import { act, fireEvent, render, renderHook } from '@testing-library/react-native'
 
+import { AttachmentMenu } from '../attachments/AttachmentMenu'
 import { useGallery } from '../attachments/gallery'
 import { resetOptionalModules } from '../optional'
 
@@ -110,4 +112,79 @@ it('notices access taken away, and given back', async () => {
   await gallery.setActive(true)
   expect(gallery.result.current.status).toBe('ready')
   expect(gallery.ids()).toHaveLength(3)
+})
+
+// JavaScript was busy, and what the user did meanwhile is handled in one go: nothing renders
+// between the last change and the press on Send.
+describe('what came together with the press on Send', () => {
+  const openMenu = async () => {
+    const onSend = jest.fn()
+    const onClose = jest.fn()
+    const menu = await render(
+      <AttachmentMenu visible inline tabs={['gallery']} onClose={onClose} onSend={onSend} />
+    )
+    await settle()
+    const cells = () => menu.getAllByRole('checkbox')
+    await fireEvent.press(cells()[0])
+    const press = (element: { props: Record<string, any> }) => element.props.onClick({ nativeEvent: {} })
+    const pressSend = () => press(menu.getByLabelText('Send 1'))
+    return { ...menu, onSend, onClose, cells, press, pressSend }
+  }
+  const picked = (id: string) => expect.objectContaining({ uri: `file:///${id}.jpg` })
+
+  it('is in the caption', async () => {
+    const { getByLabelText, onSend, pressSend } = await openMenu()
+    await act(async () => {
+      const { onChangeText } = getByLabelText('Add a caption...').props
+      onChangeText('Look at')
+      onChangeText('Look at this')
+      pressSend()
+    })
+    await settle()
+
+    expect(onSend).toHaveBeenCalledWith([picked('photo-3')], 'Look at this')
+  })
+
+  it('is among the photos', async () => {
+    const { cells, onSend, press, pressSend } = await openMenu()
+    await act(async () => {
+      press(cells()[1])
+      pressSend()
+    })
+    await settle()
+
+    expect(onSend).toHaveBeenCalledWith([picked('photo-3'), picked('photo-2')], '')
+  })
+
+  it('leaves the menu open when it took the only photo back', async () => {
+    const { cells, onSend, onClose, press, pressSend } = await openMenu()
+    await act(async () => {
+      press(cells()[0])
+      pressSend()
+    })
+    await settle()
+
+    expect(onSend).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+it('starts with no photos and no caption each time it opens', async () => {
+  const onSend = jest.fn()
+  const menu = (visible: boolean) => (
+    <AttachmentMenu visible={visible} inline tabs={['gallery']} onClose={() => {}} onSend={onSend} />
+  )
+  const { getByLabelText, getAllByRole, rerender } = await render(menu(true))
+  await settle()
+  await fireEvent.press(getAllByRole('checkbox')[0])
+  await fireEvent.changeText(getByLabelText('Add a caption...'), 'Never sent')
+  await rerender(menu(false))
+  await settle()
+  await rerender(menu(true))
+  await settle()
+
+  await fireEvent.press(getAllByRole('checkbox')[2])
+  await fireEvent.press(getByLabelText('Send 1'))
+  await settle()
+  expect(onSend.mock.calls).toEqual([[[expect.objectContaining({ uri: 'file:///photo-1.jpg' })], '']])
 })

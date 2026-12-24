@@ -10,14 +10,15 @@ interface UseRecordModeOptions {
   /** Both voice and video are offered, so a tap on the record button switches between them. */
   canToggleMode: boolean
   isVoiceEnabled: boolean
-  isTakeInProgress: boolean
+  /** A take is recorded, paused or on its way into a message. */
+  isRecorderBusy: boolean
 }
 
 /**
  * Which note the record button takes, voice or video, and the tooltip over it that explains
  * a switch or a tap that was too short to record.
  */
-export function useRecordMode ({ canToggleMode, isVoiceEnabled, isTakeInProgress }: UseRecordModeOptions) {
+export function useRecordMode ({ canToggleMode, isVoiceEnabled, isRecorderBusy }: UseRecordModeOptions) {
   const labels = useLabels()
 
   const [recordMode, setRecordMode] = useState<'voice' | 'video'>(getLastRecordMode)
@@ -40,16 +41,16 @@ export function useRecordMode ({ canToggleMode, isVoiceEnabled, isTakeInProgress
 
   // Read through a ref so the callback stays stable: it is the record button's
   // `onTap`, and a new identity would rebuild the gesture mid-hold.
-  const isTakeInProgressRef = useRef(isTakeInProgress)
+  const isRecorderBusyRef = useRef(isRecorderBusy)
   const labelsRef = useRef(labels)
   useLayoutEffect(() => {
-    isTakeInProgressRef.current = isTakeInProgress
+    isRecorderBusyRef.current = isRecorderBusy
     labelsRef.current = labels
   })
 
   const toggleRecordMode = useCallback(() => {
-    // Never switch under a take in progress.
-    if (isTakeInProgressRef.current)
+    // Never switch under a take: the button it is recorded with would be gone, and the take with it.
+    if (isRecorderBusyRef.current)
       return
 
     setRecordMode(current => {

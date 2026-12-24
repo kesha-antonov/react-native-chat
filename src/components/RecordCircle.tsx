@@ -5,6 +5,7 @@ import Animated, {
   SharedValue,
   useAnimatedProps,
   useAnimatedStyle,
+  useDerivedValue,
   useFrameCallback,
   useSharedValue,
 } from 'react-native-reanimated'
@@ -14,7 +15,7 @@ import { getSvg } from '../optional'
 import { Icon } from './Icon'
 import { CameraIcon, MicIcon } from './MediaControls'
 import { PlayPauseIcon } from './PlayPauseIcon'
-import { VOICE_FLIGHT_BLOB_SHARE, easeDefault, easeOutQuint } from './sendFlight'
+import { VOICE_FLIGHT_BLOB_SHARE, VoiceFlightTarget, easeDefault, easeOutQuint, flightLag } from './sendFlight'
 import { SendIcon } from './SendIcon'
 
 // Optional SVG for the morphing blobs behind the circle. Without it the circle
@@ -336,10 +337,11 @@ export interface RecordCircleProps {
   slideDistance: number
   /** -1 when cancelling slides left (LTR), 1 when it slides right (RTL). */
   cancelSign: number
-  /** The send flight's target fill, blended in over the accent as it flies. */
-  flightColor?: string
-  /** The target's play glyph colour; the flight draws the glyph in as it lands. */
-  flightIconColor?: string
+  /**
+   * The play button the send flight ends on: its fill is blended in over the accent on the way,
+   * and its glyph drawn in.
+   */
+  flightTarget?: VoiceFlightTarget | null
 }
 
 const BLOB_CENTER = BLOB_BOX / 2
@@ -361,8 +363,7 @@ export const RecordCircle = memo(function RecordCircle ({
   values,
   slideDistance,
   cancelSign,
-  flightColor,
-  flightIconColor,
+  flightTarget,
 }: RecordCircleProps) {
   const { colors } = useTheme()
   const { enter, slide, exit, exitKind, amplitude, sendMorph, showWaves, state, flight, flightDX, flightDY, flightRadius } = values
@@ -417,23 +418,25 @@ export const RecordCircle = memo(function RecordCircle ({
   // Sideways only: the circle follows the cancel slide, never the finger up.
   // The send flight then carries it to the play button: x eased out-quint,
   // y on the default curve (`VoiceMessageEnterTransition.onDraw`).
+  const noOffset = useSharedValue(0)
+  const listOffset = flightTarget?.list?.offset ?? noOffset
+  const listEnd = flightTarget?.list?.end ?? 0
   const moveStyle = useAnimatedStyle(() => ({
     transform: [
       { translateX: cancelSign * slideDistance * (1 - slide.value) + flightDX.value * easeOutQuint(flight.value) },
-      { translateY: flightDY.value * easeDefault(flight.value) },
+      { translateY: flightDY.value * easeDefault(flight.value) + flightLag(flight.value, listOffset.value, listEnd) },
     ],
   }))
 
   /** The circle's radius, lerped to the play button's while it flies. */
-  const flightFrame = () => {
-    'worklet'
+  const flightFrame = useDerivedValue(() => {
     const { radius, alpha } = circleFrame(enter.value, circleAmplitude.value, slide.value, exit.value, exitKind.value)
     const p = easeDefault(flight.value)
     return { radius: radius + (flightRadius.value - radius) * p, alpha, p }
-  }
+  })
 
   const circleStyle = useAnimatedStyle(() => {
-    const { radius, alpha } = flightFrame()
+    const { radius, alpha } = flightFrame.value
     return {
       opacity: alpha,
       transform: [{ scale: radius / CIRCLE_RADIUS }],
@@ -443,7 +446,7 @@ export const RecordCircle = memo(function RecordCircle ({
   // The circle's colour blends into the play button's; a disc in the
   // target colour fading in over the accent one is the same blend.
   const flightDiscStyle = useAnimatedStyle(() => {
-    const { radius, p } = flightFrame()
+    const { radius, p } = flightFrame.value
     return {
       opacity: flight.value > 0 ? p : 0,
       transform: [{ scale: radius / CIRCLE_RADIUS }],
@@ -453,7 +456,7 @@ export const RecordCircle = memo(function RecordCircle ({
   // The bubble's play glyph, drawn by the flight at the circle's scale relative
   // to the button and faded in with the colour (`setOverrideAlpha(progress)`).
   const flightIconStyle = useAnimatedStyle(() => {
-    const { radius, p } = flightFrame()
+    const { radius, p } = flightFrame.value
     return {
       opacity: flight.value > 0 ? p : 0,
       transform: [{ scale: radius / Math.max(1, flightRadius.value) }],
@@ -478,7 +481,7 @@ export const RecordCircle = memo(function RecordCircle ({
 
   return (
     <View style={styles.anchor} pointerEvents='none'>
-      <Animated.View style={[styles.anchor, moveStyle]}>
+      <Animated.View testID='record-circle' style={[styles.anchor, moveStyle]}>
         {hasBlobs && (
           <Svg width={BLOB_BOX} height={BLOB_BOX} style={styles.blobs}>
             {/* `CIRCLE_ALPHA_1` 0.30 for the 12-point blob, `_2` 0.15 for the 11-point one. */}
@@ -487,8 +490,8 @@ export const RecordCircle = memo(function RecordCircle ({
           </Svg>
         )}
         <Animated.View style={[styles.circle, { backgroundColor: colors.accent }, circleStyle]} />
-        {!!flightColor && (
-          <Animated.View style={[styles.circle, { backgroundColor: flightColor }, flightDiscStyle]} />
+        {!!flightTarget && (
+          <Animated.View style={[styles.circle, { backgroundColor: flightTarget.color }, flightDiscStyle]} />
         )}
         <Animated.View style={[styles.icon, recordIconStyle]}>
           {mode === 'video'
@@ -498,9 +501,9 @@ export const RecordCircle = memo(function RecordCircle ({
         <Animated.View style={[styles.icon, sendIconStyle]}>
           <Icon name='send' color={colors.onAccent} size={ICON_SIZE} fallback={<SendIcon color={colors.onAccent} size={ICON_SIZE} />} />
         </Animated.View>
-        {!!flightIconColor && (
+        {!!flightTarget?.iconColor && (
           <Animated.View style={[styles.flightIcon, flightIconStyle]}>
-            <PlayPauseIcon isPlaying={false} color={flightIconColor} size={FLIGHT_ICON_SIZE} />
+            <PlayPauseIcon isPlaying={false} color={flightTarget.iconColor} size={FLIGHT_ICON_SIZE} />
           </Animated.View>
         )}
       </Animated.View>

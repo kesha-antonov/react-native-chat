@@ -46,3 +46,20 @@ describe('the scroll-to-bottom badge', () => {
     expect(queryByText('2')).toBeNull()
   })
 })
+
+describe('the scroll-to-bottom button to a screen reader', () => {
+  it('has a name', async () => {
+    const { getByRole } = await render(<Button count={0} />)
+    expect(getByRole('button', { name: 'Go to bottom' })).toBeTruthy()
+  })
+
+  it('says how many messages wait below', async () => {
+    const { getByRole } = await render(<Button count={3} />)
+    expect(getByRole('button', { name: 'Go to bottom, Unread Messages: 3' })).toBeTruthy()
+  })
+
+  it('keeps its name under an app\'s badge that has none', async () => {
+    const { getByRole } = await render(<Button count={3} renderBadge={() => ({ content: null })} />)
+    expect(getByRole('button', { name: 'Go to bottom' })).toBeTruthy()
+  })
+})

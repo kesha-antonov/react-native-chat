@@ -77,6 +77,7 @@ const MenuRow = ({
 
 /** The action card: unrolls from the top, and fades away while the reactions panel is open. */
 export const MenuCard = ({
+  isRTL,
   items,
   revealMs,
   top,
@@ -89,6 +90,7 @@ export const MenuCard = ({
   styles,
   theme,
 }: {
+  isRTL: boolean
   items: MessageMenuItem[]
   revealMs: number
   top: number
@@ -115,7 +117,7 @@ export const MenuCard = ({
       pointerEvents={isExpanded ? 'none' : 'box-none'}
     >
       <Animated.View style={[styles.menuBackground, { transformOrigin: 'center top' }, menuBackgroundStyle]} />
-      <View style={styles.menuClip} onLayout={onLayout}>
+      <View style={[styles.menuClip, isRTL && styles.menuRTL]} onLayout={onLayout}>
         {items.map((item, index) => (
           <MenuRow
             key={`${item.key ?? item.label}-${index}`}

@@ -2,6 +2,7 @@ import React, { RefObject, useCallback, useEffect, useInsertionEffect, useRef, u
 import { TextInput } from 'react-native'
 import { IMessage, ReplyMessage } from '../Models'
 import { createStore } from '../store'
+import { createFieldText } from './fieldText'
 import { ChatProps } from './types'
 
 /**
@@ -22,6 +23,7 @@ export function useComposerState<TMessage extends IMessage> (
 
   // The typed text, read by `ComposerHost` alone: a keystroke must not re-render `Chat`.
   const [textStore] = useState(() => createStore<string>(props.text || props.initialText || ''))
+  const [fieldText] = useState(createFieldText)
   // The reply (when the app does not control it) and the message being edited live in stores
   // the composer reads, so starting or dropping either re-renders the composer and not `Chat`.
   const [replyStore] = useState(() => createStore<ReplyMessage | null>(null))
@@ -130,9 +132,10 @@ export function useComposerState<TMessage extends IMessage> (
     if (!editStore.get())
       stashedDraftRef.current = getTextFromProp(textStore.get())
     editStore.set(message)
+    fieldText.replace(message.text ?? '')
     changeTextRef.current(message.text ?? '')
     focusComposer()
-  }, [focusComposer, getReplyMessage, clearReply, getTextFromProp, textStore, editStore])
+  }, [focusComposer, getReplyMessage, clearReply, getTextFromProp, fieldText, textStore, editStore])
 
   /** Leaves edit mode and gives the composer back the draft from before it. */
   const stopEdit = useCallback(() => {
@@ -141,13 +144,14 @@ export function useComposerState<TMessage extends IMessage> (
     editStore.set(null)
     const draft = stashedDraftRef.current
     stashedDraftRef.current = ''
+    fieldText.replace(props.text ?? draft)
     if (props.text === undefined) {
       changeTextRef.current(draft)
     } else {
       textStore.set(props.text)
       draftRef.current = props.text
     }
-  }, [editStore, props.text, textStore])
+  }, [editStore, props.text, fieldText, textStore])
 
   useInsertionEffect(() => {
     cancelEdit.current = stopEdit
@@ -155,6 +159,7 @@ export function useComposerState<TMessage extends IMessage> (
 
   return {
     textStore,
+    fieldText,
     replyStore,
     editStore,
     isReplyEnabled,

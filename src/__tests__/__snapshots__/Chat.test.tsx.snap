@@ -178,6 +178,10 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
                       }
                     >
                       <View
+                        accessibilityElementsHidden={false}
+                        collapsable={false}
+                        importantForAccessibility="auto"
+                        pointerEvents="auto"
                         style={
                           [
                             {
@@ -193,7 +197,18 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
                           ]
                         }
                       >
-                        <View>
+                        <View
+                          style={
+                            {
+                              "opacity": 1,
+                              "transform": [
+                                {
+                                  "scale": 1,
+                                },
+                              ],
+                            }
+                          }
+                        >
                           <View
                             accessibilityLabel="Emoji"
                             accessibilityRole="button"
@@ -364,6 +379,14 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
                               {
                                 "marginRight": 8,
                               },
+                              {
+                                "opacity": 1,
+                                "transform": [
+                                  {
+                                    "translateX": 0,
+                                  },
+                                ],
+                              },
                             ]
                           }
                         >
@@ -401,6 +424,7 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
                                 enablesReturnKeyAutomatically={true}
                                 keyboardAppearance="default"
                                 multiline={true}
+                                onChange={[Function]}
                                 onChangeText={[Function]}
                                 onFocus={[Function]}
                                 onSelectionChange={[Function]}
@@ -427,6 +451,8 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
                                       "maxHeight": 149,
                                       "minHeight": 44,
                                     },
+                                    false,
+                                    false,
                                     false,
                                     undefined,
                                   ]
@@ -564,6 +590,7 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
                                       "borderLeftWidth": 18.04,
                                       "borderTopColor": "transparent",
                                       "borderTopWidth": 9.02,
+                                      "direction": "ltr",
                                       "height": 0,
                                       "marginLeft": 3.52,
                                       "width": 0,
@@ -581,6 +608,26 @@ exports[`should render <Chat/> and compare with snapshot 1`] = `
               </View>
             </View>
           </View>
+          <View
+            collapsable={false}
+            pointerEvents="none"
+            style={
+              [
+                {
+                  "height": 0,
+                  "position": "absolute",
+                  "width": 0,
+                },
+                {
+                  "transform": [
+                    {
+                      "translateX": 0,
+                    },
+                  ],
+                },
+              ]
+            }
+          />
         </View>
       </View>
     </KeyboardProvider>
@@ -726,12 +773,9 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                               "right": 0,
                             },
                             {
+                              "bottom": 0,
                               "height": "100%",
-                              "transform": [
-                                {
-                                  "translateY": 0,
-                                },
-                              ],
+                              "top": "auto",
                             },
                           ]
                         }
@@ -739,11 +783,14 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                         <RCTScrollView
                           alignItemsAtEnd={true}
                           contentContainerStyle={
-                            {
-                              "paddingBottom": 10,
-                            }
+                            [
+                              {
+                                "paddingBottom": 10,
+                              },
+                              false,
+                              undefined,
+                            ]
                           }
-                          drawDistance={51}
                           estimatedItemSize={48}
                           initialScrollAtEnd={true}
                           itemLayoutAnimation={[Function]}
@@ -768,6 +815,8 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                           onMetricsChange={[Function]}
                           onMomentumScrollBegin={[Function]}
                           onMomentumScrollEnd={[Function]}
+                          onResponderGrant={[Function]}
+                          onResponderRelease={[Function]}
                           onScrollBeginDrag={[Function]}
                           onScrollEndDrag={[Function]}
                           onStartReached={[Function]}
@@ -1250,6 +1299,10 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                       }
                     >
                       <View
+                        accessibilityElementsHidden={false}
+                        collapsable={false}
+                        importantForAccessibility="auto"
+                        pointerEvents="auto"
                         style={
                           [
                             {
@@ -1265,7 +1318,18 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                           ]
                         }
                       >
-                        <View>
+                        <View
+                          style={
+                            {
+                              "opacity": 1,
+                              "transform": [
+                                {
+                                  "scale": 1,
+                                },
+                              ],
+                            }
+                          }
+                        >
                           <View
                             accessibilityLabel="Emoji"
                             accessibilityRole="button"
@@ -1436,6 +1500,14 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                               {
                                 "marginRight": 8,
                               },
+                              {
+                                "opacity": 1,
+                                "transform": [
+                                  {
+                                    "translateX": 0,
+                                  },
+                                ],
+                              },
                             ]
                           }
                         >
@@ -1473,6 +1545,7 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                                 enablesReturnKeyAutomatically={true}
                                 keyboardAppearance="dark"
                                 multiline={true}
+                                onChange={[Function]}
                                 onChangeText={[Function]}
                                 onFocus={[Function]}
                                 onSelectionChange={[Function]}
@@ -1499,6 +1572,8 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                                       "maxHeight": 149,
                                       "minHeight": 44,
                                     },
+                                    false,
+                                    false,
                                     false,
                                     undefined,
                                   ]
@@ -1636,6 +1711,7 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
                                       "borderLeftWidth": 18.04,
                                       "borderTopColor": "transparent",
                                       "borderTopWidth": 9.02,
+                                      "direction": "ltr",
                                       "height": 0,
                                       "marginLeft": 3.52,
                                       "width": 0,
@@ -1653,6 +1729,26 @@ exports[`should render <Chat/> with dark colorScheme and compare with snapshot 1
               </View>
             </View>
           </View>
+          <View
+            collapsable={false}
+            pointerEvents="none"
+            style={
+              [
+                {
+                  "height": 0,
+                  "position": "absolute",
+                  "width": 0,
+                },
+                {
+                  "transform": [
+                    {
+                      "translateX": 0,
+                    },
+                  ],
+                },
+              ]
+            }
+          />
         </View>
       </View>
     </KeyboardProvider>
@@ -1798,12 +1894,9 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                               "right": 0,
                             },
                             {
+                              "bottom": 0,
                               "height": "100%",
-                              "transform": [
-                                {
-                                  "translateY": 0,
-                                },
-                              ],
+                              "top": "auto",
                             },
                           ]
                         }
@@ -1811,11 +1904,14 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                         <RCTScrollView
                           alignItemsAtEnd={true}
                           contentContainerStyle={
-                            {
-                              "paddingBottom": 10,
-                            }
+                            [
+                              {
+                                "paddingBottom": 10,
+                              },
+                              false,
+                              undefined,
+                            ]
                           }
-                          drawDistance={51}
                           estimatedItemSize={48}
                           initialScrollAtEnd={true}
                           itemLayoutAnimation={[Function]}
@@ -1840,6 +1936,8 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                           onMetricsChange={[Function]}
                           onMomentumScrollBegin={[Function]}
                           onMomentumScrollEnd={[Function]}
+                          onResponderGrant={[Function]}
+                          onResponderRelease={[Function]}
                           onScrollBeginDrag={[Function]}
                           onScrollEndDrag={[Function]}
                           onStartReached={[Function]}
@@ -2340,6 +2438,10 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                       }
                     >
                       <View
+                        accessibilityElementsHidden={false}
+                        collapsable={false}
+                        importantForAccessibility="auto"
+                        pointerEvents="auto"
                         style={
                           [
                             {
@@ -2355,7 +2457,18 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                           ]
                         }
                       >
-                        <View>
+                        <View
+                          style={
+                            {
+                              "opacity": 1,
+                              "transform": [
+                                {
+                                  "scale": 1,
+                                },
+                              ],
+                            }
+                          }
+                        >
                           <View
                             accessibilityLabel="Emoji"
                             accessibilityRole="button"
@@ -2526,6 +2639,14 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                               {
                                 "marginRight": 8,
                               },
+                              {
+                                "opacity": 1,
+                                "transform": [
+                                  {
+                                    "translateX": 0,
+                                  },
+                                ],
+                              },
                             ]
                           }
                         >
@@ -2563,6 +2684,7 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                                 enablesReturnKeyAutomatically={true}
                                 keyboardAppearance="default"
                                 multiline={true}
+                                onChange={[Function]}
                                 onChangeText={[Function]}
                                 onFocus={[Function]}
                                 onSelectionChange={[Function]}
@@ -2589,6 +2711,8 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                                       "maxHeight": 149,
                                       "minHeight": 44,
                                     },
+                                    false,
+                                    false,
                                     false,
                                     undefined,
                                   ]
@@ -2726,6 +2850,7 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
                                       "borderLeftWidth": 18.04,
                                       "borderTopColor": "transparent",
                                       "borderTopWidth": 9.02,
+                                      "direction": "ltr",
                                       "height": 0,
                                       "marginLeft": 3.52,
                                       "width": 0,
@@ -2743,6 +2868,26 @@ exports[`should render <Chat/> with light colorScheme and compare with snapshot 
               </View>
             </View>
           </View>
+          <View
+            collapsable={false}
+            pointerEvents="none"
+            style={
+              [
+                {
+                  "height": 0,
+                  "position": "absolute",
+                  "width": 0,
+                },
+                {
+                  "transform": [
+                    {
+                      "translateX": 0,
+                    },
+                  ],
+                },
+              ]
+            }
+          />
         </View>
       </View>
     </KeyboardProvider>

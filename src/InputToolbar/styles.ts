@@ -48,12 +48,15 @@ export const createStyles = (theme: ChatTheme) => StyleSheet.create({
   rowReverse: {
     flexDirection: 'row-reverse',
   },
-  // The paused take's bar, sized like the field so the row height does not jump.
+  // The paused take's bar, over the field, which keeps the composer's height.
   recordingBar: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: theme.composer.minHeight,
     paddingHorizontal: theme.composer.fieldPaddingH,
   },
   // Locked state: a real delete target (44pt) instead of a text link.

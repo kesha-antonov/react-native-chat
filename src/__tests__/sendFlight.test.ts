@@ -1,8 +1,10 @@
 import {
+  FLIGHT_MAX_LAG,
   SEND_FLIGHT_EXPECT_MS,
   abandonSendFlight,
   expectSendFlight,
   finishSendFlight,
+  flightLag,
   isSendFlightExpected,
   landSendFlight,
   onSendFlightFinished,
@@ -76,5 +78,23 @@ describe('sendFlight', () => {
     expectSendFlight('voice', 0)
     landSendFlight('voice', voiceTarget, 10)
     expect(onTarget).not.toHaveBeenCalled()
+  })
+})
+
+describe('flightLag', () => {
+  it('is all the list has left to scroll by the time the flight lands', () => {
+    expect(flightLag(1, 4290, 4300)).toBe(10)
+    expect(flightLag(1, 4300, 4300)).toBe(0)
+  })
+
+  it('leaves the circle near the resting place while the message is still far off', () => {
+    expect(flightLag(1, 3650, 4300)).toBe(FLIGHT_MAX_LAG)
+    // Less than the way from the button's centre to the composer.
+    expect(FLIGHT_MAX_LAG).toBeLessThan(37)
+  })
+
+  it('does not pull the circle down on its way there', () => {
+    expect(flightLag(0, 4225, 4300)).toBe(0)
+    expect(flightLag(0.3, 4240, 4300)).toBeLessThan(2)
   })
 })

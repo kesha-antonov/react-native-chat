@@ -1,4 +1,4 @@
-import { Easing } from 'react-native-reanimated'
+import { Easing, SharedValue } from 'react-native-reanimated'
 
 /**
  * The send flights, for a voice note and a round one: the take's
@@ -14,10 +14,21 @@ import { Easing } from 'react-native-reanimated'
 
 export type SendFlightKind = 'voice' | 'round'
 
+/**
+ * The list a target is in, still bringing it up as the flight sets off: the target's place is
+ * where it rests once the list is at `end`, and until then it is lower by what is left to scroll.
+ */
+export interface FlightList {
+  /** The list's scroll offset, on the UI thread. */
+  offset: SharedValue<number>
+  end: number
+}
+
 /** A voice note's play button: its centre, radius and fill. */
 export interface VoiceFlightTarget {
   x: number
   y: number
+  list?: FlightList
   radius: number
   color: string
   /** The play glyph's colour, so the flight can draw it in as it lands. */
@@ -28,6 +39,7 @@ export interface VoiceFlightTarget {
 export interface RoundFlightTarget {
   x: number
   y: number
+  list?: FlightList
   size: number
 }
 
@@ -164,6 +176,19 @@ export function resetSendFlights () {
     slot.targetListeners.clear()
     slot.finishedListeners.clear()
   })
+}
+
+/** Sent from far up the history, the circle waits this close to the resting place. */
+export const FLIGHT_MAX_LAG = 24
+
+/**
+ * How far below the target's resting place a flight is, `progress` (0 to 1) of the way there.
+ * Aimed at the target itself, the circle would dip below the composer and come back up with the
+ * list. It heads for the resting place instead, and joins the target for the last of its way.
+ */
+export const flightLag = (progress: number, offset: number, end: number) => {
+  'worklet'
+  return Math.min(end - offset, FLIGHT_MAX_LAG) * progress * progress * progress
 }
 
 // Reanimated's Jest mock returns a non-function from `bezierFn`, hence the

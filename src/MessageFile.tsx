@@ -4,7 +4,7 @@ import { isLightColor, readableOn } from './colorUtils'
 import { clampProgress, transferState, useMediaTransfer } from './components/mediaTransfer'
 import { suppressPressAfterHold } from './components/messagePress'
 import { RadialProgress } from './components/RadialProgress'
-import { useIsRTL } from './hooks/useIsRTL'
+import { useIsMirrored } from './hooks/useIsMirrored'
 import { useThemedStyles } from './hooks/useTheme'
 import { IMessage, IMessageFile as MessageFileData, MessageFileProps } from './Models'
 import { getExpoSharing } from './optional'
@@ -76,7 +76,7 @@ export function MessageFile<TMessage extends IMessage = IMessage> ({
   accessibilityHint,
 }: Partial<MessageFileProps<TMessage>>) {
   const styles = useThemedStyles(position === 'right' ? createRightStyles : createLeftStyles)
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
   const file = currentMessage?.file
   const mediaTransfer = useMediaTransfer()
   // The document button: the download arrow, the cancel ✕ with a ring while it moves, and
@@ -142,10 +142,10 @@ export function MessageFile<TMessage extends IMessage = IMessage> ({
         )}
       </View>
       <View style={[styles.meta, !hasText && styles.metaReserve]}>
-        <Text style={[styles.name, isRTL && styles.textRTL]} numberOfLines={2} ellipsizeMode='middle'>
+        <Text style={[styles.name, isMirrored && styles.textRTL]} numberOfLines={2} ellipsizeMode='middle'>
           {name}
         </Text>
-        {!!size && <Text style={[styles.size, isRTL && styles.textRTL]} numberOfLines={1}>{size}</Text>}
+        {!!size && <Text style={[styles.size, isMirrored && styles.textRTL]} numberOfLines={1}>{size}</Text>}
       </View>
     </Pressable>
   )

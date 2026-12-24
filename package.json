@@ -69,7 +69,7 @@
     ]
   },
   "dependencies": {
-    "@legendapp/list": "^3.7.1",
+    "@legendapp/list": "^3.10.0",
     "dayjs": "^1.11.23",
     "react-native-zoom-reanimated": "^1.6.0"
   },

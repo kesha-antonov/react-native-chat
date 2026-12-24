@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BackHandler, Keyboard, Platform, StyleSheet } from 'react-native'
 import { KeyboardEvents, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
-import Animated, { Easing, SharedValue, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { SharedValue, useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { CustomRenderer } from '../components/CustomRenderer'
-import { holdKeyboardLift, useKeyboardLiftContext } from '../components/keyboardLift'
+import { dismissKeyboardThen } from '../components/keyboardExit'
+import { PANEL_SWITCH, useKeyboardLiftContext, useLiftingPanel } from '../components/keyboardLift'
+import { isSearchOver, SEARCH_MODE_HEIGHT } from '../components/liftPlan'
 import { useThemedStyles } from '../hooks/useTheme'
 import { ChatTheme } from '../Theme'
 import { EmojiGrid } from './EmojiGrid'
@@ -17,10 +19,11 @@ import { EmojiCategoryKey, emojiRecents } from './emojiStore'
  * from nothing it slides up over 250ms on the list's move curve. The panel is a sheet with 29
  * top corners under the floating composer.
  */
-const SWITCH = { duration: 250, easing: Easing.bezier(0.1992, 0.0106, 0.2792, 0.9103) }
 const SHEET_RADIUS = 29
-// While searching, the search row and two rows of results stay above the system keyboard.
-const SEARCH_MODE_HEIGHT = 50 + 2 * 48 + 6
+
+// The panel's search has the system keyboard, or is over and the keyboard has not left yet.
+const SEARCHING = 1
+const SEARCH_ENDING = 2
 
 // A browser never says its keyboard is up, so on web the panel does not wait for that.
 const isWeb = () => Platform.OS === 'web'
@@ -96,6 +99,9 @@ export interface EmojiKeyboardController {
   onSearchModeChange: (isSearching: boolean) => void
   /** 0 closed, 1 open, on the UI thread. */
   open: SharedValue<number>
+  /** Where `open` is on its way to. */
+  goal: SharedValue<number>
+  /** Above 0 while the search has the system keyboard, until that has left. */
   searching: SharedValue<number>
   panelHeight: number
 }
@@ -106,13 +112,18 @@ export function useEmojiKeyboard ({ isEnabled, focusComposer, defaultHeight }: U
   const keyboard = useReanimatedKeyboardAnimation()
   const fallbackProgress = useSharedValue(0)
   const keyboardProgress = keyboard?.progress ?? fallbackProgress
+  // In a chat the composer's lift is worked out from these, and they are kept with it.
+  const ownPanel = useLiftingPanel()
+  const { open, goal, height: liftHeight, searching } = keyboardLift?.panel ?? ownPanel
+  const liftOffset = keyboardLift?.offset ?? 0
 
   const [isOpen, setIsOpen] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
   const [isSearching, setIsSearching] = useState(false)
   const [panelHeight, setPanelHeight] = useState(() => lastKeyboardHeight || defaultHeight + insets.bottom)
-  const open = useSharedValue(0)
-  const searching = useSharedValue(0)
+  useLayoutEffect(() => {
+    liftHeight.set(Math.max(0, panelHeight - liftOffset))
+  }, [liftHeight, panelHeight, liftOffset])
   const isOpenRef = useRef(false)
   useLayoutEffect(() => {
     isOpenRef.current = isOpen
@@ -124,11 +135,26 @@ export function useEmojiKeyboard ({ isEnabled, focusComposer, defaultHeight }: U
   const finishClose = useCallback((animated: boolean) => {
     awaitingKeyboardRef.current = false
     clearTimeout(awaitingTimerRef.current)
-    open.set(animated ? withTiming(0, SWITCH) : 0)
-    searching.set(0)
+    goal.set(0)
+    open.set(animated ? withTiming(0, PANEL_SWITCH) : 0)
+    if (searching.get() > 0)
+      searching.set(SEARCH_ENDING)
     setIsSearching(false)
     setIsOpen(false)
-  }, [open, searching])
+  }, [goal, open, searching])
+  const still = useSharedValue(false)
+  const isKeyboardMoving = keyboardLift?.isMoving ?? still
+  useAnimatedReaction(
+    () => searching.value === SEARCH_ENDING && isSearchOver({
+      open: open.value,
+      progress: keyboardProgress.value,
+      isKeyboardMoving: isKeyboardMoving.value,
+    }),
+    isOver => {
+      if (isOver)
+        searching.set(0)
+    }
+  )
 
   const awaitKeyboard = useCallback(() => {
     awaitingKeyboardRef.current = true
@@ -180,42 +206,48 @@ export function useEmojiKeyboard ({ isEnabled, focusComposer, defaultHeight }: U
 
     emojiRecents.load()
     emojiRecents.sort()
-    if (lastKeyboardHeight > 0)
+    if (lastKeyboardHeight > 0) {
       setPanelHeight(lastKeyboardHeight)
+      liftHeight.set(Math.max(0, lastKeyboardHeight - liftOffset))
+    }
     setIsMounted(true)
     setIsOpen(true)
+    goal.set(1)
     const isKeyboardUp = keyboardProgress.get() > 0.5
     if (isKeyboardUp) {
-      // The panel takes the keyboard's exact place while the keyboard leaves. The list holds its
-      // keyboard padding meanwhile: the panel lifts the composer by as much, so nothing moves.
-      if (keyboardLift)
-        holdKeyboardLift(keyboardLift)
+      // The panel takes the keyboard's exact place while the keyboard leaves: it lifts the composer
+      // by as much, so nothing moves.
       open.set(1)
       Keyboard.dismiss()
     } else {
-      open.set(withTiming(1, SWITCH))
+      open.set(withTiming(1, PANEL_SWITCH))
     }
-  }, [isEnabled, focusComposer, awaitKeyboard, finishClose, keyboardProgress, open, keyboardLift])
+  }, [isEnabled, focusComposer, awaitKeyboard, finishClose, keyboardProgress, open, goal, liftHeight, liftOffset])
 
   const close = useCallback(() => {
     if (!isOpenRef.current)
       return
-    if (keyboardProgress.get() > 0.5)
-      Keyboard.dismiss()
-    finishClose(true)
-  }, [finishClose, keyboardProgress])
+    if (keyboardProgress.get() <= 0.5) {
+      finishClose(true)
+      return
+    }
+    goal.set(0)
+    dismissKeyboardThen(() => finishClose(true))
+  }, [finishClose, goal, keyboardProgress])
 
   const onComposerFocus = useCallback(() => {
     if (!isOpenRef.current)
       return
     awaitKeyboard()
-    // Moving focus from the panel's search keeps the keyboard up, so nothing will announce it.
-    if (isWeb() || searching.get() > 0 || keyboardProgress.get() > 0.9)
+    // Moving focus from the panel's search keeps the keyboard up, so nothing will announce it. On
+    // iOS the progress is at its end as soon as the keyboard sets out: one on its way does.
+    const isKeyboardUp = keyboardProgress.get() > 0.9 && !isKeyboardMoving.get()
+    if (isWeb() || searching.get() === SEARCHING || isKeyboardUp)
       finishClose(true)
-  }, [awaitKeyboard, finishClose, keyboardProgress, searching])
+  }, [awaitKeyboard, finishClose, keyboardProgress, searching, isKeyboardMoving])
 
   const onSearchModeChange = useCallback((next: boolean) => {
-    searching.set(next ? 1 : 0)
+    searching.set(next ? SEARCHING : SEARCH_ENDING)
     setIsSearching(next)
   }, [searching])
 
@@ -228,6 +260,7 @@ export function useEmojiKeyboard ({ isEnabled, focusComposer, defaultHeight }: U
     onComposerFocus,
     onSearchModeChange,
     open,
+    goal,
     searching,
     panelHeight,
   }
@@ -246,7 +279,7 @@ interface EmojiKeyboardPanelProps {
  * The panel in the system keyboard's place.
  *
  * In a chat it takes no space: it hangs below the composer, which rides up on the larger of the
- * keyboard's lift and the one the panel asks for (`keyboardLift`). The panel is as tall as the
+ * keyboard's lift and the one the panel asks for (`panelLift`). The panel is as tall as the
  * last keyboard, so trading the two lifts the composer by the same amount and nothing moves - as
  * a spacer under the composer it changed the composer's height every frame and the list jumped.
  *
@@ -259,32 +292,15 @@ export function EmojiKeyboardPanel ({ controller, config, onSelect, onBackspace,
   const keyboard = useReanimatedKeyboardAnimation()
   const fallbackHeight = useSharedValue(0)
   const keyboardHeight = keyboard?.height ?? fallbackHeight
-  const { open, searching, panelHeight, isMounted } = controller
-  const keyboardLift = useKeyboardLiftContext()
-  const liftOffset = keyboardLift?.offset ?? 0
+  const { open, goal, searching, panelHeight, isMounted } = controller
+  const isInChat = useKeyboardLiftContext() != null
 
-  // The lift the panel asks for: as a keyboard of its height would lift the composer, and while
-  // searching, its search row on top of the system keyboard. Only searching follows the keyboard,
-  // so a plain keyboard move does not run this.
-  useAnimatedReaction(
-    () => {
-      if (searching.value === 0)
-        return open.value * Math.max(0, panelHeight - liftOffset)
-      const covered = Math.max(0, -keyboardHeight.value)
-      return Math.max(0, covered - liftOffset) + SEARCH_MODE_HEIGHT * open.value
-    },
-    (wanted, previous) => {
-      // A first run with the panel shut leaves `panel` alone: it may be someone else's lift, as
-      // the attachment menu's as the keyboard makes way for it.
-      if (!keyboardLift || wanted === previous || (previous == null && wanted === 0))
-        return
-      keyboardLift.panel.set(wanted)
-    }
-  )
+  // Gone with its composer, it lifts nothing any more.
   useEffect(() => () => {
-    keyboardLift?.panel.set(0)
-    keyboardLift?.held.set(-1)
-  }, [keyboardLift])
+    goal.set(0)
+    open.set(0)
+    searching.set(0)
+  }, [goal, open, searching])
 
   const spacerStyle = useAnimatedStyle(() => {
     const covered = Math.max(0, -keyboardHeight.value)
@@ -317,7 +333,7 @@ export function EmojiKeyboardPanel ({ controller, config, onSelect, onBackspace,
 
   return (
     <Animated.View
-      style={keyboardLift
+      style={isInChat
         ? [styles.hanging, { height: panelHeight, marginTop: -composerInset }]
         : [styles.spacer, spacerStyle]}
       pointerEvents='box-none'

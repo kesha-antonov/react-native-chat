@@ -12,8 +12,9 @@ import {
 import { FlatList } from 'react-native-gesture-handler'
 
 import { selectionHaptic } from '../../components/haptics'
+import { dismissKeyboardThen } from '../../components/keyboardExit'
 import { useColorScheme } from '../../hooks/useColorScheme'
-import { useIsRTL } from '../../hooks/useIsRTL'
+import { useIsMirrored } from '../../hooks/useIsMirrored'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
 import { emojiRecents, getEmojiCategories, withSkinTone } from '../emojiStore'
@@ -55,7 +56,7 @@ export const EmojiGrid = ({
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
   const labels = useLabels()
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
   const isDark = useColorScheme() === 'dark'
   const isKeyboard = variant === 'keyboard'
 
@@ -158,10 +159,11 @@ export const EmojiGrid = ({
   }, [onSearchModeChange])
 
   const leaveSearch = useCallback(() => {
-    setIsSearching(false)
-    setQuery('')
-    searchInputRef.current?.blur()
-    onSearchModeChange?.(false)
+    dismissKeyboardThen(() => {
+      setIsSearching(false)
+      setQuery('')
+      onSearchModeChange?.(false)
+    })
   }, [onSearchModeChange])
 
   const renderItem = useCallback(({ item }: ListRenderItemInfo<Item>) => {
@@ -169,11 +171,11 @@ export const EmojiGrid = ({
       case 'search':
         return (
           <Pressable onPress={enterSearch} accessibilityRole='search' accessibilityLabel={labels.emojiSearch}>
-            <SearchHint styles={styles} isRTL={isRTL} color={theme.emojiKeyboard.searchIcon} label={labels.emojiSearch} />
+            <SearchHint styles={styles} isMirrored={isMirrored} color={theme.emojiKeyboard.searchIcon} label={labels.emojiSearch} />
           </Pressable>
         )
       case 'header':
-        return <Text style={[styles.header, isRTL && styles.textRTL]} numberOfLines={1}>{item.title}</Text>
+        return <Text style={[styles.header, isMirrored && styles.textRTL]} numberOfLines={1}>{item.title}</Text>
       case 'empty':
         return <Text style={styles.empty}>{labels.emojiNoResults}</Text>
       default:
@@ -182,7 +184,7 @@ export const EmojiGrid = ({
             emojis={item.emojis}
             cellSize={cellSize}
             fontSize={fontSize}
-            isRTL={isRTL}
+            isMirrored={isMirrored}
             toneVersion={toneVersion}
             onPress={handleSelect}
             onLongPress={handleLongPress}
@@ -190,7 +192,7 @@ export const EmojiGrid = ({
           />
         )
     }
-  }, [enterSearch, labels, styles, isRTL, theme.emojiKeyboard.searchIcon, cellSize, fontSize, toneVersion, handleSelect, handleLongPress])
+  }, [enterSearch, labels, styles, isMirrored, theme.emojiKeyboard.searchIcon, cellSize, fontSize, toneVersion, handleSelect, handleLongPress])
 
   const showTabs = !isSearching && tabs.length > 1
   const showFixedSearch = isSearchEnabled && (!isKeyboard || isSearching)
@@ -198,7 +200,7 @@ export const EmojiGrid = ({
   return (
     <View ref={containerRef} testID='emoji-grid' style={styles.container} onLayout={onLayout}>
       {isKeyboard && showTabs && (
-        <TabStrip tabs={tabs} activeRef={activeTabRef} onPress={scrollToTab} onScrubEnd={endScrub} styles={styles} theme={theme} isRTL={isRTL} />
+        <TabStrip tabs={tabs} activeRef={activeTabRef} onPress={scrollToTab} onScrubEnd={endScrub} styles={styles} theme={theme} />
       )}
       {showFixedSearch && (
         <SearchField
@@ -208,7 +210,7 @@ export const EmojiGrid = ({
           setIsSearching={setIsSearching}
           leaveSearch={leaveSearch}
           isKeyboard={isKeyboard}
-          isRTL={isRTL}
+          isMirrored={isMirrored}
           isDark={isDark}
           styles={styles}
           theme={theme}
@@ -216,7 +218,7 @@ export const EmojiGrid = ({
         />
       )}
       {!isKeyboard && showTabs && (
-        <TabStrip tabs={tabs} activeRef={activeTabRef} onPress={scrollToTab} onScrubEnd={endScrub} styles={styles} theme={theme} isRTL={isRTL} />
+        <TabStrip tabs={tabs} activeRef={activeTabRef} onPress={scrollToTab} onScrubEnd={endScrub} styles={styles} theme={theme} />
       )}
       {cellSize > 0 && (
         // Gesture-handler's list, not React Native's: the keyboard panel hangs outside its parent's
@@ -246,8 +248,8 @@ export const EmojiGrid = ({
         />
       )}
       {onBackspace && !isSearching && (
-        <View style={[styles.backspaceWrap, isRTL ? styles.backspaceWrapRTL : null, { bottom: bottomInset }]} pointerEvents='box-none'>
-          <BackspaceButton onBackspace={onBackspace} isRTL={isRTL} styles={styles} color={theme.emojiKeyboard.backspace} label={labels.backspace} />
+        <View style={[styles.backspaceWrap, isMirrored ? styles.backspaceWrapRTL : null, { bottom: bottomInset }]} pointerEvents='box-none'>
+          <BackspaceButton onBackspace={onBackspace} isMirrored={isMirrored} styles={styles} color={theme.emojiKeyboard.backspace} label={labels.backspace} />
         </View>
       )}
       {tonePopup && (

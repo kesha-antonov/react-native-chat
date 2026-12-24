@@ -1,6 +1,7 @@
 import React from 'react'
 import { AppState } from 'react-native'
-import { act, renderHook } from '@testing-library/react-native'
+import { act, renderHook, screen } from '@testing-library/react-native'
+import { createGestureController } from 'react-native-gesture-handler/jest-utils'
 
 interface MockRecorder {
   uri: string | null
@@ -20,6 +21,9 @@ const mockAudio = {
   prepareGate: null as Promise<void> | null,
   prepareError: null as Error | null,
   stopGate: null as Promise<void> | null,
+  isAllowed: true,
+  isAllowedOnceAsked: true,
+  asked: 0,
 }
 
 // A stand-in for `expo-audio`, which the library resolves as an optional peer.
@@ -80,13 +84,20 @@ jest.mock('expo-audio', () => {
     RecordingPresets: { HIGH_QUALITY: {} },
     AudioModule: {
       AudioRecorder,
-      requestRecordingPermissionsAsync: async () => ({ granted: true }),
+      getRecordingPermissionsAsync: async () => ({ granted: mockAudio.isAllowed }),
+      requestRecordingPermissionsAsync: async () => {
+        mockAudio.asked += 1
+        return { granted: mockAudio.isAllowedOnceAsked }
+      },
     },
     setAudioModeAsync: async ({ allowsRecording }: { allowsRecording: boolean }) => {
       mockAudio.modes.push(allowsRecording)
     },
   }
 }, { virtual: true })
+
+// The system camera behind the record button's video mode.
+jest.mock('expo-image-picker', () => ({ launchCameraAsync: async () => ({ canceled: true }) }), { virtual: true })
 
 // eslint-disable-next-line import/first
 import { confirmTrimOnResume } from '../components/recordingFeedback'
@@ -97,7 +108,11 @@ import { voiceMessageFields } from '../components/VoiceMessageInput/recorder'
 // eslint-disable-next-line import/first
 import { useVoiceTake } from '../components/VoiceMessageInput/useVoiceTake'
 // eslint-disable-next-line import/first
+import { InputToolbar } from '../InputToolbar'
+// eslint-disable-next-line import/first
 import { AudioRecordingProps } from '../Models'
+// eslint-disable-next-line import/first
+import { render } from './renderWithGestureRoot'
 
 /** Lets every promise chain in flight run to its next native call. */
 const settle = () => act(async () => {
@@ -144,6 +159,9 @@ describe('voice take lifecycle', () => {
     mockAudio.prepareGate = null
     mockAudio.prepareError = null
     mockAudio.stopGate = null
+    mockAudio.isAllowed = true
+    mockAudio.isAllowedOnceAsked = true
+    mockAudio.asked = 0
     now = 1000000
     jest.spyOn(Date, 'now').mockImplementation(() => now)
   })
@@ -163,6 +181,39 @@ describe('voice take lifecycle', () => {
     expect(take.onDiscardRecording).not.toHaveBeenCalled()
     expect(mockAudio.recorders[0].isReleased).toBe(true)
     expect(mockAudio.modes).toEqual([true, false])
+    await take.unmount()
+  })
+
+  // On Android asking opens a window of the system's even when the permission is granted. It takes
+  // the focus from the composer, and the keyboard goes away and comes back at the start of the take.
+  it('does not ask for the microphone once it is allowed', async () => {
+    const take = await mount()
+    await record(take)
+
+    expect(mockAudio.recorders[0].hasRecorded).toBe(true)
+    expect(mockAudio.asked).toBe(0)
+    await take.unmount()
+  })
+
+  it('asks for the microphone while it is not allowed, and records once it is', async () => {
+    mockAudio.isAllowed = false
+    const take = await mount()
+    await record(take)
+
+    expect(mockAudio.asked).toBe(1)
+    expect(mockAudio.recorders[0].hasRecorded).toBe(true)
+    await take.unmount()
+  })
+
+  it('records nothing and says so when the microphone is refused', async () => {
+    mockAudio.isAllowed = false
+    mockAudio.isAllowedOnceAsked = false
+    const onPermissionDenied = jest.fn()
+    const take = await mount({ onPermissionDenied })
+    await record(take)
+
+    expect(onPermissionDenied).toHaveBeenCalledTimes(1)
+    expect(mockAudio.recorders).toHaveLength(0)
     await take.unmount()
   })
 
@@ -626,5 +677,66 @@ describe('voice take lifecycle', () => {
     expect(mockAudio.prepared[1].fileName).toBeUndefined()
     await take.unmount()
     await plain.unmount()
+  })
+
+  describe('ends in a composer', () => {
+    const inComposer = async (props?: Partial<React.ComponentProps<typeof InputToolbar>>) => {
+      const onSend = jest.fn()
+      const toolbar = (text: string) => <InputToolbar text={text} {...props} {...{ onSend }} />
+      const { rerender } = await render(toolbar(''))
+      const finger = createGestureController('record-hold')
+      await act(async () => {
+        finger.begin()
+        finger.activate()
+      })
+      await settle()
+      now += 2000
+      const stop = gate()
+      mockAudio.stopGate = stop.promise
+      return {
+        onSend,
+        setText: (text: string) => rerender(toolbar(text)),
+        lift: async () => {
+          await act(async () => {
+            finger.end()
+          })
+          await settle()
+          expect(onSend).not.toHaveBeenCalled()
+        },
+        writeFile: async () => {
+          stop.open()
+          await settle()
+        },
+      }
+    }
+    const note = expect.objectContaining({ audio: 'file:///cache/take-1.m4a', duration: 2 })
+
+    // Typed on the keyboard under a locked take, or a draft the app restores as the take ends.
+    it('and is sent when its text calls for the send button before the file is written', async () => {
+      const { onSend, setText, lift, writeFile } = await inComposer({ videoRecording: false })
+      await setText('hello')
+      await lift()
+      await writeFile()
+
+      expect(onSend).toHaveBeenCalledWith(note, false)
+      expect(screen.queryByLabelText('record voice message')).toBeNull()
+    })
+
+    it('and is sent when a tap would switch to video before the file is written', async () => {
+      const { onSend, lift, writeFile } = await inComposer({ videoRecording: true })
+      await lift()
+      const tap = createGestureController('record-tap')
+      await act(async () => {
+        tap.begin()
+        tap.activate()
+        tap.end()
+      })
+      await act(async () => {
+        await new Promise<void>(resolve => setTimeout(resolve, 100))
+      })
+      await writeFile()
+
+      expect(onSend).toHaveBeenCalledWith(note, false)
+    })
   })
 })

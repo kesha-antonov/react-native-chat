@@ -81,11 +81,18 @@ describe('LinkParser patterns', () => {
 
   it('links phone numbers but not version strings', async () => {
     expect(await links('call +1 (555) 123-4567 now')).toEqual(['+1 (555) 123-4567'])
-    // Long-standing quirk, kept as-is: a dotted version reads as a number.
-    expect(await links('Version 1.2.3 released', { phone: true, url: false })).toEqual(['1.2.3'])
+    expect(await links('Version 1.2.3 released', { phone: true, url: false })).toEqual([])
     expect(await links('abc123 and 12ab')).toEqual([])
     // A time after a date is not part of it.
     expect(await links('2026-12-22 10:30')).toEqual(['2026-12-22'])
+  })
+
+  // A year, a price or a room number dialled when tapped.
+  it('takes no short number for a phone number', async () => {
+    expect(await links('room 305 in 2026 for 1500')).toEqual([])
+    expect(await links('from 10 to 12 - 15')).toEqual([])
+    expect(await links('call 12345')).toEqual(['12345'])
+    expect(await links('call 1-23-45')).toEqual(['1-23-45'])
   })
 
   it('links every digit group of a phone number', async () => {

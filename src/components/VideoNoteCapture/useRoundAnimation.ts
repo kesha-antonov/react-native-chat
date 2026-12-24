@@ -3,6 +3,7 @@ import { View } from 'react-native'
 import { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
 import {
+  FlightList,
   ROUND_FLIGHT_FADE_MS,
   ROUND_FLIGHT_MS,
   SEND_FLIGHT_WAIT_MS,
@@ -10,6 +11,7 @@ import {
   easeDefault,
   easeOutQuint,
   finishSendFlight,
+  flightLag,
   onSendFlightTarget,
 } from '../sendFlight'
 import { DECELERATE, ROUND_ANIMATION_MS, SLIDE_OUT_INSET } from './constants'
@@ -55,6 +57,8 @@ export function useRoundAnimation ({ isClosing, isSlideOut, isOpen, area, isFlig
   const flyX = useSharedValue(0)
   const flyY = useSharedValue(0)
   const flyScale = useSharedValue(1)
+  // The list the note is in, still bringing it up as the flight sets off.
+  const [flightList, setFlightList] = useState<FlightList>()
   const fade = useSharedValue(1)
   const roundSizeRef = useRef(roundSize)
   useLayoutEffect(() => {
@@ -103,6 +107,7 @@ export function useRoundAnimation ({ isClosing, isSlideOut, isOpen, area, isFlig
         flyX.set(target.x + target.size / 2 - (x + width / 2))
         flyY.set(target.y + target.size / 2 - (y + height / 2))
         flyScale.set(target.size / size)
+        setFlightList(target.list)
         fly.set(withTiming(1, { duration: ROUND_FLIGHT_MS, easing: Easing.linear }, finished => {
           if (finished)
             runOnJS(jsLanded)()
@@ -128,13 +133,16 @@ export function useRoundAnimation ({ isClosing, isSlideOut, isOpen, area, isFlig
 
   const toX = isClosed && isSlideOut ? SLIDE_OUT_INSET - area.width / 2 : 0
   const toY = isOpen ? 0 : area.height / 2
+  const noOffset = useSharedValue(0)
+  const listOffset = flightList?.offset ?? noOffset
+  const listEnd = flightList?.end ?? 0
   const roundStyle = useAnimatedStyle(() => {
     const quint = easeOutQuint(fly.value)
     return {
       opacity: open.value * fade.value,
       transform: [
         { translateX: toX * (1 - open.value) + flyX.value * easeDefault(fly.value) },
-        { translateY: toY * (1 - open.value) + flyY.value * quint },
+        { translateY: toY * (1 - open.value) + flyY.value * quint + flightLag(fly.value, listOffset.value, listEnd) },
         { scale: (0.1 + 0.9 * open.value) * (1 + (flyScale.value - 1) * quint) },
       ],
     }

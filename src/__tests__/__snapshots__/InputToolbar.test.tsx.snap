@@ -106,6 +106,10 @@ exports[`should render <InputToolbar /> and compare with snapshot 1`] = `
         }
       >
         <View
+          accessibilityElementsHidden={false}
+          collapsable={false}
+          importantForAccessibility="auto"
+          pointerEvents="auto"
           style={
             [
               {
@@ -121,7 +125,18 @@ exports[`should render <InputToolbar /> and compare with snapshot 1`] = `
             ]
           }
         >
-          <View>
+          <View
+            style={
+              {
+                "opacity": 1,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              }
+            }
+          >
             <View
               accessibilityLabel="Emoji"
               accessibilityRole="button"
@@ -292,6 +307,14 @@ exports[`should render <InputToolbar /> and compare with snapshot 1`] = `
                 {
                   "marginRight": 8,
                 },
+                {
+                  "opacity": 1,
+                  "transform": [
+                    {
+                      "translateX": 0,
+                    },
+                  ],
+                },
               ]
             }
           >
@@ -354,6 +377,8 @@ exports[`should render <InputToolbar /> and compare with snapshot 1`] = `
                         "maxHeight": 149,
                         "minHeight": 44,
                       },
+                      false,
+                      false,
                       false,
                       undefined,
                     ]
@@ -491,6 +516,7 @@ exports[`should render <InputToolbar /> and compare with snapshot 1`] = `
                         "borderLeftWidth": 18.04,
                         "borderTopColor": "transparent",
                         "borderTopWidth": 9.02,
+                        "direction": "ltr",
                         "height": 0,
                         "marginLeft": 3.52,
                         "width": 0,

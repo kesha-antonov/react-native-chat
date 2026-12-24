@@ -75,6 +75,7 @@ export const id: Partial<ChatLabels> = {
   emptyChatTitle: 'Belum ada pesan di sini...',
   emptyChatText: 'Kirim pesan atau ketuk salam di bawah.',
   unreadMessages: 'Pesan Belum Dibaca',
+  scrollToBottom: 'Ke paling bawah',
   mediaViewerCounter: '{index} dari {count}',
   mediaViewerDate: '{date} pukul {time}',
   actionSelect: 'Pilih',

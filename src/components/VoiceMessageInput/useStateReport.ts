@@ -6,6 +6,7 @@ import { VoiceRecordingPreview, VoiceRecordingState } from './types'
 interface UseStateReportOptions {
   onStateChange: ((state: VoiceRecordingState) => void) | undefined
   isActive: boolean
+  isSending: boolean
   isLocked: boolean
   cancelArmed: boolean
   preview: VoiceRecordingPreview | null
@@ -17,6 +18,7 @@ interface UseStateReportOptions {
 export function useStateReport ({
   onStateChange,
   isActive,
+  isSending,
   isLocked,
   cancelArmed,
   preview,
@@ -28,6 +30,7 @@ export function useStateReport ({
   useLayoutEffect(() => {
     reportRef.current = () => onStateChange?.({
       active: isActive,
+      isSending,
       locked: isLocked,
       elapsed: meter.elapsed.get(),
       cancelArmed,
@@ -37,7 +40,7 @@ export function useStateReport ({
   })
   useEffect(() => {
     reportRef.current()
-  }, [onStateChange, isActive, isLocked, cancelArmed, preview])
+  }, [onStateChange, isActive, isSending, isLocked, cancelArmed, preview])
   // The running time still reaches `onStateChange` on every tick.
   useEffect(() => meter.elapsed.subscribe(() => reportRef.current()), [meter])
 }

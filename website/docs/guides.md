@@ -41,7 +41,7 @@ Long-press a message to open a quick emoji picker; reactions render as pills in 
 <details>
 <summary><strong>URLs, emails, phones, hashtags and mentions</strong></summary>
 
-Message text is automatically scanned for URLs, emails, and phone numbers; hashtags and mentions are opt-in. Configure it via `messageTextProps`:
+Message text is automatically scanned for URLs, emails, and phone numbers (of five digits or more); hashtags and mentions are opt-in. Configure it via `messageTextProps`:
 
 ```tsx
 <Chat
@@ -155,7 +155,7 @@ Theme the chat with the appearance prop and the theme and darkTheme tokens: four
 <details>
 <summary><strong>Built-in translations and label overrides</strong></summary>
 
-All built-in UI strings (composer placeholder, send/cancel, load earlier, today, voice/video/location labels, slide-to-cancel, reply/edit banner, camera-permission text) route through a label table. Built-in translations ship for `es`, `fr`, `de`, `ru`, `zh`, `ar`, `pt`, `ja`, `ko`, `it`, `tr`, `hi`, `nl`, `pl` and `id`, with English as the default, selected by the existing `locale` prop. A regional tag falls back to its base language, so `pt-BR` resolves to `pt`. Override any individual string with `labels`:
+All built-in UI strings (composer placeholder, send/cancel, load earlier, today, voice/video/location labels, slide-to-cancel, reply/edit banner, camera-permission text, the scroll-to-bottom button for screen readers) route through a label table. Built-in translations ship for `es`, `fr`, `de`, `ru`, `zh`, `ar`, `pt`, `ja`, `ko`, `it`, `tr`, `hi`, `nl`, `pl` and `id`, with English as the default, selected by the existing `locale` prop. A regional tag falls back to its base language, so `pt-BR` resolves to `pt`. Override any individual string with `labels`:
 
 ```tsx
 <Chat
@@ -165,7 +165,7 @@ All built-in UI strings (composer placeholder, send/cancel, load earlier, today,
 />
 ```
 
-Right-to-left layout follows the locale (Arabic, Hebrew, Persian, Urdu and a few others). `forceRTL` overrides the guess: `true` for an RTL language not in that set, `false` to keep a left-to-right layout.
+Right-to-left layout follows the locale (Arabic, Hebrew, Persian, Urdu and a few others) and is always on in an app that is right-to-left itself (`I18nManager.isRTL`). `forceRTL` overrides the guess: `true` for an RTL language not in that set, `false` to keep a left-to-right layout.
 
 Exported helpers: `ChatLabels` (type), `defaultLabels`, `translations`, `resolveLabels`, and the `useLabels` hook for reading the resolved labels in custom components.
 

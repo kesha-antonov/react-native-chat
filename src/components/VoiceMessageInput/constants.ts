@@ -15,5 +15,5 @@ export const MIN_CLIP_MS = 200
 export const CANCEL_ARMED_PROGRESS = 0.45
 
 export const IDLE_STATE: VoiceRecordingState = {
-  active: false, locked: false, elapsed: 0, cancelArmed: false, levels: [], preview: null,
+  active: false, isSending: false, locked: false, elapsed: 0, cancelArmed: false, levels: [], preview: null,
 }

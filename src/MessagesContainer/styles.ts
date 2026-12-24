@@ -8,6 +8,7 @@ export const createThemedStyles = (theme: ChatTheme) => StyleSheet.create({
     backgroundColor: 'transparent',
   },
   scrollChevron: {
+    direction: 'ltr',
     width: 10,
     height: 10,
     marginTop: -3,
@@ -43,6 +44,10 @@ export default StyleSheet.create({
   },
   messagesContainer: {
     paddingBottom: 10,
+  },
+  // `renderChatEmpty` has the whole list to fill. The list gives it none in a chat aligned to the top.
+  emptyList: {
+    flexGrow: 1,
   },
   // Rows above the list's top edge are drawn: `ListFrame` shows them when the list gets more
   // room, before the list itself has grown into it. In a browser `overflow` is also what makes an

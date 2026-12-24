@@ -1,9 +1,10 @@
 import React, { RefObject, useCallback, useEffect, useInsertionEffect, useMemo, useRef } from 'react'
-import { TextInput } from 'react-native'
+import { TextInput, TextInputChangeEvent } from 'react-native'
 import { AnimatedList } from '../MessagesContainer'
 import { IMessage, ReplyMessage } from '../Models'
 import { Store } from '../store'
 import { ComposerHost } from './ComposerHost'
+import { FieldText } from './fieldText'
 import { ChatProps } from './types'
 
 // "random" function from here: https://stackoverflow.com/a/8084248/3452513
@@ -14,9 +15,21 @@ const defaultMessageIdGenerator = () => (Math.random() + 1).toString(36).substri
 // The input's ref may be the app's (a prop), so the compiler cannot tell a `.current` read inside
 // a callback from a render input; reading it out here keeps the callback's memoization.
 const clearInput = (ref: RefObject<React.ComponentRef<typeof TextInput> | null>) => ref.current?.clear()
+const setCaret = (ref: RefObject<React.ComponentRef<typeof TextInput> | null>, at: number) =>
+  ref.current?.setSelection?.(at, at)
 
-const hasMedia = (message: IMessage) =>
+/** How long the list waits for a sent message to appear in `messages` before it scrolls without it. */
+const SENT_MESSAGE_WAIT_MS = 200
+
+const hasMedia = (message: Partial<IMessage>) =>
   !!(message.audio || message.video || message.image || message.file || message.location)
+
+/**
+ * Whether a message is the text of the composer, which may have gone on, or gone out, since it was
+ * rendered. One the app has made itself, a photo or a kind of its own with no text, goes out as it is.
+ */
+const isComposerText = (message: Partial<IMessage> | undefined): message is Partial<IMessage> & { text: string } =>
+  typeof message?.text === 'string' && !hasMedia(message) && (message.text !== '' || Object.keys(message).length === 1)
 
 /**
  * What the composer does: typing, sending (or saving an edit), and the composer element itself,
@@ -28,6 +41,7 @@ export function useComposerHandlers<TMessage extends IMessage> ({
   messagesContainerRef,
   actionCallbacksRef,
   textStore,
+  fieldText,
   replyStore,
   editStore,
   getReplyMessage,
@@ -42,6 +56,7 @@ export function useComposerHandlers<TMessage extends IMessage> ({
   messagesContainerRef: RefObject<AnimatedList>
   actionCallbacksRef: RefObject<Pick<ChatProps<TMessage>, 'onEditMessage'>>
   textStore: Store<string>
+  fieldText: FieldText
   replyStore: Store<ReplyMessage | null>
   editStore: Store<TMessage | null>
   getReplyMessage: () => ReplyMessage | null
@@ -52,12 +67,14 @@ export function useComposerHandlers<TMessage extends IMessage> ({
   changeTextRef: RefObject<(text: string) => void>
 }) {
   const {
+    messages: shownMessages,
     messageIdGenerator = defaultMessageIdGenerator,
     user = {},
     onSend,
     textInputProps,
     renderInputToolbar,
     reply,
+    listProps,
   } = props
 
   const replyMessageProp = reply?.message
@@ -65,18 +82,30 @@ export function useComposerHandlers<TMessage extends IMessage> ({
   const replyPreviewContainerStyle = reply?.previewStyle?.containerStyle
   const replyPreviewTextStyle = reply?.previewStyle?.textStyle
 
-  const scrollToBottom = useCallback(
-    (isAnimated = true) => {
-      // The list renders oldest first, so the newest message is at its end.
-      messagesContainerRef.current?.scrollToEnd({ animated: isAnimated })
-    },
-    [messagesContainerRef]
-  )
+  // A list at its newest message goes along to the next one by itself, unless the app has replaced
+  // what it follows. A second scroll to the same place took over from the list's own, which knows
+  // about rows that come meanwhile: with the next message the rows stepped back, then went on.
+  const isFollowReplaced = listProps?.maintainScrollAtEnd !== undefined
+  const scrollToSent = useCallback(() => {
+    const list = messagesContainerRef.current
+    if (isFollowReplaced || !list?.getState?.().isFollowingEnd)
+      void list?.scrollToEnd({ animated: true })
+  }, [messagesContainerRef, isFollowReplaced])
 
+  // A sent message is scrolled to once it is in the list. An app that stores it first shows it a
+  // moment later, and a scroll already under way would stop and start over when it came: the list
+  // corrects its offset for the new row, which ends the platform's animation.
   const scrollAfterSendTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => {
     clearTimeout(scrollAfterSendTimeout.current)
   }, [])
+  useEffect(() => {
+    if (scrollAfterSendTimeout.current === undefined)
+      return
+    clearTimeout(scrollAfterSendTimeout.current)
+    scrollAfterSendTimeout.current = undefined
+    scrollToSent()
+  }, [shownMessages, scrollToSent])
 
   // The greeting goes out like any typed message; `_onSend` is defined further down.
   const sendRef = useRef<(messages: TMessage[]) => void>(() => {})
@@ -90,12 +119,14 @@ export function useComposerHandlers<TMessage extends IMessage> ({
 
   const resetInputToolbar = useCallback(() => {
     clearInput(textInputRef)
+    fieldText.replace('')
 
     notifyInputTextReset()
 
     textStore.set(getTextFromProp(''))
     notifyDraft('')
   }, [
+    fieldText,
     textStore,
     getTextFromProp,
     textInputRef,
@@ -107,6 +138,13 @@ export function useComposerHandlers<TMessage extends IMessage> ({
     (messages: TMessage[] = [], shouldResetInputToolbar = false) => {
       if (!Array.isArray(messages))
         messages = [messages]
+      const [first] = messages
+      if (shouldResetInputToolbar && messages.length === 1 && isComposerText(first)) {
+        const text = fieldText.complete(first.text)
+        if (text === null)
+          return
+        messages = [{ ...first, text }]
+      }
 
       // In edit mode the composer saves the edited text instead of posting a message. A voice note
       // or an attachment is no edit: it is posted as usual, and the edit stays open.
@@ -146,17 +184,18 @@ export function useComposerHandlers<TMessage extends IMessage> ({
       // Clear reply after sending
       clearReply()
 
-      onSend?.(newMessages)
-
-      // One frame's grace so the new message is laid out before we scroll to it.
-      // Held in a ref so sending and immediately unmounting cannot fire it afterwards.
       clearTimeout(scrollAfterSendTimeout.current)
-      scrollAfterSendTimeout.current = setTimeout(() => scrollToBottom(), 10)
+      scrollAfterSendTimeout.current = setTimeout(() => {
+        scrollAfterSendTimeout.current = undefined
+        scrollToSent()
+      }, SENT_MESSAGE_WAIT_MS)
+
+      onSend?.(newMessages)
     },
-    [messageIdGenerator, onSend, user, resetInputToolbar, scrollToBottom, getReplyMessage, clearReply, editStore, stopEdit, actionCallbacksRef]
+    [messageIdGenerator, onSend, user, fieldText, resetInputToolbar, scrollToSent, getReplyMessage, clearReply, editStore, stopEdit, actionCallbacksRef]
   )
 
-  const _onChangeText = useCallback(
+  const setText = useCallback(
     (text: string) => {
       if (props.text !== undefined && editStore.get()) {
         textStore.set(text)
@@ -173,9 +212,35 @@ export function useComposerHandlers<TMessage extends IMessage> ({
     [props.text, props.textInputProps, notifyDraft, textStore, editStore]
   )
   useInsertionEffect(() => {
-    changeTextRef.current = _onChangeText
+    changeTextRef.current = setText
     sendRef.current = messages => _onSend(messages, false)
   })
+
+  // React Native calls `onChange` right before `onChangeText`. A change without one is an edit of
+  // the text JavaScript has (the emoji keyboard's), and so is one without a count: the browser's
+  // field is never behind.
+  const reported = useRef<{ text: string, changedAt: number } | null>(null)
+  const _onChange = useCallback((event: TextInputChangeEvent) => {
+    const { text, eventCount } = event.nativeEvent
+    reported.current = typeof eventCount === 'number' ? { text, changedAt: event.timeStamp } : null
+    textInputProps?.onChange?.(event)
+  }, [textInputProps])
+  const _onChangeText = useCallback((text: string) => {
+    const change = reported.current
+    reported.current = null
+    if (change?.text === text) {
+      setText(fieldText.read(text, change.changedAt))
+    } else {
+      fieldText.edit(text)
+      setText(text)
+    }
+  }, [fieldText, setText])
+
+  const onTextShown = useCallback((text: string) => {
+    const caret = fieldText.onShown(text)
+    if (caret !== null)
+      setCaret(textInputRef, caret)
+  }, [fieldText, textInputRef])
 
   // The composer's send keeps one identity: it is an event handler, and a new one each time
   // the app's `onSend` or the reply/edit state changed re-rendered the whole composer.
@@ -189,9 +254,10 @@ export function useComposerHandlers<TMessage extends IMessage> ({
 
   const composerTextInputProps = useMemo(() => ({
     ...textInputProps,
+    onChange: _onChange,
     onChangeText: _onChangeText,
     ref: textInputRef,
-  }), [textInputProps, _onChangeText, textInputRef])
+  }), [textInputProps, _onChange, _onChangeText, textInputRef])
 
   const inputToolbarFragment = useMemo(() => {
     const inputToolbarProps = {
@@ -209,6 +275,7 @@ export function useComposerHandlers<TMessage extends IMessage> ({
     return (
       <ComposerHost
         textStore={textStore}
+        onTextShown={onTextShown}
         controlledText={props.text}
         replyStore={replyStore}
         controlledReply={replyMessageProp}
@@ -220,6 +287,7 @@ export function useComposerHandlers<TMessage extends IMessage> ({
   }, [
     composerOnSend,
     textStore,
+    onTextShown,
     props,
     renderInputToolbar,
     composerTextInputProps,

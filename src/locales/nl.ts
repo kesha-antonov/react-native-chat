@@ -75,6 +75,7 @@ export const nl: Partial<ChatLabels> = {
   emptyChatTitle: 'Nog geen berichten hier...',
   emptyChatText: 'Stuur een bericht of tik op de begroeting hieronder.',
   unreadMessages: 'Ongelezen berichten',
+  scrollToBottom: 'Naar beneden',
   mediaViewerCounter: '{index} van {count}',
   mediaViewerDate: '{date} om {time}',
   actionSelect: 'Selecteren',

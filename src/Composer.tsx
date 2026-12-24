@@ -7,6 +7,7 @@ import {
 } from 'react-native'
 import { TextInput } from 'react-native-gesture-handler'
 import { useColorScheme } from './hooks/useColorScheme'
+import { useIsMirrored } from './hooks/useIsMirrored'
 import { useIsRTL } from './hooks/useIsRTL'
 import { useLabels } from './hooks/useLabels'
 import { useTheme, useThemedStyles } from './hooks/useTheme'
@@ -52,6 +53,7 @@ export function Composer ({
   const styles = useThemedStyles(createStyles)
   const isDark = colorScheme === 'dark'
   const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
 
   const maxHeight = theme.composer.maxHeight
   const placeholder = textInputProps?.placeholder ?? labels.placeholder
@@ -100,9 +102,12 @@ export function Composer ({
           styles.textInput,
           stylesWeb.textInput,
           { minHeight: ONE_LINE, maxHeight },
+          Platform.OS === 'android' && !text && styles.emptyInput,
           // Otherwise an empty RTL-locale field has nothing to auto-detect
           // direction from: the caret and placeholder would default to LTR.
-          isRTL && { writingDirection: 'rtl', textAlign: 'right' },
+          isRTL && { writingDirection: 'rtl' },
+          // A field in an app that is right-to-left itself starts there without being told.
+          isRTL && isMirrored && { textAlign: 'right' },
           textInputProps?.style,
         ]}
       />
@@ -114,7 +119,10 @@ const createStyles = (theme: ChatTheme) => {
   // Center a single line vertically: split the leftover space (bar height minus
   // one line of text) into equal top/bottom padding.
   const lineHeight = theme.typography.composer.lineHeight ?? DEFAULT_LINE_HEIGHT
-  const paddingVertical = Math.max(4, (theme.composer.minHeight - lineHeight) / 2)
+  const spare = (theme.composer.minHeight - lineHeight) / 2
+  // Android rounds a line and each padding up to whole pixels: with half points a line came out a pixel
+  // over the least height, which an empty field has. The text is centered there anyway.
+  const paddingVertical = Math.max(4, Platform.OS === 'android' ? Math.ceil(spare) - 1 : spare)
 
   return StyleSheet.create({
     // Transparent slot: the rounded pill is provided by the InputToolbar field
@@ -136,6 +144,12 @@ const createStyles = (theme: ChatTheme) => {
       // dropped a little once you started typing; without it the placeholder and the text share a line.
       includeFontPadding: false,
       textAlignVertical: 'center',
+    },
+    // From Android 15 on the hint is as tall as a line of the app's language (Arabic, Hindi), more than
+    // the paddings leave, and was cut off. It is centered in the field's least height either way.
+    emptyInput: {
+      paddingTop: 0,
+      paddingBottom: 0,
     },
   })
 }

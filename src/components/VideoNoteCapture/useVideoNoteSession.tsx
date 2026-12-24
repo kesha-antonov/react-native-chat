@@ -25,7 +25,7 @@ import {
   SLIDE_OUT_MIN_MS,
 } from './constants'
 import { canPreview } from './optional'
-import { buttonPhaseOf, overlayKindOf, ringProgressOf, withFileScheme } from './sessionState'
+import { buttonPhaseOf, isInPreview, overlayKindOf, ringProgressOf, withFileScheme } from './sessionState'
 import { ClosingTake, Phase, VideoNoteSession } from './types'
 import { VideoNoteCaptureView } from './VideoNoteCaptureView'
 import { VideoNotePreviewView } from './VideoNotePreviewView'
@@ -62,6 +62,8 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   const elapsedStore = elapsedStoreProp ?? ownElapsedStore
   // Flips once, near the limit, rather than reading the time on every render.
   const [isPastPauseLead, setIsPastPauseLead] = useState(false)
+  // The circle holds the frame the take was paused on, also while that take is sent or deleted.
+  const [isFrameHeld, setIsFrameHeld] = useState(false)
   const [isFlashOn, setIsFlashOn] = useState(false)
   // A note starts on the front camera.
   const [facing, setFacing] = useState<'front' | 'back'>('front')
@@ -239,6 +241,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
 
     durationRef.current = duration
     setTakeDurationMs(duration)
+    elapsedRef.current = duration
     elapsedStore.set(duration)
     clearTimers()
     setPhase(outcome === 'preview' || (canPreview && configRef.current?.isPreviewBeforeSendEnabled) ? 'stopping' : 'finishing')
@@ -286,13 +289,18 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     // Reset here rather than on close, so the closing circle does not flip.
     setFacing('front')
     setIsViewOnce(false)
+    setIsFrameHeld(false)
+    // Before the camera is up: the bar shows the time meanwhile, still the last take's.
+    elapsedRef.current = 0
+    elapsedStore.set(0)
     setPhase('preparing')
-  }, [setPhase, canCapture])
+  }, [setPhase, canCapture, elapsedStore])
 
   /** Runs the take's clock from `fromMs`, as recording starts or resumes. */
   const startTicking = useCallback((fromMs: number) => {
     startedAtRef.current = Date.now() - fromMs
     setPhase('recording')
+    setIsFrameHeld(false)
     clearTimers()
     timerRef.current = setInterval(() => {
       if (!canCapture()) {
@@ -363,11 +371,9 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
 
     // Tick when the round take actually starts recording.
     recordingHaptic()
-    elapsedRef.current = 0
-    elapsedStore.set(0)
     setIsPastPauseLead(false)
     startTicking(0)
-  }, [close, canCapture, clearTimers, setPhase, sendVideo, elapsedStore, startTicking, onCameraError])
+  }, [close, canCapture, clearTimers, setPhase, sendVideo, startTicking, onCameraError])
 
   const lock = useCallback(() => {
     if (phaseRef.current === 'preparing' || phaseRef.current === 'recording')
@@ -399,7 +405,14 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     stopTake('send')
   }, [abort, canCapture, stopTake, sendVideo, close, setPhase, stopCapture])
 
-  const send = useCallback(() => finish(false), [finish])
+  const send = useCallback(() => {
+    // Pressed in the preview's bar before there is a file to preview. Not for `finish`: a finger that lets go
+    // of the button as the time runs out has seen no preview yet.
+    if (phaseRef.current === 'stopping' && canCapture())
+      setPhase('finishing')
+    else
+      finish(false)
+  }, [finish, canCapture, setPhase])
 
   // Pause holds the recording open (vision-camera's recorder pauses natively), so Resume carries on
   // in the same file: nothing can join two takes afterwards. The camera stays live meanwhile.
@@ -413,6 +426,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
     elapsedStore.set(duration)
     clearTimers()
     setPhase('paused')
+    setIsFrameHeld(true)
     const take = takeRef.current
     void recordingRef.current?.pauseRecording().catch(error => {
       if (take === takeRef.current)
@@ -509,7 +523,7 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
               facing={facing}
               isFlashOn={isFlashOn}
               isRecording={isRecording}
-              isPaused={isPaused}
+              isPaused={isFrameHeld}
               isClosing={isClosing}
               isSlideOut={!!closing?.isSlideOut}
               isFlight={!!closing?.isFlight}
@@ -526,13 +540,14 @@ export function useVideoNoteSession<TMessage extends IMessage = IMessage> ({
   const buttonPhase = buttonPhaseOf(phase, isLocked)
 
   const canPause = isRecording && !isPastPauseLead
+  const isPreviewing = isInPreview(phase)
 
   return {
-    isActive: phase === 'preparing' || phase === 'recording' || phase === 'preview' || isPaused,
+    isActive: phase === 'preparing' || isRecording || isPreviewing,
     isLocked,
     isCapturing: isRecording,
     buttonPhase,
-    preview: phase === 'preview' || isPaused ? { durationMs: takeDurationMs } : null,
+    preview: isPreviewing ? { durationMs: takeDurationMs } : null,
     start,
     finish,
     lock,

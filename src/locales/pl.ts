@@ -75,6 +75,7 @@ export const pl: Partial<ChatLabels> = {
   emptyChatTitle: 'Brak wiadomości...',
   emptyChatText: 'Wyślij wiadomość lub dotknij powitania poniżej.',
   unreadMessages: 'Nieprzeczytane wiadomości',
+  scrollToBottom: 'Przejdź na dół',
   mediaViewerCounter: '{index} z {count}',
   mediaViewerDate: '{date} o {time}',
   actionSelect: 'Zaznacz',

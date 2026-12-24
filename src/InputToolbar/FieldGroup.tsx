@@ -1,19 +1,13 @@
 import React, { useEffect, useMemo } from 'react'
-import Animated, { FadeIn, FadeOut, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import { View } from 'react-native'
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
+import { useIsMirrored } from '../hooks/useIsMirrored'
 import { useIsRTL } from '../hooks/useIsRTL'
 import { useThemedStyles } from '../hooks/useTheme'
-import {
-  ATTACH_HIDE,
-  CONTROLS_MS,
-  ReturnAnimations,
-  attachOut,
-  attachOutRTL,
-  emojiOut,
-  textOut,
-  textOutRTL,
-} from './animations'
+import { ATTACH_HIDE } from './animations'
 import { createStyles } from './styles'
+import { useFieldAway } from './useFieldAway'
 
 /** The paperclip steps aside while there is text. */
 export function useAttachStyle (hasText: boolean) {
@@ -35,15 +29,16 @@ interface FieldGroupProps {
   /** The paperclip's step aside while there is text. */
   attachStyle: ReturnType<typeof useAttachStyle>
   hasText: boolean
-  /** A take has been recorded since mount, so the field fades back in. */
-  hasHadTake: boolean
-  /** A take can take the field away, so its parts animate out. */
-  canTakeAway: boolean
-  /** How the parts come back after a take; null on first mount. */
-  returning: ReturnAnimations | null
+  /** No take covers the field. */
+  isShown: boolean
+  /** How and when the last take ended. */
+  lastExit: { reason: 'send' | 'cancel', at: number }
 }
 
-/** The field inside the island: [emoji 44] [text] [attach 44], and the inset camera. */
+/**
+ * The field inside the island: [emoji 44] [text] [attach 44], and the inset camera. A take only
+ * hides it, so the composer keeps its height, its focus and the keyboard.
+ */
 export function FieldGroup ({
   emojiFragment,
   composerFragment,
@@ -51,49 +46,49 @@ export function FieldGroup ({
   videoFragment,
   attachStyle,
   hasText,
-  hasHadTake,
-  canTakeAway,
-  returning,
+  isShown,
+  lastExit,
 }: FieldGroupProps) {
   const styles = useThemedStyles(createStyles)
   const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
+  const { emojiAwayStyle, attachAwayStyle, textAwayStyle } = useFieldAway({ isShown, lastExit, isRTL })
 
   const fieldGroupStyles = useMemo(() => [
     styles.fieldGroup,
-    isRTL && styles.rowReverse,
-  ], [styles, isRTL])
+    isMirrored && styles.rowReverse,
+  ], [styles, isMirrored])
 
   return (
-    <Animated.View
+    <View
       style={fieldGroupStyles}
-      // The pill itself only fades; its parts move on their own.
-      entering={hasHadTake ? FadeIn.duration(CONTROLS_MS) : undefined}
-      exiting={canTakeAway ? FadeOut.duration(CONTROLS_MS) : undefined}
+      // A native view from the start: created as a take begins, it would move the text input into
+      // itself, and a moved input loses its focus.
+      collapsable={false}
+      // Not `none`: on iOS that ends the focus of a text input inside, and the keyboard closes.
+      pointerEvents={isShown ? 'auto' : 'box-only'}
+      accessibilityElementsHidden={!isShown}
+      importantForAccessibility={isShown ? 'auto' : 'no-hide-descendants'}
     >
-      {emojiFragment && (
-        <Animated.View entering={returning?.emoji} exiting={canTakeAway ? emojiOut : undefined}>
-          {emojiFragment}
-        </Animated.View>
-      )}
+      {emojiFragment && <Animated.View style={emojiAwayStyle}>{emojiFragment}</Animated.View>}
       <Animated.View
         style={[
           styles.composerSlot,
-          !emojiFragment && (isRTL ? styles.composerSlotEndInset : styles.composerSlotStartInset),
-          !actionsFragment && !videoFragment && (isRTL ? styles.composerSlotStartInset : styles.composerSlotEndInset),
+          !emojiFragment && (isMirrored ? styles.composerSlotEndInset : styles.composerSlotStartInset),
+          !actionsFragment && !videoFragment && (isMirrored ? styles.composerSlotStartInset : styles.composerSlotEndInset),
+          textAwayStyle,
         ]}
-        entering={returning?.text}
-        exiting={canTakeAway ? (isRTL ? textOutRTL : textOut) : undefined}
       >
         {composerFragment}
       </Animated.View>
       {actionsFragment && (
-        <Animated.View entering={returning?.attach} exiting={canTakeAway ? (isRTL ? attachOutRTL : attachOut) : undefined}>
+        <Animated.View style={attachAwayStyle}>
           <Animated.View style={attachStyle} pointerEvents={hasText ? 'none' : 'auto'}>
             {actionsFragment}
           </Animated.View>
         </Animated.View>
       )}
       {videoFragment}
-    </Animated.View>
+    </View>
   )
 }

@@ -1,8 +1,10 @@
+import { I18nManager } from 'react-native'
+
 /**
- * Right-to-left support. `isRTL` is resolved once in `Chat` (from `forceRTL`, falling back to
- * whether `locale` is a right-to-left language) and exposed via `useIsRTL()`. Components mirror
- * their own layout with it - there is no global `I18nManager.forceRTL` call here, since that is
- * an app-wide, native-reload-requiring switch that would be wrong to flip from a single `Chat`
+ * Right-to-left support. `isRTL` is resolved once in `Chat` (`resolveIsRTL`) and exposed via
+ * `useIsRTL()`. Components mirror their own layout where React Native does not
+ * (`useIsMirrored`). There is no global `I18nManager.forceRTL` call here, since that is an
+ * app-wide switch that needs a native reload and would be wrong to flip from a single `Chat`
  * instance.
  */
 
@@ -17,6 +19,11 @@ const RTL_LANGUAGES = new Set(['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'ug', 'yi', '
 export function isRTLLocale (locale: string | undefined): boolean {
   const base = locale?.split('-')[0]?.toLowerCase()
   return !!base && RTL_LANGUAGES.has(base)
+}
+
+/** `forceRTL`, or else whether the locale or the app itself is right-to-left. */
+export function resolveIsRTL (locale: string | undefined, forceRTL?: boolean): boolean {
+  return forceRTL ?? (isRTLLocale(locale) || I18nManager.isRTL)
 }
 
 /**

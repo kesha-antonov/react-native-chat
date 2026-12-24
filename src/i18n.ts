@@ -158,8 +158,10 @@ export interface ChatLabels {
   emptyChatTitle: string
   /** Empty chat card: the line above the greeting. */
   emptyChatText: string
-  /** The bar above the first unread message. */
+  /** The bar above the first unread message, and what the scroll-to-bottom button's count is of. */
   unreadMessages: string
+  /** Accessibility label of the scroll-to-bottom button. */
+  scrollToBottom: string
   /** Media viewer: which photo is open; `{index}` counts from the oldest, `{count}` is all. */
   mediaViewerCounter: string
   /** Media viewer: when the open photo was sent; `{date}` and `{time}` are formatted for the locale. */
@@ -339,6 +341,7 @@ export const defaultLabels: ChatLabels = {
   emptyChatTitle: 'No messages here yet...',
   emptyChatText: 'Send a message or tap the greeting below.',
   unreadMessages: 'Unread Messages',
+  scrollToBottom: 'Go to bottom',
   mediaViewerCounter: '{index} of {count}',
   mediaViewerDate: '{date} at {time}',
   actionSelect: 'Select',

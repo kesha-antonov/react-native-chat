@@ -75,6 +75,7 @@ export const hi: Partial<ChatLabels> = {
   emptyChatTitle: 'यहाँ अभी कोई संदेश नहीं है...',
   emptyChatText: 'संदेश भेजें या नीचे दिए अभिवादन पर टैप करें।',
   unreadMessages: 'अपठित संदेश',
+  scrollToBottom: 'नीचे जाएँ',
   mediaViewerCounter: '{count} में से {index}',
   mediaViewerDate: '{date}, {time}',
   actionSelect: 'चुनें',

@@ -3,7 +3,10 @@ import React from 'react'
 import { Store } from '../../store'
 import { RecordButtonPhase } from '../RecordButton'
 
-/** `paused` holds the recorder's file open (Resume continues it); `preview` plays a finished one. */
+/**
+ * `paused` holds the recorder's file open (Resume continues it); `preview` plays a finished one.
+ * While that file is written the take is `stopping` for a preview, or `finishing` to be sent.
+ */
 export type Phase = 'idle' | 'preparing' | 'recording' | 'paused' | 'stopping' | 'preview' | 'finishing'
 
 /** What the composer needs to drive and draw a round video note take. */
@@ -15,7 +18,7 @@ export interface VideoNoteSession {
   isCapturing: boolean
   /** The record button's state for this take. */
   buttonPhase: RecordButtonPhase
-  /** Set while a paused take plays back for review. */
+  /** Set while the take is paused or played back for review, and while its file is written for that. */
   preview: { durationMs: number } | null
   /** Finger went down on the control: open the camera and record. */
   start: () => void

@@ -75,6 +75,7 @@ export const zh: Partial<ChatLabels> = {
   emptyChatTitle: '这里还没有消息...',
   emptyChatText: '发送一条消息，或点按下方的问候。',
   unreadMessages: '未读消息',
+  scrollToBottom: '转到底部',
   mediaViewerCounter: '{index}/{count}',
   mediaViewerDate: '{date} {time}',
   actionSelect: '选择',

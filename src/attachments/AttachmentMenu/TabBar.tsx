@@ -2,7 +2,7 @@ import React from 'react'
 import { View } from 'react-native'
 import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated'
 
-import { useIsRTL } from '../../hooks/useIsRTL'
+import { useIsMirrored } from '../../hooks/useIsMirrored'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
 import { AttachmentTab } from '../types'
@@ -23,7 +23,7 @@ export function TabBar ({ tabs, activeTab, tabWidth, bottomInset, hasSelection, 
   const styles = useThemedStyles(createStyles)
   const theme = useTheme()
   const labels = useLabels()
-  const isRTL = useIsRTL()
+  const isMirrored = useIsMirrored()
 
   const tabsStyle = useAnimatedStyle(() => ({
     opacity: 1 - captionShown.value,
@@ -39,7 +39,7 @@ export function TabBar ({ tabs, activeTab, tabWidth, bottomInset, hasSelection, 
 
   return (
     <Animated.View style={[styles.tabsRow, { bottom: bottomInset }, tabsStyle]} pointerEvents={hasSelection ? 'none' : 'box-none'}>
-      <View style={[styles.tabPill, isRTL && styles.rowReverse]}>
+      <View style={[styles.tabPill, isMirrored && styles.rowReverse]}>
         {tabs.map((tab, index) => (
           <TabButton
             key={tab}

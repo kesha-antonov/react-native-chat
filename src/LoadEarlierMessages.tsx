@@ -30,8 +30,8 @@ export interface LoadEarlierMessagesProps {
   activityIndicatorSize?: number | 'small' | 'large'
 }
 
-/** The loading row is 44 tall around the 36 circle. */
-const LOADING_ROW_HEIGHT = 44
+/** The spinner's row is 44 tall around the 36 circle, and the button's as tall: they take turns. */
+const ROW_HEIGHT = 44
 
 export const LoadEarlierMessages: React.FC<LoadEarlierMessagesProps> = ({
   isLoading = false,
@@ -80,8 +80,9 @@ export const LoadEarlierMessages: React.FC<LoadEarlierMessagesProps> = ({
 
 const createStyles = (theme: ChatTheme) => StyleSheet.create({
   container: {
+    minHeight: ROW_HEIGHT,
     alignItems: 'center',
-    marginVertical: 10,
+    justifyContent: 'center',
   },
   wrapper: {
     backgroundColor: theme.colors.dayPillBackground,
@@ -100,7 +101,7 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
     lineHeight: 13,
   },
   loadingRow: {
-    height: LOADING_ROW_HEIGHT,
+    height: ROW_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -13,11 +13,11 @@ const SearchIcon = ({ styles, color }: { styles: Styles, color: string }) => (
 )
 
 // The search row as a list item in the keyboard: a tap target that only looks like the field.
-export const SearchHint = ({ styles, isRTL, color, label }: { styles: Styles, isRTL: boolean, color: string, label: string }) => (
+export const SearchHint = ({ styles, isMirrored, color, label }: { styles: Styles, isMirrored: boolean, color: string, label: string }) => (
   <View style={styles.searchRow}>
-    <View style={[styles.searchPill, isRTL && styles.rowReverse]}>
+    <View style={[styles.searchPill, isMirrored && styles.rowReverse]}>
       <SearchIcon styles={styles} color={color} />
-      <Text style={[styles.searchHint, isRTL && styles.textRTL]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.searchHint, isMirrored && styles.textRTL]} numberOfLines={1}>{label}</Text>
     </View>
   </View>
 )
@@ -33,7 +33,7 @@ export const SearchField = ({
   setIsSearching,
   leaveSearch,
   isKeyboard,
-  isRTL,
+  isMirrored,
   isDark,
   styles,
   theme,
@@ -45,14 +45,14 @@ export const SearchField = ({
   setIsSearching: (isSearching: boolean) => void
   leaveSearch: () => void
   isKeyboard: boolean
-  isRTL: boolean
+  isMirrored: boolean
   isDark: boolean
   styles: Styles
   theme: ChatTheme
   labels: ChatLabels
 }) => (
   <View style={styles.searchRow}>
-    <View style={[styles.searchPill, isRTL && styles.rowReverse]}>
+    <View style={[styles.searchPill, isMirrored && styles.rowReverse]}>
       {isKeyboard
         ? (
           <Pressable onPress={leaveSearch} style={styles.searchIcon} hitSlop={6} accessibilityRole='button' accessibilityLabel={labels.cancel}>
@@ -71,7 +71,7 @@ export const SearchField = ({
         }}
         placeholder={labels.emojiSearch}
         placeholderTextColor={theme.emojiKeyboard.searchIcon}
-        style={[styles.searchInput, isRTL && styles.textRTL]}
+        style={[styles.searchInput, isMirrored && styles.textRTL]}
         autoCorrect={false}
         autoCapitalize='none'
         returnKeyType='search'

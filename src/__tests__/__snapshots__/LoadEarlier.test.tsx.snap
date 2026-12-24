@@ -29,7 +29,8 @@ exports[`should render <LoadEarlierMessages /> and compare with snapshot 1`] = `
           [
             {
               "alignItems": "center",
-              "marginVertical": 10,
+              "justifyContent": "center",
+              "minHeight": 44,
             },
             undefined,
           ],

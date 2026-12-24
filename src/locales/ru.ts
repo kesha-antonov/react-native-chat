@@ -75,6 +75,7 @@ export const ru: Partial<ChatLabels> = {
   emptyChatTitle: 'Здесь пока нет сообщений...',
   emptyChatText: 'Отправьте сообщение или нажмите на приветствие ниже.',
   unreadMessages: 'Непрочитанные сообщения',
+  scrollToBottom: 'Вниз, к последнему сообщению',
   mediaViewerCounter: '{index} из {count}',
   mediaViewerDate: '{date} в {time}',
   actionSelect: 'Выбрать',

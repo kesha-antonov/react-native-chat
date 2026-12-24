@@ -34,6 +34,7 @@ const createStyles = (color: string, size: number) => {
       transform: [{ rotate: '-45deg' }],
     },
     triangle: {
+      direction: 'ltr',
       width: 0,
       height: 0,
       borderTopWidth: side / 2,

@@ -103,7 +103,7 @@ export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<Messa
   locale?: string
   /**
    * Force right-to-left layout on or off. Defaults to auto-detecting from `locale` (Arabic,
-   * Hebrew, Persian, Urdu, and a few others). Set this to override the guess - e.g. `true` for
+   * Hebrew, Persian, Urdu, and a few others), and is on in an app that is right-to-left itself. Set this to override the guess - e.g. `true` for
    * an RTL language not in the auto-detected set, or `false` to keep LTR layout for one of them.
    */
   forceRTL?: boolean

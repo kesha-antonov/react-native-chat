@@ -1,4 +1,4 @@
-import React, { useContext, useMemo } from 'react'
+import React, { useContext, useLayoutEffect, useMemo } from 'react'
 import { View } from 'react-native'
 import Animated, { useAnimatedStyle, useDerivedValue } from 'react-native-reanimated'
 import { RowErrorBoundary } from '../../../components/RowErrorBoundary'
@@ -7,6 +7,7 @@ import { Day } from '../../../Day'
 import { Message, MessageProps } from '../../../Message'
 import { IMessage } from '../../../Models'
 import { getMessageRowKey, isSameDay } from '../../../utils'
+import { EarlyMountContext } from '../../earlyMount'
 import { MessageRowConfigContext, useRowSettings } from '../../rowConfig'
 import { useRowEntry } from '../../rowStore'
 import { DAY_HANDOFF_OFFSET, dayPositionScreenTop, findDayPosition } from '../dayLayout'
@@ -176,6 +177,11 @@ const MessageRowComponent = ({ id }: { id: string }) => {
   const isFirstUnread = useRowSettings(targets =>
     messageId != null && targets.firstUnreadMessageId != null && String(targets.firstUnreadMessageId) === String(messageId))
   const config = useContext(MessageRowConfigContext) as unknown as Omit<ItemProps<IMessage>, 'currentMessage' | 'position'>
+  // A chat that is opening has its first rows mounted as soon as they are committed.
+  const onRowCommit = useContext(EarlyMountContext)
+  useLayoutEffect(() => {
+    onRowCommit?.()
+  }, [onRowCommit])
 
   if (!entry)
     return null

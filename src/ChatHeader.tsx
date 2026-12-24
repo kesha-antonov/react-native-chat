@@ -10,7 +10,7 @@ import { normalizeColorScheme } from './hooks/useColorScheme'
 import { ChatLabels, resolveLabels } from './i18n'
 import { ChatIcons } from './Icons'
 import { User } from './Models'
-import { isRTLLocale } from './rtl'
+import { resolveIsRTL } from './rtl'
 import { ChatAppearance, ChatAppearanceName, PartialChatTheme, resolveTheme } from './Theme'
 
 const HEADER_HEIGHT = 56
@@ -63,7 +63,7 @@ export function ChatHeader (props: ChatHeaderProps) {
   const colorScheme = normalizeColorScheme(colorSchemeProp !== undefined ? colorSchemeProp : systemColorScheme)
   const resolvedTheme = useMemo(() => resolveTheme(colorScheme, theme, darkTheme, appearance), [colorScheme, theme, darkTheme, appearance])
   const resolvedLabels = useMemo(() => resolveLabels(locale, labels), [locale, labels])
-  const isRTL = useMemo(() => isRTLLocale(locale), [locale])
+  const isRTL = useMemo(() => resolveIsRTL(locale), [locale])
   const context = useMemo<IChatContext>(() => ({
     actionSheet: () => ({ showActionSheetWithOptions: () => {} }),
     getLocale: () => locale ?? 'en',

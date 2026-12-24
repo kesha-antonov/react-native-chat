@@ -663,6 +663,8 @@ export function RadialProgress ({
 
 const styles = StyleSheet.create({
   root: {
+    // Drawn in its own coordinates, which an app that is right-to-left would mirror.
+    direction: 'ltr',
     overflow: 'hidden',
   },
   center: {
