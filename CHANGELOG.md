@@ -1,5 +1,10 @@
 # Changelog
 
+## [7.7.2] - 2026-12-24
+
+### 📦 Dependencies
+- Security updates for the development tools, the example app and the docs site; the library itself is the same as 7.7.1
+
 ## [7.7.1] - 2026-12-24
 
 ### 📝 Docs
