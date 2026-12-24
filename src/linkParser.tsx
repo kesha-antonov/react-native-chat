@@ -115,6 +115,24 @@ const DEFAULT_MATCHERS: LinkMatcher[] = [
 ]
 
 const URL_MATCHER = DEFAULT_MATCHERS[0]
+const PHONE_MATCHER = DEFAULT_MATCHERS[2]
+
+// Dates with a four-digit year (2026-01-31, 31.01.2026) and numbers with a currency symbol on either
+// side ($1,450,000.00, 1 450 000 €). In `555-1234 $50` the symbol is of the number after it.
+const CURRENCY = '[$\\u00A2-\\u00A5\\u20A0-\\u20CF]'
+const AMOUNT = '(?:(?:\\d{1,3}(?:[ \\u00A0]\\d{3})+(?![ \\u00A0]\\d)|\\d{1,3}(?:[.,]\\d{3})+|\\d+)(?:[.,]\\d{1,2})?)(?![\\d\\-]|[.,]\\d)'
+const DATE = '(?:(?:19|20)\\d{2}([.\\-])\\d{1,2}\\2\\d{1,2}|\\d{1,2}([.\\-])\\d{1,2}\\3(?:19|20)\\d{2})(?![\\d\\-]|\\.\\d)'
+const DATE_OR_PRICE = new RegExp(
+  `(^|[^\\d.,\\-+])(?:${DATE}|${CURRENCY}[ \\u00A0]?${AMOUNT}|${AMOUNT}[ \\u00A0]?${CURRENCY}(?![ \\u00A0]?\\d))`,
+  'g'
+)
+
+/**
+ * `text` with its dates and prices blotted out, everything else at the same index. They have as many
+ * digits as a phone number, and next to one its pattern took both: a tap dialled a wrong number.
+ */
+const withoutDatesAndPrices = (text: string) =>
+  text.replace(DATE_OR_PRICE, (found: string, before: string) => before + 'x'.repeat(found.length - before.length))
 
 /**
  * Runs `matcher.pattern` over `text`, honouring `matcher.notPrecededBy`.
@@ -239,7 +257,7 @@ function parseRange(text: string, matchers: LinkMatcher[]): MatchedLink[] {
   const links: MatchedLink[] = []
 
   matchers.forEach(matcher => {
-    const matches = execMatches(text, matcher)
+    const matches = execMatches(matcher === PHONE_MATCHER ? withoutDatesAndPrices(text) : text, matcher)
     for (const match of matches)
       if (match.index !== undefined) {
         // The app's own patterns decide where their matches end.

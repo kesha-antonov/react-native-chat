@@ -83,8 +83,6 @@ describe('LinkParser patterns', () => {
     expect(await links('call +1 (555) 123-4567 now')).toEqual(['+1 (555) 123-4567'])
     expect(await links('Version 1.2.3 released', { phone: true, url: false })).toEqual([])
     expect(await links('abc123 and 12ab')).toEqual([])
-    // A time after a date is not part of it.
-    expect(await links('2026-12-22 10:30')).toEqual(['2026-12-22'])
   })
 
   // A year, a price or a room number dialled when tapped.
@@ -93,6 +91,22 @@ describe('LinkParser patterns', () => {
     expect(await links('from 10 to 12 - 15')).toEqual([])
     expect(await links('call 12345')).toEqual(['12345'])
     expect(await links('call 1-23-45')).toEqual(['1-23-45'])
+  })
+
+  it('takes no date or price for a phone number', async () => {
+    for (const text of [
+      '2026-01-31', '31-01-2026', '31.1.2026', '(2026-01-31)', '2026-12-22 10:30', '31.01.2026 14.30', '31-01-2026 01-02-2026',
+      '₡450.000', '₡ 1500000', '$1,450,000.00', 'US$450000', '1500000 ₽', '1 450 000€',
+    ])
+      expect(await links(`it says ${text} here`)).toEqual([])
+  })
+
+  it('leaves a date or price out of the phone number beside it', async () => {
+    for (const text of ['2026-01-31 8888-7777', '31-01-2026 8888-7777', '8888-7777 2026-01-31', '$500 8888-7777', '8888-7777 $50', '8888-7777 1500 €'])
+      expect(await links(text)).toEqual(['8888-7777'])
+    expect(await links('$50 712 3456')).toEqual(['712 3456'])
+    // Groups that only look like a date.
+    expect(await links('call 55-11-2012-3456')).toEqual(['55-11-2012-3456'])
   })
 
   it('links every digit group of a phone number', async () => {
