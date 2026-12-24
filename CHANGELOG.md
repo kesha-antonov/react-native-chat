@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [7.6.0] - 2026-12-24
+
 ### ✨ Features
 - `EmojiGrid` takes `isOpen`: a grid kept mounted in a closed panel starts over on the next open
 
