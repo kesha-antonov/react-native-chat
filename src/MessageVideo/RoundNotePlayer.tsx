@@ -270,7 +270,8 @@ export const RoundNotePlayer = ({
   return (
     <View style={isIncoming ? styles.noteColumnLeft : styles.noteColumnRight}>
       <Animated.View style={[styles.noteWrapper, shiftStyle, flightRevealStyle]}>
-        <GestureDetector gesture={noteGesture}>
+        {/* On the web the browser keeps the vertical scroll, except on a paused note: a drag along its ring seeks. */}
+        <GestureDetector gesture={noteGesture} touchAction={isCurrent && !isPlaying ? 'none' : 'pan-y'}>
           <Animated.View ref={noteRef} onLayout={onNoteLayout} style={[styles.note, sizeStyle, videoStyle]}>
             <View
               // Screen readers activate it here; touches go through `tapGesture`.

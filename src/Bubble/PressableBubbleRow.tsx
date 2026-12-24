@@ -79,6 +79,8 @@ export const PressableBubbleRow = <TMessage extends IMessage>({
   // Exclusive composition: a long-press wins over the tap when held long
   // enough; a quick lift lets the tap through. Both share the onBegin/onFinalize
   // scale animation because onBegin always fires before either gesture wins.
+  // `touchAction` is for the web: by default a detector keeps every touch from the browser, and a
+  // finger on a message did not scroll the list.
   const gesture = useExclusiveGestures(longPressGesture, tapGesture)
 
   // `rowSurface` spans the whole message row, so a long-press in the empty
@@ -95,7 +97,7 @@ export const PressableBubbleRow = <TMessage extends IMessage>({
 
   if (isGestureEnabled)
     return (
-      <GestureDetector gesture={gesture}>
+      <GestureDetector gesture={gesture} touchAction='pan-y'>
         {bubbleRow}
       </GestureDetector>
     )
@@ -106,7 +108,7 @@ export const PressableBubbleRow = <TMessage extends IMessage>({
   // of the row still opens the picker.
   return (
     <>
-      <GestureDetector gesture={gesture}>
+      <GestureDetector gesture={gesture} touchAction='pan-y'>
         <View style={StyleSheet.absoluteFill} />
       </GestureDetector>
       {bubbleRow}
