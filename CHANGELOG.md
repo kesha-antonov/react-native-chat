@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [7.7.0] - 2026-12-24
 
 ### ✨ Features
 - The chat runs on `react-native-gesture-handler` 2.30 and newer as well as on 3, so Expo SDK 55 to 57 keep the version they install ([#75](https://github.com/kesha-antonov/react-native-chat/issues/75))
