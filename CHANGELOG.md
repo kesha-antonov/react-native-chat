@@ -1,5 +1,10 @@
 # Changelog
 
+## [7.7.1] - 2026-12-24
+
+### 📝 Docs
+- The README shows the animated feature tour and screenshots again
+
 ## [7.7.0] - 2026-12-24
 
 ### ✨ Features
