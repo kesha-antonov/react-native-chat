@@ -17,7 +17,7 @@ export function useMessageNavigation<TMessage extends IMessage> ({
   mediaController,
 }: {
   messagesRef: RefObject<TMessage[]>
-  messagesContainerRef: RefObject<AnimatedList>
+  messagesContainerRef: RefObject<AnimatedList | null>
   mediaController: MediaPlaybackController
 }) {
   const [highlightStore] = useState(createMessageHighlightStore)

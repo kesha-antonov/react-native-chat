@@ -59,7 +59,7 @@ export interface ChatHandle {
 export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<MessagesContainerProps<TMessage>, 'messageReplyContainerStyle'>>,
   Pick<BubbleProps<TMessage>, 'fetchLinkPreview' | 'renderLinkPreview' | 'onPressLinkPreview' | 'onPressImage'> {
   /* Messages container ref */
-  messagesContainerRef?: RefObject<AnimatedList>
+  messagesContainerRef?: RefObject<AnimatedList | null>
   /**
    * Words to mark in every message's text, e.g. the query of a search in the chat
    * (case-insensitive, links included). Empty or undefined marks nothing.

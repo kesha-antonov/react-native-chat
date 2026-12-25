@@ -53,7 +53,7 @@ export function useComposerHandlers<TMessage extends IMessage> ({
 }: {
   props: ChatProps<TMessage>
   textInputRef: RefObject<React.ComponentRef<typeof TextInput>>
-  messagesContainerRef: RefObject<AnimatedList>
+  messagesContainerRef: RefObject<AnimatedList | null>
   actionCallbacksRef: RefObject<Pick<ChatProps<TMessage>, 'onEditMessage'>>
   textStore: Store<string>
   fieldText: FieldText

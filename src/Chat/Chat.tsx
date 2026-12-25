@@ -78,7 +78,7 @@ export function Chat<TMessage extends IMessage = IMessage> (
   const messagesContainerRef = useMemo(
     () => props.messagesContainerRef || createRef<AnimatedList>(),
     [props.messagesContainerRef]
-  ) as RefObject<AnimatedList>
+  )
 
   // Typed as a ref so the compiler knows reading `.current` in a callback is not a render input.
   const textInputRef = useMemo(
