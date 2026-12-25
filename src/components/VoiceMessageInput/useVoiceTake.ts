@@ -340,6 +340,8 @@ export function useVoiceTake (
       // Asked for only while it is not granted: on Android asking opens a window of the system's in any
       // case, and as that takes the focus the keyboard goes away and comes back.
       const known = await expoAudio.AudioModule.getRecordingPermissionsAsync?.()
+      if (!isCurrent())
+        return
       const permission = known?.granted ? known : await expoAudio.AudioModule.requestRecordingPermissionsAsync()
       if (!isCurrent())
         return
