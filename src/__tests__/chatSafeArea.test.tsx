@@ -23,6 +23,12 @@ describe('insetsForFrame', () => {
     expect(insets.bottom).toBe(34)
   })
 
+  it('does not add the distance a screen has moved past the window edges', () => {
+    const frame = { x: 0, y: -100, width: 402, height: 874 }
+    expect(insetsForFrame(frame, window, windowInsets).top).toBe(62)
+    expect(insetsForFrame({ ...frame, y: 100 }, window, windowInsets).bottom).toBe(34)
+  })
+
   it('covers a frame that only partly overlaps the inset', () => {
     const insets = insetsForFrame({ x: 0, y: 116, width: 402, height: 748 }, window, windowInsets)
     expect(insets.bottom).toBe(24)
