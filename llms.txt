@@ -305,7 +305,9 @@ Same props, same `IMessage`. Swap the package and rename: `GiftedChat` → `Chat
   your own `actionSheet` implementation.
 - **Forgetting the container.** `<Chat>` needs a parent with `flex: 1`.
 - **Opening a sender's URL unchecked.** By default a link opens only with `http`, `https`,
-  `mailto`, `tel` or `sms` (media and files: `http`, `https`, `file`, `content`). A custom
+  `mailto`, `tel` or `sms` (media and files: `http`, `https`, `file`, `content`).
+  `messageTextProps.linkProps` can add a long press or accessibility action to a detected link.
+  Its `open()` runs the usual press action. A custom
   `messageTextProps.onPress`, `onPressLinkPreview` or matcher `onPress` gets the raw URL: check
   it with `isSafeLinkUrl` / `isSafeMediaUrl` before `Linking.openURL`, or a message can open
   `javascript:` on web or an `intent:` on Android.

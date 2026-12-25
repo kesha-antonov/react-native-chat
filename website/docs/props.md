@@ -174,6 +174,7 @@ To reuse the built-in sheet within your own overlay, mount `<AttachmentMenu {...
 - **`messageTextProps`** _(Object)_ - Extra props to be passed to the MessageText component. Useful for customizing link parsing behavior, text styles, and matchers:
   - `matchers` - Custom matchers for linking message content (like URLs, phone numbers, hashtags, mentions)
   - `linkStyle` - Custom style for links
+  - `linkProps` - Return press or accessibility props for a detected plain-text link, e.g. `linkProps: ({ url }) => ({ onLongPress: () => copy(url) })`. The callback receives `{ url, label, type, open }`. The label reflects `stripPrefix`. Call `open()` to run the usual press action. A matcher with its own `renderLink` handles its own actions.
   - `email` / `phone` / `url` - Enable/disable parsing (default: true)
   - `hashtag` / `mention` - Enable/disable parsing (default: false)
   - `hashtagUrl` / `mentionUrl` - Base URLs (e.g. `'https://x.com/hashtag'`)

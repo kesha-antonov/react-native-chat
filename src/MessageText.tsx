@@ -13,7 +13,7 @@ import { MarkdownMessageText, canUseStreamdown } from './components/MarkdownMess
 import { StreamingCursor } from './components/StreamingCursor'
 import { useTextHighlight } from './components/textHighlight'
 import { useThemedStyles } from './hooks/useTheme'
-import { LinkParser, LinkMatcher, LinkType } from './linkParser'
+import { LinkParser, LinkMatcher, LinkProps, LinkType } from './linkParser'
 import { LeftRightStyle, IMessage } from './Models'
 import { openLinkUrl } from './safeUrl'
 import { ChatTheme } from './Theme'
@@ -32,6 +32,7 @@ export type MessageTextProps<TMessage extends IMessage> = {
   ) => void
   // Link parser options
   matchers?: LinkMatcher[]
+  linkProps?: LinkProps
   email?: boolean
   phone?: boolean
   url?: boolean
@@ -68,6 +69,7 @@ export function MessageText<TMessage extends IMessage>({
   linkStyle: linkStyleProp,
   customTextStyle,
   onPress: onPressProp,
+  linkProps,
   matchers,
   email = true,
   phone = true,
@@ -155,6 +157,7 @@ export function MessageText<TMessage extends IMessage>({
     <LinkParser
       text={currentMessage!.text}
       matchers={matchers}
+      linkProps={linkProps}
       email={email}
       phone={phone}
       url={url}
