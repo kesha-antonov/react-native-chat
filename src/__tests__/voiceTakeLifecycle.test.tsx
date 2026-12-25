@@ -719,7 +719,7 @@ describe('voice take lifecycle', () => {
       await writeFile()
 
       expect(onSend).toHaveBeenCalledWith(note, false)
-      expect(screen.queryByLabelText('record voice message')).toBeNull()
+      expect(screen.queryByLabelText('Hold to record audio.')).toBeNull()
     })
 
     it('and is sent when a tap would switch to video before the file is written', async () => {
