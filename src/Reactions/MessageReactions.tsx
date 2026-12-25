@@ -6,6 +6,7 @@ import { ChatAvatar } from '../ChatAvatar'
 import { multiplyAlpha } from '../colorUtils'
 import { PILL_EMOJI } from '../components/ContextMenu/constants'
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
+import { reactionTotal } from '../messageUtils'
 import { IMessage, User } from '../Models'
 import { ChatTheme } from '../Theme'
 import { ReactionPillRefsContext } from './pillRegistry'
@@ -145,8 +146,9 @@ export const MessageReactions = <TMessage extends IMessage = IMessage>(
   const unchosenBackground = multiplyAlpha(accent, UNCHOSEN_ALPHA)
 
   // Avatars replace the counts only when every reactor is known, so a pill never mixes the two.
-  const reactionCount = reactions.reduce((total, reaction) => total + reaction.userIds.length, 0)
-  const reactorsByEmoji = getUser && (!isGroupChat || reactionCount <= MAX_AVATARS)
+  const reactionCount = reactions.reduce((total, reaction) => total + reactionTotal(reaction), 0)
+  const reactorsByEmoji = getUser && (!isGroupChat || reactionCount <= MAX_AVATARS) &&
+    reactions.every(reaction => reactionTotal(reaction) === reaction.userIds.length)
     ? reactions.map(reaction => reaction.userIds.map(getUser))
     : null
   const canShowAvatars = !!reactorsByEmoji && reactorsByEmoji.every(users => users.every(Boolean))
@@ -159,7 +161,7 @@ export const MessageReactions = <TMessage extends IMessage = IMessage>(
       <ReactionPill
         key={reaction.emoji}
         emoji={reaction.emoji}
-        count={reaction.userIds.length}
+        count={reactionTotal(reaction)}
         avatars={avatars}
         isChosen={isChosen}
         background={isChosen ? accent : unchosenBackground}

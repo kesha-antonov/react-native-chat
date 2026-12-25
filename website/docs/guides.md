@@ -211,7 +211,7 @@ Chat ships complete type definitions and is generic over your message type. Exte
 import { Chat, IMessage } from '@kesha-antonov/react-native-chat'
 
 interface MyMessage extends IMessage {
-  reactions?: { emoji: string, userIds: (string | number)[] }[]
+  reactions?: { emoji: string, userIds: (string | number)[], count?: number }[]
 }
 
 <Chat<MyMessage>

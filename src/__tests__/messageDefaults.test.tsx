@@ -83,6 +83,17 @@ describe('default message actions', () => {
 describe('Chat.toggleReaction', () => {
   const base = [message(1), message(2)]
 
+  it('keeps reactors outside the sample when toggling or replacing a reaction', () => {
+    const sample = { emoji: '👍', userIds: [], count: 12 }
+    const messages: IMessage[] = [{ ...message(1), reactions: [sample] }]
+    const added = toggleReaction(messages, 1, '👍', ME._id)
+    expect(added[0].reactions).toEqual([{ emoji: '👍', userIds: [1], count: 13 }])
+    expect(toggleReaction(added, 1, '👍', ME._id)[0].reactions).toEqual([sample])
+    expect(toggleReaction(added, 1, '🔥', ME._id, { maxPerUser: 1 })[0].reactions).toEqual([
+      sample, { emoji: '🔥', userIds: [1] },
+    ])
+  })
+
   it('adds, then takes back, a reaction without touching other messages', () => {
     const added = Chat.toggleReaction(base, 1, '👍', ME._id)
     expect(added[0].reactions).toEqual([{ emoji: '👍', userIds: [1] }])

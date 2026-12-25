@@ -35,6 +35,19 @@ const longPress = () => act(() => {
   ])
 })
 
+it('shows the full reaction count instead of avatars for a sample of users', async () => {
+  const { getByText, getByLabelText } = await render(
+    <Bubble
+      user={ME}
+      position='left'
+      currentMessage={{ ...DEFAULT_TEST_MESSAGE, reactions: [{ emoji: '👍', userIds: [1], count: 12 }] }}
+      reactions={{ isEnabled: true, getUser: () => ME, onReactionPress: jest.fn() }}
+    />
+  )
+  expect(getByText('12')).toBeTruthy()
+  expect(getByLabelText('👍 12').props.accessibilityState.selected).toBe(true)
+})
+
 describe('reactions.renderReactionIcon', () => {
   it('draws the pills with it, filled for your own, and keeps the emoji where it returns nothing', async () => {
     const calls: ReactionIconProps[] = []
