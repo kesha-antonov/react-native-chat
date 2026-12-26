@@ -23,8 +23,8 @@ export const insetsForFrame = (
   windowInsets: { top: number, bottom: number }
 ) => ({
   ...ZERO_INSETS,
-  top: Math.max(0, windowInsets.top - frame.y),
-  bottom: Math.max(0, windowInsets.bottom - (window.height - (frame.y + frame.height))),
+  top: Math.max(0, windowInsets.top - Math.max(0, frame.y)),
+  bottom: Math.max(0, windowInsets.bottom - Math.max(0, window.height - (frame.y + frame.height))),
 })
 
 /**
