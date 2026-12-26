@@ -19,11 +19,13 @@ Long-press a message to open a quick emoji picker; selected reactions render as 
 <details>
 <summary><strong>Wiring up the toggle, and the full prop list</strong></summary>
 
+If your server only sends a sample of the people who reacted, pass the total in `count`. Include the current user's id in `userIds` when they reacted so their pill stays selected. The pills show counts instead of avatars when any sample is incomplete. Without `count`, the list of ids is the full set.
+
 Store reactions on each message as a `reactions` array and pass `reactions.onReactionPress` - that alone turns reactions on. `Chat.toggleReaction(messages, messageId, emoji, userId)` is the reducer, so the handler is one line. Reaction state is owned by you, so it works with any backend:
 
 ```tsx
 interface IChatMessage extends IMessage {
-  reactions?: MessageReaction[] // { emoji: string, userIds: (string | number)[] }[]
+  reactions?: MessageReaction[] // { emoji: string, userIds: (string | number)[], count?: number }[]
 }
 
 const CURRENT_USER_ID = 1

@@ -54,7 +54,9 @@ export interface ReplyMessage extends Pick<IMessage, '_id' | 'text' | 'user' | '
 export interface MessageReaction {
   /** The emoji character (e.g. '👍') */
   emoji: string
-  /** IDs of the users who reacted with this emoji */
+  /** Total when only some of the reactors are known. Defaults to userIds.length. */
+  count?: number
+  /** Known reactors. Include the current user if they reacted. */
   userIds: (string | number)[]
 }
 

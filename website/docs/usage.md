@@ -100,6 +100,7 @@ interface ReplyMessage {
 interface MessageReaction {
   emoji: string
   userIds: (string | number)[]
+  count?: number
 }
 
 interface User {

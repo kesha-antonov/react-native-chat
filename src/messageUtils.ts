@@ -1,5 +1,17 @@
 import { IMessage, MessageReaction } from './Models'
 
+export function reactionTotal ({ count, userIds }: MessageReaction): number {
+  return count != null && Number.isSafeInteger(count) && count >= userIds.length ? count : userIds.length
+}
+
+function withUsers (reaction: MessageReaction, userIds: MessageReaction['userIds']): MessageReaction {
+  if (reaction.count == null)
+    return { ...reaction, userIds }
+
+  const unknown = reactionTotal(reaction) - reaction.userIds.length
+  return { ...reaction, userIds, count: unknown + userIds.length }
+}
+
 export interface ToggleReactionOptions {
   /**
    * How many different reactions one user may leave on a message. Picking another emoji past
@@ -29,12 +41,12 @@ export function toggleReaction<TMessage extends IMessage> (
 
     // Taking your own reaction back.
     if (existing?.userIds.includes(userId)) {
-      const userIds = existing.userIds.filter(id => id !== userId)
+      const updated = withUsers(existing, existing.userIds.filter(id => id !== userId))
       return {
         ...message,
-        reactions: userIds.length === 0
+        reactions: reactionTotal(updated) === 0
           ? current.filter(reaction => reaction !== existing)
-          : current.map(reaction => (reaction === existing ? { ...reaction, userIds } : reaction)),
+          : current.map(reaction => (reaction === existing ? updated : reaction)),
       }
     }
 
@@ -46,16 +58,16 @@ export function toggleReaction<TMessage extends IMessage> (
       const dropped = new Set(own.slice(0, excess))
       reactions = reactions
         .map(reaction => (dropped.has(reaction)
-          ? { ...reaction, userIds: reaction.userIds.filter(id => id !== userId) }
+          ? withUsers(reaction, reaction.userIds.filter(id => id !== userId))
           : reaction))
-        .filter(reaction => reaction.userIds.length > 0)
+        .filter(reaction => reactionTotal(reaction) > 0)
     }
 
     const target = reactions.find(reaction => reaction.emoji === emoji)
     return {
       ...message,
       reactions: target
-        ? reactions.map(reaction => (reaction === target ? { ...reaction, userIds: [...reaction.userIds, userId] } : reaction))
+        ? reactions.map(reaction => (reaction === target ? withUsers(reaction, [...reaction.userIds, userId]) : reaction))
         : [...reactions, { emoji, userIds: [userId] }],
     }
   })

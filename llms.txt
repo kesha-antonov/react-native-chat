@@ -87,7 +87,7 @@ interface IMessage {
   streaming?: boolean       // shows a typing caret while tokens arrive
   quickReplies?: { type: 'radio' | 'checkbox', values: { title: string, value: string }[], keepIt?: boolean }
   replyMessage?: { _id: string | number, text: string, user: User, image?: string, audio?: string }
-  reactions?: { emoji: string, userIds: (string | number)[] }[]
+  reactions?: { emoji: string, userIds: (string | number)[], count?: number }[]
   location?: { latitude: number, longitude: number }
   file?: { uri?: string, name: string, size?: number, mimeType?: string } // document bubble; no uri = not on the device yet
   linkPreview?: { url?, siteName?, title?, description?, image?, … } | null
