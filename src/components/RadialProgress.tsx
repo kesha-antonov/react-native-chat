@@ -12,7 +12,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
-
+import { layoutDirection } from '../layoutDirection'
 import { getSvg } from '../optional'
 import { PlayPauseIcon } from './PlayPauseIcon'
 
@@ -664,7 +664,7 @@ export function RadialProgress ({
 const styles = StyleSheet.create({
   root: {
     // Drawn in its own coordinates, which an app that is right-to-left would mirror.
-    direction: 'ltr',
+    ...layoutDirection('ltr'),
     overflow: 'hidden',
   },
   center: {

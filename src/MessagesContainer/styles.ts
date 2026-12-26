@@ -1,5 +1,6 @@
 import { Platform, StyleSheet } from 'react-native'
 import { multiplyAlpha } from '../colorUtils'
+import { layoutDirection } from '../layoutDirection'
 import { ChatTheme } from '../Theme'
 
 export const createThemedStyles = (theme: ChatTheme) => StyleSheet.create({
@@ -8,7 +9,7 @@ export const createThemedStyles = (theme: ChatTheme) => StyleSheet.create({
     backgroundColor: 'transparent',
   },
   scrollChevron: {
-    direction: 'ltr',
+    ...layoutDirection('ltr'),
     width: 10,
     height: 10,
     marginTop: -3,

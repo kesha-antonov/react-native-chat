@@ -9,6 +9,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated'
+import { layoutDirection } from '../layoutDirection'
 
 interface CheckProps {
   color: string
@@ -106,7 +107,7 @@ const createCheckStyles = (color: string, size: number) => {
 
   return StyleSheet.create({
     check: {
-      direction: 'ltr',
+      ...layoutDirection('ltr'),
       width: size * 0.55,
       height: size,
       borderColor: color,
@@ -136,7 +137,7 @@ const createClockStyles = (color: string, size: number) => {
   const hour = 2.3
   return StyleSheet.create({
     box: {
-      direction: 'ltr',
+      ...layoutDirection('ltr'),
       width: size,
       height: size,
     },

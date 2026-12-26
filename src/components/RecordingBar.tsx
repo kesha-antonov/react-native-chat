@@ -15,11 +15,11 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated'
-
 import { useIsMirrored } from '../hooks/useIsMirrored'
 import { useIsRTL } from '../hooks/useIsRTL'
 import { useLabels } from '../hooks/useLabels'
 import { useThemedStyles } from '../hooks/useTheme'
+import { layoutDirection } from '../layoutDirection'
 import { entrance } from '../motion'
 import { Store, useStore } from '../store'
 import { ChatTheme } from '../Theme'
@@ -389,7 +389,7 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
   // `m:ss,t`: wide enough for the tenths so the bar does not jitter.
   timerRow: {
     // A slot per digit, in the order they are read in any language.
-    direction: 'ltr',
+    ...layoutDirection('ltr'),
     flexDirection: 'row',
     minWidth: 58,
   },

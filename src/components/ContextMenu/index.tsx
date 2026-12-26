@@ -20,6 +20,7 @@ import { NativeRTLContext } from '../../hooks/useIsMirrored'
 import { useIsRTL } from '../../hooks/useIsRTL'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
+import { layoutDirection } from '../../layoutDirection'
 import { useWindowInsets } from '../windowInsets'
 import {
   BAR_HEIGHT,
@@ -236,7 +237,7 @@ export const ContextMenu = ({
 
           {messagePreview != null && (
             <View
-              style={[styles.preview, { direction: I18nManager.isRTL ? 'rtl' : 'ltr' }, { top: pageY, left: pageX, width: bubbleWidth }]}
+              style={[styles.preview, layoutDirection(I18nManager.isRTL ? 'rtl' : 'ltr'), { top: pageY, left: pageX, width: bubbleWidth }]}
               pointerEvents='none'
             >
               <NativeRTLContext.Provider value={null}>{messagePreview}</NativeRTLContext.Provider>
