@@ -94,7 +94,8 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
   // The record button when the composer is empty,
   // otherwise the send button.
   const hasText = !!props.text?.trim()
-  const attachStyle = useAttachStyle(hasText)
+  const isAttachHidden = hasText && !props.isAttachButtonAlwaysVisible
+  const attachStyle = useAttachStyle(isAttachHidden)
 
   const videoConfig = resolveVideoConfig(props)
   const take = useRecordTake<TMessage>({ videoConfig, onSend })
@@ -192,7 +193,7 @@ export function InputToolbar<TMessage extends IMessage = IMessage> (
                 actionsFragment={actionsFragment}
                 videoFragment={videoFragment}
                 attachStyle={attachStyle}
-                hasText={hasText}
+                isAttachHidden={isAttachHidden}
                 isShown={!isPreviewing && !isRecordingActive && !isCancelLingering}
                 lastExit={take.lastExit}
               />

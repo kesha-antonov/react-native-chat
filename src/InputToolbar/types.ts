@@ -56,6 +56,8 @@ export interface InputToolbarProps<TMessage extends IMessage> {
   videoRecording?: boolean | VideoRecordingProps
   /** Force-show the send button even when the composer is empty */
   isSendButtonAlwaysVisible?: boolean
+  /** Keep the attachment button (or `renderActions`) while there is text; by default it steps aside. */
+  isAttachButtonAlwaysVisible?: boolean
   /** Current composer text (used to swap the send button for the mic button) */
   text?: string
   /** Props for the composer's `TextInput`, forwarded from `Chat`. */

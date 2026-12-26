@@ -80,6 +80,7 @@ export function ChatMessageList<TMessage extends IMessage> ({
     minComposerHeight: _minComposerHeight,
     maxComposerHeight: _maxComposerHeight,
     isSendButtonAlwaysVisible: _isSendButtonAlwaysVisible,
+    isAttachButtonAlwaysVisible: _isAttachButtonAlwaysVisible,
     isMultiline: _isMultiline,
     renderInputToolbar: _renderInputToolbar,
     renderComposer: _renderComposer,

@@ -9,12 +9,12 @@ import { ATTACH_HIDE } from './animations'
 import { createStyles } from './styles'
 import { useFieldAway } from './useFieldAway'
 
-/** The paperclip steps aside while there is text. */
-export function useAttachStyle (hasText: boolean) {
-  const attachShown = useSharedValue(hasText ? 0 : 1)
+/** The paperclip steps aside while there is text, unless `isAttachButtonAlwaysVisible` keeps it. */
+export function useAttachStyle (isAttachHidden: boolean) {
+  const attachShown = useSharedValue(isAttachHidden ? 0 : 1)
   useEffect(() => {
-    attachShown.value = withTiming(hasText ? 0 : 1, ATTACH_HIDE)
-  }, [hasText, attachShown])
+    attachShown.value = withTiming(isAttachHidden ? 0 : 1, ATTACH_HIDE)
+  }, [isAttachHidden, attachShown])
   return useAnimatedStyle(() => ({
     opacity: attachShown.value,
     transform: [{ scale: 0.5 + 0.5 * attachShown.value }],
@@ -28,7 +28,7 @@ interface FieldGroupProps {
   videoFragment: React.ReactNode
   /** The paperclip's step aside while there is text. */
   attachStyle: ReturnType<typeof useAttachStyle>
-  hasText: boolean
+  isAttachHidden: boolean
   /** No take covers the field. */
   isShown: boolean
   /** How and when the last take ended. */
@@ -45,7 +45,7 @@ export function FieldGroup ({
   actionsFragment,
   videoFragment,
   attachStyle,
-  hasText,
+  isAttachHidden,
   isShown,
   lastExit,
 }: FieldGroupProps) {
@@ -83,7 +83,7 @@ export function FieldGroup ({
       </Animated.View>
       {actionsFragment && (
         <Animated.View style={attachAwayStyle}>
-          <Animated.View style={attachStyle} pointerEvents={hasText ? 'none' : 'auto'}>
+          <Animated.View style={attachStyle} pointerEvents={isAttachHidden ? 'none' : 'auto'}>
             {actionsFragment}
           </Animated.View>
         </Animated.View>
