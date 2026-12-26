@@ -39,7 +39,7 @@ export function ChatMessageList<TMessage extends IMessage> ({
   chatProps: ChatProps<TMessage>
   messages: TMessage[]
   isInverted: boolean
-  messagesContainerRef: RefObject<AnimatedList>
+  messagesContainerRef: RefObject<AnimatedList | null>
   replyForList: MessagesContainerProps<TMessage>['reply']
   pageDownReturn: PageDownReturn
   getSenderName: (messageId: string | number) => string | undefined

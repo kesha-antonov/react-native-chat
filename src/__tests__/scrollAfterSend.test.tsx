@@ -43,7 +43,7 @@ async function renderChat (delay?: number, { isFollowing = false, listProps }: O
       <Chat
         messages={messages}
         user={ME}
-        messagesContainerRef={listRef as React.RefObject<AnimatedList>}
+        messagesContainerRef={listRef}
         listProps={listProps}
         renderSend={({ onSend }) => <Text onPress={() => onSend?.({ text: 'Hello' }, true)}>Go</Text>}
         onSend={sent => {
