@@ -52,6 +52,8 @@ export interface MessageReactionsDisplayProps<TMessage extends IMessage> {
   reactionActiveStyle?: StyleProp<ViewStyle>
   reactionTextStyle?: StyleProp<TextStyle>
   reactionCountStyle?: StyleProp<TextStyle>
+  /** Format a pill's count, or return null to show the emoji alone. */
+  formatReactionCount?: (count: number) => string | null
   /**
    * Inline content after the last pill: `Bubble` passes an invisible copy of the message
    * time, so the time sits on the last row of pills when it fits.
@@ -175,6 +177,8 @@ export interface ReactionsProps<TMessage extends IMessage> {
   reactionTextStyle?: StyleProp<TextStyle>
   /** Style for the count label inside each pill */
   reactionCountStyle?: StyleProp<TextStyle>
+  /** Format a pill's count, or return null to show the emoji alone. */
+  formatReactionCount?: (count: number) => string | null
   /** Style for the floating quick-picker panel */
   pickerContainerStyle?: StyleProp<ViewStyle>
   /** Style for each emoji button inside the quick picker */
