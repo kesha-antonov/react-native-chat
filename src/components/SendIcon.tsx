@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { layoutDirection } from '../layoutDirection'
 
 export interface SendIconProps {
   color?: string
@@ -34,7 +35,7 @@ const createStyles = (color: string, size: number) => {
       transform: [{ rotate: '-45deg' }],
     },
     triangle: {
-      direction: 'ltr',
+      ...layoutDirection('ltr'),
       width: 0,
       height: 0,
       borderTopWidth: side / 2,

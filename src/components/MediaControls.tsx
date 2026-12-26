@@ -1,8 +1,9 @@
 import React, { useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { layoutDirection } from '../layoutDirection'
 
 // An app that is right-to-left mirrors one-sided borders and `left`: a glyph drawn with them says
-// `direction: 'ltr'`, or it would point the other way.
+// `layoutDirection('ltr')`, or it would point the other way.
 
 export interface MediaIconProps {
   color?: string
@@ -29,7 +30,7 @@ export const PauseIcon = ({ color = '#fff', size = 14 }: MediaIconProps) => {
 
 const createPlayStyles = (color: string, size: number) => StyleSheet.create({
   triangle: {
-    direction: 'ltr',
+    ...layoutDirection('ltr'),
     width: 0,
     height: 0,
     borderTopWidth: size / 2,
@@ -197,7 +198,7 @@ const createChevronStyles = (color: string, size: number, direction: 'left' | 'r
   const thickness = Math.max(1.5, Math.round(size * 0.16))
   return StyleSheet.create({
     chevron: {
-      direction: 'ltr',
+      ...layoutDirection('ltr'),
       width: size * 0.6,
       height: size * 0.6,
       borderColor: color,
@@ -353,7 +354,7 @@ const createFlipStyles = (color: string, size: number) => {
   const t = Math.max(1.5, Math.round(size * 0.09))
   return StyleSheet.create({
     wrapper: {
-      direction: 'ltr',
+      ...layoutDirection('ltr'),
       width: size,
       height: size,
       alignItems: 'center',
@@ -496,7 +497,7 @@ const createReplyStyles = (color: string, size: number) => {
   const t = Math.max(1.5, Math.round(size * 0.12))
   return StyleSheet.create({
     wrapper: {
-      direction: 'ltr',
+      ...layoutDirection('ltr'),
       width: size,
       height: size,
       justifyContent: 'center',

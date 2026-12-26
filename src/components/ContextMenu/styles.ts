@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native'
 
+import { layoutDirection } from '../../layoutDirection'
 import { ChatTheme } from '../../Theme'
 import {
   BAR_CELL,
@@ -34,7 +35,7 @@ export const createStyles = (theme: ChatTheme) => {
     root: {
       flex: 1,
       // Placed by where the bubble was measured, which an app that is right-to-left would mirror.
-      direction: 'ltr',
+      ...layoutDirection('ltr'),
     },
     scrim: {
       backgroundColor: colors.scrim,
@@ -56,7 +57,7 @@ export const createStyles = (theme: ChatTheme) => {
       ...shadow,
     },
     menuRTL: {
-      direction: 'rtl',
+      ...layoutDirection('rtl'),
     },
     menuClip: {
       borderRadius: MENU_RADIUS,

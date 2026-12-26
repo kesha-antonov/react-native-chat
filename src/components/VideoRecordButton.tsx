@@ -96,7 +96,9 @@ export function VideoRecordButton<TMessage extends IMessage = IMessage> ({
 
     // `.catch` rather than try/catch: the compiler cannot lower the optional chains inside a `try`.
     await (async () => {
-      const permission = await imagePicker.requestCameraPermissionsAsync()
+      // Asked for only while it is not granted: on Android asking takes the focus from the chat in any case.
+      const known = await imagePicker.getCameraPermissionsAsync?.()
+      const permission = known?.granted ? known : await imagePicker.requestCameraPermissionsAsync()
       if (!permission?.granted) {
         config?.onPermissionDenied?.()
         return

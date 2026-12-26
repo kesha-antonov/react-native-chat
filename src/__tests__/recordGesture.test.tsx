@@ -25,7 +25,7 @@ const wait = (ms: number) => act(async () => {
   await new Promise<void>(resolve => setTimeout(resolve, ms))
 })
 
-it('names the video button with the chat’s recording label', async () => {
+it('names the video button with the chat\'s recording label', async () => {
   const context = {
     getLocale: () => 'fr',
     getColorScheme: () => null,
