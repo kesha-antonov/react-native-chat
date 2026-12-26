@@ -143,7 +143,8 @@ export async function takePhoto (): Promise<PickedAttachment[]> {
   const picker = getExpoImagePicker()
   if (!picker?.launchCameraAsync)
     return []
-  const permission = await picker.requestCameraPermissionsAsync?.()
+  const known = await picker.getCameraPermissionsAsync?.()
+  const permission = known?.granted ? known : await picker.requestCameraPermissionsAsync?.()
   if (permission && permission.granted === false)
     return []
   const result = await picker.launchCameraAsync({ mediaTypes: ['images', 'videos'], quality: 0.8 })
@@ -176,7 +177,8 @@ export async function getCurrentLocation (): Promise<CurrentLocation> {
   if (!location?.getCurrentPositionAsync)
     return { status: 'failed' }
   try {
-    const permission = await location.requestForegroundPermissionsAsync()
+    const known = await location.getForegroundPermissionsAsync?.()
+    const permission = known?.status === 'granted' ? known : await location.requestForegroundPermissionsAsync()
     if (permission?.status !== 'granted')
       return { status: 'denied' }
     // A fix can take a while (or never come, on a simulator with no location set), so the
