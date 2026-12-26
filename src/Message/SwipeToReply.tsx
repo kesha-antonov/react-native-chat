@@ -165,7 +165,8 @@ export const SwipeToReplyRow = ({
   }))
 
   return (
-    <GestureDetector gesture={pan}>
+    // On the web the browser keeps the vertical scroll; the swipe is horizontal.
+    <GestureDetector gesture={pan} touchAction='pan-y'>
       <View>
         {renderAction
           ? (

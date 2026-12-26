@@ -94,7 +94,8 @@ const Seekable = ({ width, fraction, isRTL, onSeek, onLayout, accessibilityLabel
   }
 
   return (
-    <GestureDetector gesture={tapGesture}>
+    // On the web the browser keeps the vertical scroll: this only taps.
+    <GestureDetector gesture={tapGesture} touchAction='pan-y'>
       <View
         accessible
         accessibilityRole='adjustable'

@@ -97,7 +97,8 @@ export function WaveformTrack ({
   }))
 
   return (
-    <GestureDetector gesture={gesture}>
+    // On the web the browser keeps the vertical scroll; seeking is horizontal.
+    <GestureDetector gesture={gesture} touchAction='pan-y'>
       <View
         style={style}
         onLayout={onLayout}
