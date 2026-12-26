@@ -168,6 +168,7 @@ To reuse the built-in sheet within your own overlay, mount `<AttachmentMenu {...
 - **`isCustomViewBottom`** _(Bool)_ - Determine whether renderCustomView is displayed before or after the text, image and video views; default is `false`
 - **`onPressMessage`** _(Function(`context`, `message`))_ - Callback when a message bubble is pressed
 - **`onLongPressMessage`** _(Function(`context`, `message`))_ - Callback when a message bubble is long-pressed; you can use this to show action sheets (e.g., copy, delete, reply). Setting it (without `messageActions`) turns the built-in long-press menu off
+- **`reactions.formatReactionCount`** - Format the [reaction count](./emoji-reactions.md) as a string or return `null` for an emoji alone.
 - **`isMessageGestureEnabled`** _(Bool | Function(`message`))_ - Whether the bubble itself is part of the row's tap / long-press surface that `reactions` and `messageActions` rely on; default is `true`. Pass `false`, or a predicate, for messages that render natively interactive content - the row beside the bubble stays pressable either way. See [Interactive content inside bubbles](./guides.md#interactivecontentinsidebubblesvideoplayersmaps).
 - **`imageProps`** _(Object)_ - Extra props to be passed to the [`<Image>`](https://reactnative.dev/docs/image) component created by the default `renderMessageImage`. `resizeMode` is `'cover'` unless set here
 - **`imageStyle`** _(Object)_ - Custom style for message images
