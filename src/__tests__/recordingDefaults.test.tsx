@@ -18,27 +18,27 @@ import { InputToolbar } from '..'
 describe('voice notes on by default', () => {
   it('shows the mic button when expo-audio is installed, with no prop', async () => {
     const { queryByLabelText } = await render(<InputToolbar text='' />)
-    expect(queryByLabelText('record voice message')).toBeTruthy()
+    expect(queryByLabelText('Hold to record audio.')).toBeTruthy()
   })
 
   it('hides it with audioRecording={false}', async () => {
     const { queryByLabelText } = await render(<InputToolbar text='' audioRecording={false} />)
-    expect(queryByLabelText('record voice message')).toBeNull()
+    expect(queryByLabelText('Hold to record audio.')).toBeNull()
   })
 
   it('hides it with audioRecording={{ isEnabled: false }}', async () => {
     const { queryByLabelText } = await render(<InputToolbar text='' audioRecording={{ isEnabled: false }} />)
-    expect(queryByLabelText('record voice message')).toBeNull()
+    expect(queryByLabelText('Hold to record audio.')).toBeNull()
   })
 
   it('swaps it for the send button once there is text', async () => {
     const { queryByLabelText } = await render(<InputToolbar text='hello' />)
-    expect(queryByLabelText('record voice message')).toBeNull()
+    expect(queryByLabelText('Hold to record audio.')).toBeNull()
   })
 
   it('does not offer the system camera fallback unless asked', async () => {
     // Neither vision-camera nor expo-image-picker resolve here, so no video control either way.
     const { queryByLabelText } = await render(<InputToolbar text='' />)
-    expect(queryByLabelText('record video message')).toBeNull()
+    expect(queryByLabelText('Hold to record video.')).toBeNull()
   })
 })

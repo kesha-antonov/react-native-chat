@@ -2,7 +2,9 @@ import React from 'react'
 import { act, fireEvent, screen } from '@testing-library/react-native'
 import { createGestureController, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 
+import { ChatContext } from '../ChatContext'
 import { RecordButton } from '../components/RecordButton'
+import { defaultLabels } from '../i18n'
 import { render } from './renderWithGestureRoot'
 
 type RecordButtonProps = React.ComponentProps<typeof RecordButton>
@@ -23,6 +25,21 @@ const wait = (ms: number) => act(async () => {
   await new Promise<void>(resolve => setTimeout(resolve, ms))
 })
 
+it('names the video button with the chat’s recording label', async () => {
+  const context = {
+    getLocale: () => 'fr',
+    getColorScheme: () => null,
+    actionSheet: () => ({ showActionSheetWithOptions: () => {} }),
+    getLabels: () => ({ ...defaultLabels, holdToRecordVideoOnly: 'Maintenir pour filmer' }),
+  }
+  await render(
+    <ChatContext.Provider value={context}>
+      <RecordButton mode='video' phase='idle' onTap={jest.fn()} onStart={jest.fn()} onFinish={jest.fn()} onLock={jest.fn()} onSend={jest.fn()} />
+    </ChatContext.Provider>
+  )
+  expect(screen.getByRole('button', { name: 'Maintenir pour filmer' })).toBeTruthy()
+})
+
 describe('a tap on the record button', () => {
   /** What the recognizer reports: the finger went down and lifted in time for a tap. */
   const recognizeTap = async () => {
@@ -36,7 +53,7 @@ describe('a tap on the record button', () => {
 
   /** React Native's own events for the finger, with the hardware's times in ms. */
   const touch = (name: 'touchStart' | 'touchEnd' | 'touchCancel', timestamp: number) =>
-    fireEvent(screen.getByLabelText('record voice message'), name, { nativeEvent: { timestamp } })
+    fireEvent(screen.getByLabelText('Hold to record audio.'), name, { nativeEvent: { timestamp } })
 
   it('switches the mode as soon as the finger lifts', async () => {
     const { onTap } = await mount()

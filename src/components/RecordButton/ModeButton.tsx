@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import { GestureDetector } from 'react-native-gesture-handler'
 import Animated, { ReduceMotion, SharedValue, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
+import { useLabels } from '../../hooks/useLabels'
 import { Icon } from '../Icon'
 import { CameraIcon, MicIcon } from '../MediaControls'
 import { RecordButtonStyles } from './styles'
@@ -37,6 +38,7 @@ interface ModeButtonProps extends ReturnType<typeof useRecordGesture> {
 
 /** The 36pt button a take is held on, with its mic and camera icons. */
 export function ModeButton ({ gesture, touchHandlers, buttonShown, modeSV, isVideo, styles }: ModeButtonProps) {
+  const labels = useLabels()
   // Hidden under the big circle while a take records, back once it has left.
   const buttonStyle = useAnimatedStyle(() => ({
     opacity: buttonShown.value,
@@ -56,8 +58,9 @@ export function ModeButton ({ gesture, touchHandlers, buttonShown, modeSV, isVid
     <GestureDetector gesture={gesture}>
       <Animated.View
         {...touchHandlers}
+        accessible
         accessibilityRole='button'
-        accessibilityLabel={isVideo ? 'record video message' : 'record voice message'}
+        accessibilityLabel={isVideo ? labels.holdToRecordVideoOnly : labels.holdToRecordAudioOnly}
         style={[styles.button, buttonStyle]}
       >
         <Animated.View style={[styles.modeIcon, micStyle]}>
