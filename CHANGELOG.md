@@ -1,5 +1,25 @@
 # Changelog
 
+## [Unreleased]
+
+### ✨ Features
+- `theme.fontFamily` sets the typeface of the whole chat, and `typography.<entry>.fontFamily` of one text ([#79](https://github.com/kesha-antonov/react-native-chat/pull/79))
+- `isAttachButtonAlwaysVisible` keeps the attachment button while there is text ([#81](https://github.com/kesha-antonov/react-native-chat/pull/81))
+- `messageTextProps.linkProps` adds a long press or accessibility actions to detected links ([#89](https://github.com/kesha-antonov/react-native-chat/pull/89))
+- `count` on a reaction shows the full total when only some `userIds` are known ([#90](https://github.com/kesha-antonov/react-native-chat/pull/90))
+- Screen readers hear photos in the chat's language, and on the web who wrote a message and its status; `ChatLabels` has eight new labels ([#80](https://github.com/kesha-antonov/react-native-chat/pull/80))
+
+### 🐛 Fixes
+- Messages no longer tremble by a pixel on Android screens of some densities ([#91](https://github.com/kesha-antonov/react-native-chat/issues/91))
+- No more `Invalid style property of "direction"` errors on the web ([#83](https://github.com/kesha-antonov/react-native-chat/issues/83))
+- Web: a finger scrolls the messages ([#78](https://github.com/kesha-antonov/react-native-chat/pull/78)), rows are drawn while the list scrolls ([#76](https://github.com/kesha-antonov/react-native-chat/pull/76)), and stay in place when an earlier page loads ([#77](https://github.com/kesha-antonov/react-native-chat/pull/77))
+- Dates and prices are no longer linked as phone numbers ([#82](https://github.com/kesha-antonov/react-native-chat/pull/82))
+- A chat sliding in from the window's edge no longer gets too much safe area padding ([#84](https://github.com/kesha-antonov/react-native-chat/pull/84))
+- Letting go of the record button early no longer brings up the microphone prompt ([#85](https://github.com/kesha-antonov/react-native-chat/pull/85))
+- The camera and location are asked for only while not allowed yet, so the chat keeps its focus on Android ([#86](https://github.com/kesha-antonov/react-native-chat/pull/86))
+- The record button is announced in the chat's language ([#88](https://github.com/kesha-antonov/react-native-chat/pull/88))
+- `messagesContainerRef` takes a `useRef<AnimatedList>(null)` without a cast ([#87](https://github.com/kesha-antonov/react-native-chat/pull/87))
+
 ## [7.7.2] - 2026-12-24
 
 ### 📦 Dependencies
