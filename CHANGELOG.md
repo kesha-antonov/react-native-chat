@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [7.8.0] - 2026-12-26
 
 ### ✨ Features
 - `theme.fontFamily` sets the typeface of the whole chat, and `typography.<entry>.fontFamily` of one text ([#79](https://github.com/kesha-antonov/react-native-chat/pull/79))
