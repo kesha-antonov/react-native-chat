@@ -18,6 +18,7 @@ const mockAudio = {
   recorders: [] as MockRecorder[],
   modes: [] as boolean[],
   prepared: [] as { fileName?: string }[],
+  permissionGate: null as Promise<void> | null,
   prepareGate: null as Promise<void> | null,
   prepareError: null as Error | null,
   stopGate: null as Promise<void> | null,
@@ -84,7 +85,10 @@ jest.mock('expo-audio', () => {
     RecordingPresets: { HIGH_QUALITY: {} },
     AudioModule: {
       AudioRecorder,
-      getRecordingPermissionsAsync: async () => ({ granted: mockAudio.isAllowed }),
+      getRecordingPermissionsAsync: async () => {
+        await mockAudio.permissionGate
+        return { granted: mockAudio.isAllowed }
+      },
       requestRecordingPermissionsAsync: async () => {
         mockAudio.asked += 1
         return { granted: mockAudio.isAllowedOnceAsked }
@@ -156,6 +160,7 @@ describe('voice take lifecycle', () => {
     mockAudio.recorders = []
     mockAudio.modes = []
     mockAudio.prepared = []
+    mockAudio.permissionGate = null
     mockAudio.prepareGate = null
     mockAudio.prepareError = null
     mockAudio.stopGate = null
@@ -192,6 +197,26 @@ describe('voice take lifecycle', () => {
 
     expect(mockAudio.recorders[0].hasRecorded).toBe(true)
     expect(mockAudio.asked).toBe(0)
+    await take.unmount()
+  })
+
+  it('does not ask for the microphone after the take was cancelled', async () => {
+    const permission = gate()
+    mockAudio.permissionGate = permission.promise
+    mockAudio.isAllowed = false
+    const take = await mount()
+    await act(async () => {
+      void take.result.current.start()
+    })
+    await settle()
+    await act(async () => {
+      void take.result.current.stopTake('cancel')
+    })
+    permission.open()
+    await settle()
+
+    expect(mockAudio.asked).toBe(0)
+    expect(mockAudio.recorders).toHaveLength(0)
     await take.unmount()
   })
 
