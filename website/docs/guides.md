@@ -41,7 +41,7 @@ Long-press a message to open a quick emoji picker; reactions render as pills in 
 <details>
 <summary><strong>URLs, emails, phones, hashtags and mentions</strong></summary>
 
-Message text is automatically scanned for URLs, emails, and phone numbers (of five digits or more); hashtags and mentions are opt-in. Configure it via `messageTextProps`:
+Message text is automatically scanned for URLs, emails, and phone numbers (of five digits or more, not dates or numbers with a currency symbol); hashtags and mentions are opt-in. Configure it via `messageTextProps`:
 
 ```tsx
 <Chat
