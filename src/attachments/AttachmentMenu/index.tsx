@@ -25,7 +25,7 @@ import { warning } from '../../logging'
 import { hasImagePicker, hasImagePickerCamera, hasMediaLibrary } from '../../optional'
 import { getCurrentLocation, pickDocuments, pickFromSystemGallery, takePhoto } from '../buildMessages'
 import { GalleryAsset, toPickedAttachment, useGallery } from '../gallery'
-import { AttachmentPickers, AttachmentTab, CurrentLocation, PickedAttachment } from '../types'
+import { AttachmentMenuAction, AttachmentPickers, AttachmentTab, CurrentLocation, PickedAttachment } from '../types'
 import { CaptionBar } from './CaptionBar'
 import {
   CAPTION_SWAP_MS,
@@ -62,6 +62,7 @@ export interface AttachmentMenuProps {
   isGalleryGridEnabled?: boolean
   galleryQuality?: number
   renderBackground?: () => React.ReactNode
+  extraAction?: AttachmentMenuAction
 }
 
 /**
@@ -69,7 +70,7 @@ export interface AttachmentMenuProps {
  * over a floating pill of tabs. Picking photos numbers them and swaps the tabs for a caption and
  * a "Send N" button; File, Camera and (without the grid) Gallery hand over to the system pickers.
  */
-export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGalleryGridEnabled = true, inline = false, galleryQuality, renderBackground }: AttachmentMenuProps) {
+export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGalleryGridEnabled = true, inline = false, galleryQuality, renderBackground, extraAction }: AttachmentMenuProps) {
   const pickFile = pickers?.file ?? pickDocuments
   const pickCamera = pickers?.camera ?? (hasImagePickerCamera() ? takePhoto : undefined)
   const pickLocation = pickers?.location ?? getCurrentLocation
@@ -213,7 +214,9 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
     }).catch(() => complete({ status: 'failed' }))
   }, [pickLocation])
 
-  const onTabPress = useCallback((tab: AttachmentTab) => {
+  const onTabPress = useCallback((tab: AttachmentTab | AttachmentMenuAction) => {
+    if (typeof tab !== 'string')
+      return closeThen(tab.onPress)
     if (tab === 'file')
       return runPicker(pickFile)
     if (tab === 'camera')
@@ -227,7 +230,7 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
     contentShift.set(withSpring(0, TAB_CONTENT_SPRING))
     if (tab === 'location' && (location == null || (typeof location === 'object' && location.status !== 'located')))
       fetchLocation()
-  }, [runPicker, pickFile, pickCamera, pickGallery, hasGrid, activeTab, contentShift, location, fetchLocation])
+  }, [closeThen, runPicker, pickFile, pickCamera, pickGallery, hasGrid, activeTab, contentShift, location, fetchLocation])
 
   // The location tab finds the position as soon as it opens.
   useEffect(() => {
@@ -279,7 +282,8 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
   const bottomArea = TABS_ROW + insets.bottom
   const fixedTop = screenHeight - bottomArea - PANEL_HEIGHT - HEADER
   const cellSize = Math.floor((screenWidth - GRID_GAP * 2 - GRID_GAP * (COLUMNS - 1)) / COLUMNS)
-  const tabWidth = Math.min(TAB_MAX_WIDTH, Math.floor((screenWidth - 40) / Math.min(4.5, Math.max(1, tabs.length))))
+  const buttons = extraAction ? [...tabs, extraAction] : tabs
+  const tabWidth = Math.min(TAB_MAX_WIDTH, Math.floor((screenWidth - 40) / Math.max(1, buttons.length)))
 
   const scrollHandler = useAnimatedScrollHandler(event => {
     scrollY.set(event.contentOffset.y)
@@ -341,7 +345,7 @@ export function AttachmentMenu ({ visible, tabs, onClose, onSend, pickers, isGal
           )}
 
         <TabBar
-          tabs={tabs}
+          tabs={buttons}
           activeTab={activeTab}
           tabWidth={tabWidth}
           bottomInset={insets.bottom}

@@ -39,6 +39,7 @@ export { buildAttachmentMessages, getAttachmentTabs } from './attachments/buildM
 export type {
   AttachmentTab,
   AttachmentsProps,
+  AttachmentMenuAction,
   AttachmentMenuRenderProps,
   AttachmentPickers,
   CurrentLocation,
