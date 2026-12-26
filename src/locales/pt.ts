@@ -127,4 +127,12 @@ export const pt: Partial<ChatLabels> = {
   seek: 'Avançar ou voltar',
   sendVideoMessage: 'Enviar mensagem de vídeo',
   startRecording: 'Começar a gravar',
+  photo: 'Foto',
+  downloadPhoto: 'Baixar foto',
+  cancelUpload: 'Cancelar envio',
+  cancelDownload: 'Cancelar download',
+  statusSending: 'Enviando',
+  statusSent: 'Enviada',
+  statusRead: 'Lida',
+  statusFailed: 'Não enviada',
 }

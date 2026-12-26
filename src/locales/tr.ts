@@ -127,4 +127,12 @@ export const tr: Partial<ChatLabels> = {
   seek: 'Konum',
   sendVideoMessage: 'Görüntülü mesaj gönder',
   startRecording: 'Kaydı başlat',
+  photo: 'Fotoğraf',
+  downloadPhoto: 'Fotoğrafı indir',
+  cancelUpload: 'Yüklemeyi iptal et',
+  cancelDownload: 'İndirmeyi iptal et',
+  statusSending: 'Gönderiliyor',
+  statusSent: 'Gönderildi',
+  statusRead: 'Okundu',
+  statusFailed: 'Gönderilmedi',
 }

@@ -127,4 +127,12 @@ export const zh: Partial<ChatLabels> = {
   seek: '拖动进度',
   sendVideoMessage: '发送视频消息',
   startRecording: '开始录制',
+  photo: '照片',
+  downloadPhoto: '下载照片',
+  cancelUpload: '取消上传',
+  cancelDownload: '取消下载',
+  statusSending: '正在发送',
+  statusSent: '已发送',
+  statusRead: '已读',
+  statusFailed: '未发送',
 }

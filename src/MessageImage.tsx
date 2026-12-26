@@ -27,6 +27,7 @@ import { MediaViewer } from './components/mediaViewer/MediaViewer'
 import { suppressPressAfterHold } from './components/messagePress'
 import { MediaActionIcon, RadialProgress } from './components/RadialProgress'
 import { TouchableOpacity } from './components/TouchableOpacity'
+import { useLabels } from './hooks/useLabels'
 import { useThemedStyles } from './hooks/useTheme'
 import { IMessage } from './Models'
 import { getExpoImage } from './optional'
@@ -82,6 +83,7 @@ export function MessageImage<TMessage extends IMessage = IMessage> ({
   onPressImage,
 }: MessageImageProps<TMessage>) {
   const gallery = useMediaGallery()
+  const labels = useLabels()
   // Outside a `Chat` there is no gallery: the viewer opens on this photo alone.
   const [isViewerOpen, setIsViewerOpen] = useState(false)
   const mediaTransfer = useMediaTransfer()
@@ -192,10 +194,10 @@ export function MessageImage<TMessage extends IMessage = IMessage> ({
     ? transferLabel(clampProgress(transfer.progress), transfer.totalBytes)
     : buttonIcon === 'cancel' ? loadLabel : null
   const buttonLabel = buttonIcon === 'cancel'
-    ? transfer?.type === 'upload' ? 'cancel upload' : 'cancel download'
+    ? transfer?.type === 'upload' ? labels.cancelUpload : labels.cancelDownload
     // Always a label: Android keeps the last one when it is cleared, so a shown photo went on
     // announcing "cancel download".
-    : buttonIcon === 'download' ? 'download photo' : 'photo'
+    : buttonIcon === 'download' ? labels.downloadPhoto : labels.photo
 
   return (
     <View style={containerStyle}>

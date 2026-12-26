@@ -264,6 +264,22 @@ export interface ChatLabels {
   sendVideoMessage: string
   /** Accessibility label of the shutter in the video recorder. */
   startRecording: string
+  /** Accessibility label of a photo. */
+  photo: string
+  /** Accessibility label of a photo waiting to be downloaded. */
+  downloadPhoto: string
+  /** Accessibility label of a photo being uploaded; a tap cancels it. */
+  cancelUpload: string
+  /** Accessibility label of a photo being downloaded; a tap cancels it. */
+  cancelDownload: string
+  /** A message on its way, for screen readers. */
+  statusSending: string
+  /** A sent message, for screen readers. */
+  statusSent: string
+  /** A read message, for screen readers. */
+  statusRead: string
+  /** A message that failed to send, for screen readers. */
+  statusFailed: string
 }
 
 export const defaultLabels: ChatLabels = {
@@ -393,6 +409,14 @@ export const defaultLabels: ChatLabels = {
   seek: 'Seek',
   sendVideoMessage: 'Send video message',
   startRecording: 'Start recording',
+  photo: 'photo',
+  downloadPhoto: 'download photo',
+  cancelUpload: 'cancel upload',
+  cancelDownload: 'cancel download',
+  statusSending: 'Sending',
+  statusSent: 'Sent',
+  statusRead: 'Read',
+  statusFailed: 'Not sent',
 }
 
 /**

@@ -127,4 +127,12 @@ export const ar: Partial<ChatLabels> = {
   seek: 'التقديم والإرجاع',
   sendVideoMessage: 'إرسال رسالة فيديو',
   startRecording: 'بدء التسجيل',
+  photo: 'صورة',
+  downloadPhoto: 'تنزيل الصورة',
+  cancelUpload: 'إلغاء الرفع',
+  cancelDownload: 'إلغاء التنزيل',
+  statusSending: 'جارٍ الإرسال',
+  statusSent: 'تم الإرسال',
+  statusRead: 'تمت القراءة',
+  statusFailed: 'لم يتم الإرسال',
 }
