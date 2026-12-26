@@ -189,6 +189,8 @@ export type ChatThemeScreenEdgeOverride = number | Partial<ChatThemeHorizontalEd
 
 export interface ChatThemeTextStyle {
   fontSize: number
+  /** The typeface, as the app loaded it; the system's when not set. */
+  fontFamily?: string
   lineHeight?: number
   fontWeight?:
     | 'normal'
@@ -472,6 +474,8 @@ export type PartialChatTheme = {
   attachments?: Partial<ChatThemeAttachments>
   chatList?: Partial<ChatThemeChatList>
   nameColors?: string[]
+  /** The typeface of every text in `typography`; a `fontFamily` set on one of them wins for it. */
+  fontFamily?: string
   /** Multiplies every size in `typography`; see `ChatTheme.textScale`. */
   textScale?: number
 }
@@ -520,6 +524,13 @@ export function mergeTheme (base: ChatTheme, override?: PartialChatTheme): ChatT
   if (override.typography)
     for (const key of Object.keys(override.typography) as Array<keyof ChatThemeTypography>)
       mergedTypography[key] = { ...base.typography[key], ...override.typography[key] }
+
+  if (override.fontFamily)
+    for (const key of Object.keys(mergedTypography) as Array<keyof ChatThemeTypography>)
+      mergedTypography[key] = {
+        ...mergedTypography[key],
+        fontFamily: override.typography?.[key]?.fontFamily ?? override.fontFamily,
+      }
 
   // The text size multiplies whatever sizes the merge ends with, the app's own included.
   const textScale = override.textScale ?? base.textScale ?? 1

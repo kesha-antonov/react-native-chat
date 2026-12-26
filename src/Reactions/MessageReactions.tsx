@@ -5,6 +5,7 @@ import Animated, { Easing, useAnimatedRef, useAnimatedStyle, useSharedValue, wit
 import { ChatAvatar } from '../ChatAvatar'
 import { multiplyAlpha } from '../colorUtils'
 import { PILL_EMOJI } from '../components/ContextMenu/constants'
+import { fontFamilyOf } from '../fontFamily'
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
 import { reactionTotal } from '../messageUtils'
 import { IMessage, User } from '../Models'
@@ -260,6 +261,7 @@ const createStyles = (theme: ChatTheme) =>
       marginLeft: 4,
       fontSize: theme.typography.reactionCount.fontSize,
       fontWeight: theme.typography.reactionCount.fontWeight,
+      ...fontFamilyOf(theme.typography.reactionCount),
       fontVariant: ['tabular-nums'],
     },
     // The reserved time sits on the pills' baseline, under the visible one.

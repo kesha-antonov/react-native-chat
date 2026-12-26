@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { fontFamilyOf } from '../fontFamily'
 import { ChatTheme } from '../Theme'
 
 // The date pill: 14 Medium white on the service color, radius 11,
@@ -21,5 +22,6 @@ export const createDayStyles = (theme: ChatTheme) =>
       fontSize: theme.typography.day.fontSize,
       lineHeight: theme.typography.day.lineHeight,
       fontWeight: theme.typography.day.fontWeight,
+      ...fontFamilyOf(theme.typography.day),
     },
   })

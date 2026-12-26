@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native'
+import { fontFamilyOf } from '../fontFamily'
 import { ChatTheme } from '../Theme'
 
 /**
@@ -86,6 +87,7 @@ export const createBubbleStyles = (theme: ChatTheme) => {
     metaSpacer: {
       fontSize: typography.time.fontSize,
       fontWeight: typography.time.fontWeight,
+      ...fontFamilyOf(typography.time),
     },
     metaSpacerHidden: {
       color: HIDDEN_TEXT_COLOR,
@@ -235,6 +237,7 @@ export const createBubbleStyles = (theme: ChatTheme) => {
       fontSize: typography.senderName.fontSize,
       lineHeight: typography.senderName.lineHeight,
       fontWeight: typography.senderName.fontWeight,
+      ...fontFamilyOf(typography.senderName),
       color: colors.senderName,
     },
   })

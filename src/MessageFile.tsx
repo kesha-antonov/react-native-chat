@@ -4,6 +4,7 @@ import { isLightColor, readableOn } from './colorUtils'
 import { clampProgress, transferState, useMediaTransfer } from './components/mediaTransfer'
 import { suppressPressAfterHold } from './components/messagePress'
 import { RadialProgress } from './components/RadialProgress'
+import { fontFamilyOf } from './fontFamily'
 import { useIsMirrored } from './hooks/useIsMirrored'
 import { useThemedStyles } from './hooks/useTheme'
 import { IMessage, IMessageFile as MessageFileData, MessageFileProps } from './Models'
@@ -182,6 +183,7 @@ const makeStyles = (theme: ChatTheme, position: 'left' | 'right') => {
       maxWidth: ICON_SIZE - 8,
       fontSize: 12,
       fontWeight: '700',
+      ...fontFamilyOf(theme.typography.message),
       color: glyph,
     },
     page: {
@@ -210,11 +212,13 @@ const makeStyles = (theme: ChatTheme, position: 'left' | 'right') => {
       fontSize: 15,
       lineHeight: 19,
       fontWeight: '500',
+      ...fontFamilyOf(theme.typography.message),
       color: isOutgoing ? theme.colors.outgoingText : theme.colors.incomingText,
     },
     size: {
       fontSize: 13,
       lineHeight: 16,
+      ...fontFamilyOf(theme.typography.time),
       color: isOutgoing ? theme.colors.outgoingMeta : theme.colors.incomingMeta,
     },
     textRTL: {

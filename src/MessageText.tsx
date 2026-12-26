@@ -12,6 +12,7 @@ import { BasicMarkdown } from './components/BasicMarkdown'
 import { MarkdownMessageText, canUseStreamdown } from './components/MarkdownMessageText'
 import { StreamingCursor } from './components/StreamingCursor'
 import { useTextHighlight } from './components/textHighlight'
+import { fontFamilyOf } from './fontFamily'
 import { useThemedStyles } from './hooks/useTheme'
 import { LinkParser, LinkMatcher, LinkProps, LinkType } from './linkParser'
 import { LeftRightStyle, IMessage } from './Models'
@@ -210,6 +211,7 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
     fontSize: theme.typography.message.fontSize,
     lineHeight: theme.typography.message.lineHeight,
     fontWeight: theme.typography.message.fontWeight,
+    ...fontFamilyOf(theme.typography.message),
   },
   text_left: {
     color: theme.colors.incomingText,

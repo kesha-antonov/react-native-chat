@@ -12,6 +12,7 @@ import {
 } from 'react-native'
 
 import { isLightColor, multiplyAlpha } from '../colorUtils'
+import { fontFamilyOf } from '../fontFamily'
 import { useTheme, useThemedStyles } from '../hooks/useTheme'
 import { IMessage, ReplyMessage } from '../Models'
 import { ChatTheme, getNameColor } from '../Theme'
@@ -80,11 +81,13 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
     fontSize: theme.typography.replyName.fontSize,
     lineHeight: theme.typography.replyName.lineHeight,
     fontWeight: theme.typography.replyName.fontWeight,
+    ...fontFamilyOf(theme.typography.replyName),
   },
   text: {
     fontSize: theme.typography.replyText.fontSize,
     lineHeight: theme.typography.replyText.lineHeight,
     fontWeight: theme.typography.replyText.fontWeight,
+    ...fontFamilyOf(theme.typography.replyText),
   },
   textLeft: {
     color: theme.colors.incomingText,

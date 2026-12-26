@@ -3,6 +3,7 @@ import { StyleSheet, View, ViewStyle, TextStyle, Text } from 'react-native'
 import dayjs from 'dayjs'
 import { useChatContext } from './ChatContext'
 import { TIME_FORMAT } from './Constant'
+import { fontFamilyOf } from './fontFamily'
 import { useLabels } from './hooks/useLabels'
 import { useThemedStyles } from './hooks/useTheme'
 import { LeftRightStyle, IMessage } from './Models'
@@ -14,6 +15,7 @@ const createStyles = (theme: ChatTheme) => StyleSheet.create({
     fontSize: theme.typography.time.fontSize,
     lineHeight: theme.typography.time.lineHeight,
     fontWeight: theme.typography.time.fontWeight,
+    ...fontFamilyOf(theme.typography.time),
     textAlign: 'right',
   },
   text_left: {
