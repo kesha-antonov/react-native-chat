@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react'
-import { Text, TextStyle, StyleProp } from 'react-native'
+import { Text, TextProps, TextStyle, StyleProp } from 'react-native'
 import { HIGHLIGHT_STYLE, splitHighlights } from './components/textHighlight'
 import { openLinkUrl } from './safeUrl'
 import { trimUrlEnd } from './urlText'
@@ -44,7 +44,16 @@ export interface LinkMatcher {
   onPress?: (url: string, type: LinkType) => void
 }
 
+/** Handlers for a link drawn by the parser. Call open to keep its usual press action. */
+export type LinkProps = (link: {
+  url: string
+  label: string
+  type: LinkType
+  open: () => void
+}) => Pick<TextProps, 'onPress' | 'onLongPress' | 'accessibilityActions' | 'onAccessibilityAction' | 'accessibilityLabel' | 'accessibilityRole'> | undefined
+
 interface LinkParserProps {
+  linkProps?: LinkProps
   text: string
   matchers?: LinkMatcher[]
   email?: boolean
@@ -297,6 +306,7 @@ function LinkParserComponent({
   hashtagUrl,
   mentionUrl,
   linkStyle,
+  linkProps,
   onPress,
   stripPrefix = true,
   textStyle,
@@ -405,6 +415,7 @@ function LinkParserComponent({
           key={`link-${index}`}
           style={[linkStyle, matcher.style]}
           onPress={handlePress}
+          {...linkProps?.({ url: link.url, label: displayText, type: link.type, open: handlePress })}
         >
           {marked(displayText, `link-${index}`)}
         </TextComponent>
