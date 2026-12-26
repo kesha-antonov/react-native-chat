@@ -1,4 +1,5 @@
 import { RefObject, useLayoutEffect, useRef } from 'react'
+import { Platform } from 'react-native'
 
 import { IMessage } from '../Models'
 import { getMessageRowKey } from '../utils'
@@ -20,6 +21,11 @@ import { AnimatedList } from './types'
  *
  * Not while the chat scrolls to a message (a quote, the now-playing bar): Legend List leaves the
  * hold aside until that scroll is over, and would then take the list back to where the page landed.
+ *
+ * Not on the web either. The list has just scrolled by the height of the new rows, and until the
+ * browser reports that scroll it still reads its old offset: the hold was measured from there, and
+ * the report, taken for the user's scroll, ended it at once. With the hold gone wrong the list no
+ * longer made up for the new rows' measured heights; left alone it does.
  */
 export function useHoldRowsOnPrepend<TMessage extends IMessage> (
   forwardRef: RefObject<AnimatedList | null> | undefined,
@@ -33,7 +39,7 @@ export function useHoldRowsOnPrepend<TMessage extends IMessage> (
   useLayoutEffect(() => {
     const previousData = previousDataRef.current
     previousDataRef.current = orderedData
-    if (previousData === orderedData || previousData.length < 2)
+    if (Platform.OS === 'web' || previousData === orderedData || previousData.length < 2)
       return
 
     const oldestKey = getMessageRowKey(previousData[0])
