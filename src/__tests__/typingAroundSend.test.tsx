@@ -4,7 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import { State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 
-import { Chat, ChatProps, IMessage } from '..'
+import { Chat, ChatHandle, ChatProps, IMessage } from '..'
 import { waitForRows } from './waitForRows'
 
 const ME = { _id: 1, name: 'Me' }
@@ -141,8 +141,8 @@ describe.each([
   ['the chat keeps', false],
   ['the app controls', true],
 ])('an edited message, over a draft %s', (_name, isControlled) => {
-  const editMine = async (onEditMessage: jest.Mock) => {
-    const chat = await renderChat({ onEditMessage }, isControlled)
+  const editMine = async (onEditMessage: jest.Mock, chatRef?: React.Ref<ChatHandle>) => {
+    const chat = await renderChat({ onEditMessage, chatRef }, isControlled)
     await chat.atOnce(() => chat.reportText('Draft'))
     await act(() => {
       fireGestureHandler(getByGestureTestId('message-long-press'), [
@@ -155,6 +155,15 @@ describe.each([
     expect(chat.field()).toBe('Typo')
     return chat
   }
+
+  it('restores the draft when the host dismisses an edit', async () => {
+    const chatRef = React.createRef<ChatHandle>()
+    const onEditMessage = jest.fn()
+    const { field } = await editMine(onEditMessage, chatRef)
+    await act(() => chatRef.current?.dismissInteractions?.())
+    expect(field()).toBe('Draft')
+    expect(onEditMessage).not.toHaveBeenCalled()
+  })
 
   it('is saved with the letters that came together with the press', async () => {
     const onEditMessage = jest.fn()

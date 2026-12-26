@@ -4,7 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react-native'
 import { State } from 'react-native-gesture-handler'
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils'
 
-import { Chat, IMessage } from '..'
+import { Chat, ChatHandle, IMessage } from '..'
 import { createMessageSelectionStore } from '../components/messageSelection'
 import { waitForRows } from './waitForRows'
 
@@ -153,6 +153,16 @@ describe('multi-select', () => {
     await startSelecting(utils)
     await fireEvent.press(utils.getByLabelText('Forward'))
     expect(onForwardMessages).toHaveBeenCalledWith([MESSAGES[0]])
+  })
+
+  it('lets the host clear selection without remounting the chat', async () => {
+    const chatRef = React.createRef<ChatHandle>()
+    const onSelectionChange = jest.fn()
+    const utils = await mountChat(<Chat chatRef={chatRef} messages={MESSAGES} user={ME} onSelectionChange={onSelectionChange} />)
+    await startSelecting(utils)
+    await act(() => chatRef.current?.dismissInteractions?.())
+    expect(utils.queryByTestId('selection-bar')).toBeNull()
+    expect(onSelectionChange).toHaveBeenLastCalledWith([])
   })
 
   it('closes with the X', async () => {

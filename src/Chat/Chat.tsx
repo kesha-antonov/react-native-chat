@@ -103,6 +103,11 @@ export function Chat<TMessage extends IMessage = IMessage> (
   })
 
   useImperativeHandle(props.chatRef, () => ({
+    dismissInteractions: () => {
+      composerPanels.close()
+      selectionStore.clear()
+      stopEdit()
+    },
     scrollToMessage: (messageId, options) => {
       const message = messagesRef.current.find(message => message._id === messageId)
       scrollToMessageKey(messagesContainerRef.current, {
@@ -113,7 +118,7 @@ export function Chat<TMessage extends IMessage = IMessage> (
       if (options?.isHighlighted)
         highlightStore.highlight(messageId)
     },
-  }), [messagesContainerRef, messagesRef, highlightStore])
+  }), [messagesContainerRef, messagesRef, highlightStore, composerPanels, selectionStore, stopEdit])
 
   // Rebuilt on the way down to the list, so it has to keep its identity across renders that
   // change nothing: it is passed through `MessagesContainer` into every row, and `Item`'s memo

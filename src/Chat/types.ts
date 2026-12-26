@@ -46,8 +46,10 @@ import { SystemMessageProps } from '../SystemMessage'
 import { ChatAppearance, ChatAppearanceName, PartialChatTheme } from '../Theme'
 import { TimeProps } from '../Time'
 
-/** What `chatRef` reaches: moving to a message from outside the chat, e.g. a search result. */
+/** Actions available to the host screen through `chatRef`. */
 export interface ChatHandle {
+  /** Close the emoji panel, clear selection and cancel editing, restoring the draft. */
+  dismissInteractions?: () => void
   /**
    * Scrolls to a message, also one far up that is not measured yet, and with `isHighlighted` flashes
    * it the way a tapped quote does. `viewPosition` 0 puts it at the top, 1 at the bottom
@@ -67,7 +69,7 @@ export interface ChatProps<TMessage extends IMessage> extends Partial<Omit<Messa
   highlightText?: string
   /** The marked words' style; yellow behind black text by default. */
   highlightTextStyle?: StyleProp<TextStyle>
-  /** A handle for moving to a message from outside the chat; see `ChatHandle`. */
+  /** A handle for navigation and dismissing interactions; see `ChatHandle`. */
   chatRef?: React.Ref<ChatHandle | null>
   /* text input ref */
   textInputRef?: RefObject<React.ComponentRef<typeof TextInput> | null>
