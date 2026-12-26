@@ -31,7 +31,7 @@ Every group below is collapsed - open the one you need.
 
 - **`messagesContainerRef`** _(`LegendListRef`)_ - Ref to the message list, a [Legend List](https://legendapp.com/open-source/list/) ref: `scrollToEnd`, `scrollToKey` (keys are `message.rowKey ?? String(message._id)`), `scrollToIndex`, `getState`. Indexes count from the oldest message
 - **`textInputRef`** _(TextInput ref)_ - Ref to the text input
-- **`chatRef`** _(`ChatHandle` ref)_ - `chatRef.current.scrollToMessage(id, { animated, viewPosition, isHighlighted })` scrolls to a message, also one far up the history, and with `isHighlighted` flashes it the way a tapped quote does. For a search result or a deep link
+- **`chatRef`** _(`ChatHandle` ref)_ - `chatRef.current.scrollToMessage(id, { animated, viewPosition, isHighlighted })` scrolls to a message, also one far up the history, and with `isHighlighted` flashes it the way a tapped quote does. When leaving a screen that stays mounted, `chatRef.current?.dismissInteractions?.()` closes the emoji panel, clears selection and cancels editing. The composer restores the previous draft
 
 </details>
 

@@ -94,6 +94,8 @@ interface IMessage {
 }
 ```
 
+When hiding a mounted chat, `chatRef.current?.dismissInteractions?.()` closes the emoji panel, clears selection and restores the draft under an edit.
+
 Messages are newest-first by default (`isInverted` defaults to `true`). `Chat.append(previous, newMessages)`
 prepends correctly for that ordering. The list itself (Legend List) renders oldest first, so list
 indexes count from the oldest message. Use `chatRef.scrollToMessage(_id)` or pass `rowKey ?? String(_id)` to the list's
