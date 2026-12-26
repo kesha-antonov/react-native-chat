@@ -1,4 +1,4 @@
-import React, { useContext, useMemo } from 'react'
+import React, { useCallback, useContext, useMemo } from 'react'
 import { Platform, ScrollViewProps, View } from 'react-native'
 import { KeyboardAwareLegendList } from '@legendapp/list/keyboard'
 import { AnimatedLegendList } from '@legendapp/list/reanimated'
@@ -22,6 +22,7 @@ import { useFollowingEnd, useListState } from './listState'
 import { PageDownReturnContext } from './pageDownReturn'
 import { MessageRowConfigContext, RowTargetsContext } from './rowConfig'
 import { MessageRowStore, MessageRowStoreContext } from './rowStore'
+import { settleRowSize } from './settleRowSize'
 import styles, { createThemedStyles } from './styles'
 import { MessagesContainerProps, DaysPositions } from './types'
 import { useCellLayouts } from './useCellLayouts'
@@ -318,7 +319,11 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
   const handleResponderGrant = useChained(onResponderGrant, listProps?.onResponderGrant)
   const handleResponderRelease = useChained(onResponderRelease, listProps?.onResponderRelease)
   const handleContentSizeChange = useChained(onContentSizeChange, listProps?.onContentSizeChange)
-  const handleItemSizeChanged = useChained(onItemSizeChanged, listProps?.onItemSizeChanged)
+  const onRowSizeChanged = useCallback((change: { itemKey: string, previous: number, size: number }) => {
+    settleRowSize(listState()?.sizes, change)
+    onItemSizeChanged(change)
+  }, [listState, onItemSizeChanged])
+  const handleItemSizeChanged = useChained(onRowSizeChanged, listProps?.onItemSizeChanged)
   const handleMetricsChange = useChained(onMetricsChange, listProps?.onMetricsChange)
 
   // Memoized, so a render of the container that leaves the list's inputs alone - a status
