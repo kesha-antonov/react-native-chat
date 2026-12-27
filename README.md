@@ -20,10 +20,10 @@
 </p>
 
 <p align="center">
-  <strong>Coming from <code>react-native-gifted-chat</code>?</strong> This is a drop-in replacement -
-  same <code>IMessage</code>, same props, a few renamed exports.
+  <strong>Coming from <code>react-native-gifted-chat</code>?</strong> This is its successor -
+  same <code>IMessage</code>, mostly the same props, a few renamed exports.
   <br/>
-  <a href="docs/MIGRATION.md">Migrate in one command with the codemod →</a>
+  <a href="docs/MIGRATION.md">Migration guide, with a command for the renames</a>
 </p>
 
 <p align="center">

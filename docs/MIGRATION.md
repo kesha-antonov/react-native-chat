@@ -68,22 +68,27 @@ return <Chat messages={messages} onSend={onSend} user={{ _id: 1 }} />
 
 ## Codemod (one-shot find-and-replace)
 
-Run this from your project root against your source directory. **Order matters** -
-the compound names must be replaced before the shorter `GiftedChat`:
+Run this from your project root. **Order matters** - the compound names must be
+replaced before the shorter `GiftedChat`:
 
 ```bash
-grep -rlZ --include='*.ts' --include='*.tsx' --include='*.js' --include='*.jsx' \
-  react-native-gifted-chat src \
+grep -rl --null --exclude-dir=node_modules \
+  --include='*.ts' --include='*.tsx' --include='*.js' --include='*.jsx' \
+  react-native-gifted-chat . \
 | xargs -0 perl -pi -e '
   s/\bIGiftedChatContext\b/IChatContext/g;
   s/\bGiftedChatContext\b/ChatContext/g;
   s/\bGiftedChatProps\b/ChatProps/g;
   s/\bGiftedAvatarProps\b/ChatAvatarProps/g;
   s/\bGiftedAvatar\b/ChatAvatar/g;
-  s/\bGiftedChat\b/Chat/g;
-  s#react-native-gifted-chat#\@kesha-antonov/react-native-chat#g;
+  s/(?<!#)\bGiftedChat\b/Chat/g;
+  s#(["\x27])react-native-gifted-chat\1#$1\@kesha-antonov/react-native-chat$1#g;
 '
 ```
+
+It works with the `grep` of both macOS and Linux, and changes the package name only
+inside quotes, so links to the old repository stay as they are. The word
+`GiftedChat` in your own texts and comments does change.
 
 Then review the diff and run your type-checker / lint.
 
@@ -103,6 +108,26 @@ Then review the diff and run your type-checker / lint.
   (`emojiKeyboard` / `attachments={false}`), voice and round notes once their
   peers are installed (`audioRecording` / `videoRecording={false}`), and
   avatars and names in group chats only (`isGroupChat`, `isAvatarVisible`).
+- **`context.actionSheet()` does nothing until you pass an action sheet.** The
+  library no longer bundles `@expo/react-native-action-sheet`, so a custom bubble
+  that opens one stops responding, with no type error and no warning. Use the
+  built-in long-press menu, or install the package, wrap the app in
+  `ActionSheetProvider` and pass the `actionSheet` prop:
+
+  ```tsx
+  const actionSheet = useActionSheet()
+
+  <Chat
+    actionSheet={() => ({
+      showActionSheetWithOptions: (options, callback) =>
+        actionSheet.showActionSheetWithOptions(options, index =>
+          callback(index ?? options.cancelButtonIndex ?? -1)),
+    })}
+  />
+  ```
+- **Messages with a `location` get a built-in card.** If you draw your own map in
+  `renderCustomView`, both show up. Remove yours, or turn the card off with
+  `renderMessageLocation={() => null}`.
 - **A custom `renderMessage` must not render its own `<Day>`** - the list draws
   the date separator around each row.
 - The package publishes compiled output (`lib/`, built with the React Compiler)

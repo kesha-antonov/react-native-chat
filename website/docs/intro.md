@@ -8,7 +8,7 @@ head_title: "React Native Chat UI - Gifted Chat alternative, AI streaming"
 keywords: ["react native chat ui", "gifted chat alternative", "streaming ai chat react native"]
 ---
 
-React Native Chat is a chat UI for React Native and Web, with streaming AI messages, emoji reactions and swipe to reply. It is a maintained alternative to Gifted Chat: a drop-in replacement for `react-native-gifted-chat` with the same `IMessage`, the same props and a few renamed exports. Coming from it? [Migrate in one command with the codemod](./migration.md).
+React Native Chat is a chat UI for React Native and Web, with streaming AI messages, emoji reactions and swipe to reply. It is a maintained alternative to Gifted Chat: the successor to `react-native-gifted-chat`, with the same `IMessage`, mostly the same props and a few renamed exports. Coming from it? See the [migration guide](./migration.md), with a command for the renames.
 
 ```bash
 npx expo install @kesha-antonov/react-native-chat react-native-reanimated react-native-gesture-handler react-native-safe-area-context react-native-keyboard-controller
