@@ -77,9 +77,12 @@ import Anthropic from '@anthropic-ai/sdk'
 
 const client = new Anthropic() // reads ANTHROPIC_API_KEY from env
 
-// e.g. an Express / Hono / Fastify handler that streams plain text chunks
+// e.g. an Express / Hono / Fastify handler that streams events
 export async function chatHandler (req, res) {
   const { messages } = req.body // [{ role: 'user' | 'assistant', content }]
+
+  // text/plain would make iOS hold back the first 512 bytes or so
+  res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform' })
 
   const stream = client.messages.stream({
     model: 'claude-opus-4-8',
@@ -89,43 +92,74 @@ export async function chatHandler (req, res) {
 
   for await (const event of stream) {
     if (event.type === 'content_block_delta' && event.delta.type === 'text_delta')
-      res.write(event.delta.text) // forward the token to the app
+      res.write(`data: ${JSON.stringify({ text: event.delta.text })}\n\n`) // forward the token to the app
   }
-  res.end()
+  res.end('data: {"done":true}\n\n') // tells the app the reply is complete
 }
 ```
 
 ### App - read the response stream and push tokens
 
 ```tsx
-const onSend = useCallback((newMessages: IChatMessage[] = []) => {
-  append(newMessages[0])
-  const stream = startStream({ user: BOT })
+import { fetch } from 'expo/fetch'
 
-  fetch('https://your.api/chat', {
+async function streamReply (body: object, signal: AbortSignal, onText: (text: string) => void) {
+  const res = await fetch('https://your.api/chat', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ messages: toClaudeMessages(messages, newMessages[0]) }),
-    signal: stream.signal,
-    reactNative: { textStreaming: true }, // RN: enable incremental body reads
+    body: JSON.stringify(body),
+    signal,
   })
-    .then(async res => {
-      const reader = res.body!.getReader()
-      const decoder = new TextDecoder()
-      for (;;) {
-        const { value, done } = await reader.read()
-        if (done) break
-        stream.push(decoder.decode(value, { stream: true }))
-      }
-      stream.done()
+  if (!res.ok || !res.body)
+    throw new Error(`The server answered ${res.status}`)
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done)
+      throw new Error('The connection closed before the reply was finished')
+
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() ?? '' // an event can arrive in two pieces
+    for (const line of lines) {
+      if (!line.startsWith('data: '))
+        continue
+      const event = JSON.parse(line.slice(6))
+      if (event.done)
+        return
+      onText(event.text)
+    }
+  }
+}
+
+const onSend = useCallback(async (newMessages: IMessage[] = []) => {
+  append(newMessages[0])
+  const stream = startStream({ user: BOT })
+  let reply = ''
+
+  try {
+    await streamReply({ messages: toClaudeMessages(messages, newMessages[0]) }, stream.signal, text => {
+      reply += text
+      stream.push(text)
     })
-    .catch(() => stream.done()) // also fires on stop() abort
+    stream.done()
+  } catch (e) {
+    // After stop() the message is already finished, and this does nothing
+    const reason = e instanceof Error ? e.message : 'Something went wrong'
+    stream.done({ text: reply ? `${reply}\n\n*${reason}*` : reason })
+  }
 }, [append, startStream, messages])
 ```
 
 Notes:
-- `reactNative: { textStreaming: true }` makes React Native's `fetch` expose a
-  readable body for incremental reads.
+- React Native's own `fetch` has no `res.body` and delivers the reply in one piece.
+  `expo/fetch` can stream it. Without Expo, use `XMLHttpRequest` and read
+  `responseText` in `onprogress`.
+- A dropped connection can look like a normal end of the response, so the app waits
+  for the `done` event before it treats a reply as complete.
 - Keep your conversation as Claude-shaped `{ role, content }` messages on the
   backend; the chat UI's `IMessage[]` is a separate, UI-facing shape - map between
   them where you call your endpoint.
