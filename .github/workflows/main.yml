@@ -47,6 +47,7 @@ jobs:
       - name: Type Check
         run: |
           yarn typecheck
+          yarn typecheck:docs
 
       - name: Build
         run: |

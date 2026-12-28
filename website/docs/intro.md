@@ -2,10 +2,10 @@
 title: "React Native Chat"
 sidebar_label: "Introduction"
 sidebar_position: 1
-description: "A complete chat UI for React Native and Web with streaming AI messages, reactions and replies. The maintained successor to react-native-gifted-chat."
+description: "React Native chat UI for Expo, iOS, Android and web: messages, reactions, replies, voice notes and streaming AI. The successor to react-native-gifted-chat."
 slug: "/"
-head_title: "React Native Chat UI - Gifted Chat alternative, AI streaming"
-keywords: ["react native chat ui", "gifted chat alternative", "streaming ai chat react native"]
+head_title: "React Native Chat UI: Expo, Web, Streaming AI Messages"
+keywords: ["react native chat", "react native chat ui", "gifted chat alternative", "streaming ai chat react native"]
 ---
 
 React Native Chat is a chat UI for React Native and Web, with streaming AI messages, emoji reactions and swipe to reply. It is a maintained alternative to Gifted Chat: the successor to `react-native-gifted-chat`, with the same `IMessage`, mostly the same props and a few renamed exports. Coming from it? See the [migration guide](./migration.md), with a command for the renames.
@@ -103,7 +103,7 @@ export function Example () {
       _id: 1,
       text: 'Hello developer',
       createdAt: new Date(),
-      user: { _id: 2, name: 'John Doe', avatar: 'https://placeimg.com/140/140/any' },
+      user: { _id: 2, name: 'John Doe' },
     },
   ])
 
@@ -115,4 +115,4 @@ export function Example () {
 }
 ```
 
-That is the whole setup - everything below is optional.
+That is the whole setup - everything below is optional. A chat with a server, statuses and history, step by step: [Build a chat screen](./build-a-chat-screen.md).

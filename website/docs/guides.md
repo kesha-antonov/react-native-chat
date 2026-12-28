@@ -3,6 +3,7 @@ title: "Guides"
 sidebar_label: "Guides"
 sidebar_position: 7
 description: "Guides for React Native Chat: chat list, swipe to reply, streaming AI messages, emoji reactions, link parsing, long-press actions, theming and i18n."
+head_title: "React Native Chat Guides: Links, Menu, i18n, Status"
 keywords: ["react native chat guides", "react native chat ui tutorial"]
 ---
 

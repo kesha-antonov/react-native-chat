@@ -3,6 +3,7 @@ title: "Migrating from Gifted Chat"
 sidebar_label: "Migration"
 sidebar_position: 4
 description: "Move from react-native-gifted-chat: the same IMessage, most props unchanged, a command for the renames, and the defaults that behave differently."
+head_title: "Migrate from react-native-gifted-chat: Steps and Codemod"
 keywords: ["migrate gifted chat", "gifted chat codemod"]
 ---
 

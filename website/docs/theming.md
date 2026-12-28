@@ -3,6 +3,7 @@ title: "Theming and dark mode"
 sidebar_label: "Theming and dark mode"
 sidebar_position: 12
 description: "Theme the chat with the appearance prop and the theme and darkTheme tokens: four built-in appearances, token groups and switching at runtime."
+head_title: "React Native Chat Theme and Dark Mode"
 keywords: ["react native chat dark mode", "react native chat theme"]
 ---
 

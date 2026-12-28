@@ -3,6 +3,7 @@ title: "Props reference"
 sidebar_label: "Props"
 sidebar_position: 6
 description: "Every prop of the Chat component by group: core configuration, keyboard and layout, composer, actions, messages, bubbles, avatars, dates, quick replies."
+head_title: "React Native Chat Props Reference: Every Prop by Group"
 keywords: ["react native chat props"]
 ---
 

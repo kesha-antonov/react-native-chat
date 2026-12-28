@@ -12,7 +12,7 @@
 <h1 align="center">React Native Chat</h1>
 
 <p align="center">
-  The most complete chat UI for React Native &amp; Web
+  Chat UI for React Native, Expo and the web, with streaming AI messages. The most complete one
 </p>
 
 <p align="center">
@@ -29,6 +29,7 @@
 <p align="center">
   <strong><a href="https://kesha-antonov.com/react-native-chat">📖 Documentation</a></strong> &nbsp;·&nbsp;
   <a href="https://kesha-antonov.com/react-native-chat/installation">Installation</a> &nbsp;·&nbsp;
+  <a href="https://kesha-antonov.com/react-native-chat/build-a-chat-screen">Tutorial</a> &nbsp;·&nbsp;
   <a href="https://kesha-antonov.com/react-native-chat/usage">Usage</a> &nbsp;·&nbsp;
   <a href="https://kesha-antonov.com/react-native-chat/props">Props</a> &nbsp;·&nbsp;
   <a href="https://kesha-antonov.com/react-native-chat/guides">Guides</a>
@@ -74,7 +75,7 @@ export function Example () {
       _id: 1,
       text: 'Hello developer',
       createdAt: new Date(),
-      user: { _id: 2, name: 'John Doe', avatar: 'https://placeimg.com/140/140/any' },
+      user: { _id: 2, name: 'John Doe' },
     },
   ])
 

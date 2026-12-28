@@ -28,3 +28,6 @@ example_bare/android/.gradle
 
 # argent artifacts (screenshots, screen recordings)
 .argent/
+
+# Written and removed by scripts/check-doc-samples.mjs
+example/doc-samples/

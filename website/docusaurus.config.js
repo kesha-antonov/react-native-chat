@@ -2,11 +2,12 @@
 import { themes as prismThemes } from 'prism-react-renderer'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
+import seo from './plugins/seo.js'
 
 const REPO = 'https://github.com/kesha-antonov/react-native-chat'
 const NPM = 'https://www.npmjs.com/package/@kesha-antonov/react-native-chat'
 const SITE = 'https://kesha-antonov.com/react-native-chat'
-const TAGLINE = 'The most complete chat UI for React Native and Web, with streaming AI messages'
+const TAGLINE = 'Chat UI for React Native, Expo and the web, with streaming AI messages'
 
 // Describes the library to search engines, on every page.
 const structuredData = {
@@ -65,11 +66,12 @@ const config = {
   organizationName: 'kesha-antonov',
   projectName: 'react-native-chat',
   trailingSlash: false,
-  plugins: ['./plugins/slashless-root.js'],
+  plugins: ['./plugins/slashless-root.js', './plugins/seo.js'],
 
   onBrokenLinks: 'throw',
 
   markdown: {
+    parseFrontMatter: seo.parseFrontMatter,
     // The pages came from README.md and carry raw HTML that MDX would reject,
     // so they stay CommonMark.
     format: 'detect',
@@ -115,6 +117,8 @@ const config = {
             title: 'Docs',
             items: [
               { label: 'Installation', to: '/installation' },
+              { label: 'Build a chat screen', to: '/build-a-chat-screen' },
+              { label: 'Chat libraries compared', to: '/chat-ui-libraries' },
               { label: 'Usage', to: '/usage' },
               { label: 'Props', to: '/props' },
               { label: 'Guides', to: '/guides' },

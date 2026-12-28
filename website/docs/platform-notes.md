@@ -3,6 +3,7 @@ title: "Platform notes"
 sidebar_label: "Platform notes"
 sidebar_position: 13
 description: "Platform notes for React Native Chat: Android keyboard configuration, running on the web with react-native-web, and use inside a React Strict DOM tree."
+head_title: "React Native Chat on Android and Web: Platform Notes"
 keywords: ["react native chat web"]
 ---
 

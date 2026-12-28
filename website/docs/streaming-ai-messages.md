@@ -3,6 +3,7 @@ title: "Streaming AI messages"
 sidebar_label: "Streaming AI messages"
 sidebar_position: 10
 description: "Render AI assistant replies token by token in React Native: useStreamingMessages, a blinking caret, a Stop control and markdown rendering for replies."
+head_title: "React Native AI Chat UI: Stream Replies Token by Token"
 keywords: ["streaming chat react native", "react native ai chat ui", "react native streaming markdown"]
 ---
 

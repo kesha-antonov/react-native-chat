@@ -1,7 +1,7 @@
 {
   "name": "@kesha-antonov/react-native-chat",
   "version": "7.8.0",
-  "description": "The most complete chat UI for React Native & Web - streaming AI messages, emoji reactions, replies, quick replies, and full customization. TypeScript-first, Expo-ready. A maintained react-native-gifted-chat successor.",
+  "description": "Chat UI for React Native, Expo and web: streaming AI messages, emoji reactions, replies, voice notes, chat list and full customization. The maintained successor to react-native-gifted-chat.",
   "keywords": [
     "react-native",
     "react",
@@ -12,6 +12,8 @@
     "expo",
     "chat",
     "chat-ui",
+    "react-native-chat",
+    "react-native-chat-ui",
     "chat-bubble",
     "messaging",
     "messenger",
@@ -50,6 +52,7 @@
   ],
   "scripts": {
     "typecheck": "yarn tsc --noEmit",
+    "typecheck:docs": "node scripts/check-doc-samples.mjs",
     "build": "rm -rf lib && yarn tsc --emitDeclarationOnly && yarn babel src --out-dir lib --extensions .ts,.tsx --config-file ./babel.build.cjs --no-babelrc --ignore 'src/__tests__/**' --source-maps --quiet && node scripts/check-compiled.cjs",
     "tsc:watch": "yarn typecheck --watch",
     "lint": "yarn eslint src example",

@@ -3,6 +3,7 @@ title: "Installation"
 sidebar_label: "Installation"
 sidebar_position: 3
 description: "Requirements (React Native 0.82+, React 19, Expo SDK 55+) and install steps for Expo and bare React Native projects, plus the optional peer packages."
+head_title: "Install React Native Chat in Expo and Bare React Native"
 keywords: ["react-native-chat install"]
 ---
 

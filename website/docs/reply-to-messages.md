@@ -3,6 +3,7 @@ title: "Reply to messages"
 sidebar_label: "Reply to messages"
 sidebar_position: 9
 description: "Swipe on a message to reply to it: a reply preview in the input toolbar and the replied message above the new bubble. Props, structure and examples."
+head_title: "Swipe to Reply in React Native Chat"
 keywords: ["react native swipe to reply", "react native chat reply"]
 ---
 

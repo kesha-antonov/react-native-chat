@@ -3,6 +3,7 @@ title: "Emoji reactions"
 sidebar_label: "Emoji reactions"
 sidebar_position: 11
 description: "Long-press a message to open a quick emoji picker; reactions render as pills in the bubble and toggle on tap. Wiring up the toggle and the prop list."
+head_title: "Emoji Reactions in React Native Chat"
 keywords: ["chat reactions react native", "react native emoji reactions"]
 ---
 

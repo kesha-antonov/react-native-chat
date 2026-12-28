@@ -3,6 +3,7 @@ title: "What's new vs Gifted Chat"
 sidebar_label: "What's new"
 sidebar_position: 2
 description: "What this library adds on top of react-native-gifted-chat: a light and dark theme system, streaming AI messages, emoji reactions, voice notes and more."
+head_title: "React Native Chat vs Gifted Chat: What Is New"
 keywords: ["gifted chat successor", "react native chat reactions"]
 ---
 
@@ -11,17 +12,19 @@ Kept in sync with upstream [`react-native-gifted-chat`](https://github.com/Farid
 <details>
 <summary><strong>Side-by-side comparison</strong></summary>
 
+Checked on 28.12.2026 with react-native-gifted-chat 3.6.0. Other libraries: [Chat UI libraries compared](./chat-ui-libraries.md).
+
 | Added in this fork | react-native-gifted-chat | @kesha-antonov/react-native-chat |
 | --- | :---: | :---: |
-| Active maintenance | 💤 sporadic | ✅ active |
+| New features | maintenance mode since the fork took over | ✅ active |
 | Modern default UI (modern messenger look) | dated 2020 look | ✅ four built-in appearances, inline time, fully overridable |
 | Light/Dark **theme system** | per-component color props | ✅ `appearance` presets + `theme` / `darkTheme` tokens, runtime switch |
 | Streaming (AI) messages | ❌ | ✅ token-by-token + typing cursor |
-| Emoji reactions | ❌ | ✅ long-press picker + reaction pills |
+| Emoji reactions | ✅ long-press picker + reaction pills | ✅ the same, inside the long-press menu |
 | Emoji keyboard | ❌ | ✅ built in: tabs, search, recents, skin tones |
 | Attachment menu | ❌ (`actions` sheet) | ✅ built in: photo grid + caption, files, location |
 | File messages | ❌ | ✅ `IMessage.file` document bubble |
-| Swipe-to-reply + reply preview | ❌ | ✅ built in |
+| Swipe-to-reply + reply preview | ✅ built in | ✅ built in |
 | **Video / audio messages** | "not implemented, render your own" | ✅ inline players + tappable fallback |
 | **Voice notes** (hold-to-record + waveform) | ❌ | ✅ optional |
 | **Video messages** (round camera notes) | ❌ | ✅ optional |

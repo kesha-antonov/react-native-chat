@@ -3,6 +3,7 @@ title: "Chat list"
 sidebar_label: "Chat list"
 sidebar_position: 8
 description: "ChatList renders the list of chats: search, a selection bar, an Archived Chats folder, swipe to archive, draggable pinned chats and unread counters."
+head_title: "React Native Chat List: Search, Archive, Swipe, Pins"
 keywords: ["react native chat list", "react native conversation list"]
 ---
 

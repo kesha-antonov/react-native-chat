@@ -3,6 +3,7 @@ title: "Usage and data structure"
 sidebar_label: "Usage"
 sidebar_position: 5
 description: "A basic example of rendering the Chat component, and the structure of the message, system message and quick reply objects it expects (IMessage)."
+head_title: "React Native Chat Example and the IMessage Structure"
 keywords: ["IMessage react native", "react native chat example"]
 ---
 
