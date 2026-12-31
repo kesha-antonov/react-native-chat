@@ -32,6 +32,7 @@ import { useFollowEnd } from './useFollowEnd'
 import { useFrameGeometry } from './useFrameGeometry'
 import { useHoldRowsOnPrepend } from './useHoldRowsOnPrepend'
 import { useKeepBottomEdge } from './useKeepBottomEdge'
+import { useLeaveEnd } from './useLeaveEnd'
 import { useLiftScroll } from './useLiftScroll'
 import { useListChrome } from './useListChrome'
 import { useListLift } from './useListLift'
@@ -304,6 +305,8 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
   useRowsHeight(isListLaidOut, listState, rowsHeight, orderedData)
 
   const { onListTouchStart, onListTouchEnd } = useTapToClosePanels()
+  const leaveEnd = useLeaveEnd(forwardRef, listState)
+  const handleListTouchStart = useChained(onListTouchStart, leaveEnd?.onTouchStart)
   const { onResponderGrant, onResponderRelease } = useTapToCloseKeyboard({
     isEnabled: listProps?.keyboardShouldPersistTaps !== 'always',
     isFlung,
@@ -397,7 +400,8 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     <View
       ref={setEarlyMountView}
       style={[styles.contentContainerStyle, themedStyles.root, stylesCommon.fill]}
-      onTouchStart={onListTouchStart}
+      {...leaveEnd}
+      onTouchStart={handleListTouchStart}
       onTouchEnd={onListTouchEnd}
     >
       <ListFrame
