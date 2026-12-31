@@ -1,9 +1,14 @@
-import { useCallback, useRef } from 'react'
-import { GestureResponderEvent, Keyboard } from 'react-native'
+import { useCallback, useMemo, useRef } from 'react'
+import { GestureResponderEvent, Keyboard, Platform, PointerEvent } from 'react-native'
 
 import { useComposerPanels } from '../components/composerPanels'
 
-const isTap = (start: GestureResponderEvent['nativeEvent'], { nativeEvent: end }: GestureResponderEvent) =>
+interface Point {
+  pageX: number
+  pageY: number
+}
+
+const isTap = (start: Point, { nativeEvent: end }: { nativeEvent: Point }) =>
   Math.abs(end.pageX - start.pageX) + Math.abs(end.pageY - start.pageY) < 10
 
 /** Touch handlers for the list's wrapper: a tap on the chat (not a scroll) closes the emoji keyboard. */
@@ -22,6 +27,30 @@ export function useTapToClosePanels () {
   }, [composerPanels])
 
   return { onListTouchStart, onListTouchEnd }
+}
+
+/**
+ * The same for a browser, by its pointer: a touch there has its position on `touches` alone, and a mouse
+ * makes no touches. One that scrolls the chat is cancelled, and never comes up.
+ */
+export function usePointerToClosePanels () {
+  const composerPanels = useComposerPanels()
+  const startRef = useRef<Point | null>(null)
+
+  return useMemo(() => Platform.OS !== 'web'
+    ? undefined
+    : {
+      onPointerDown: ({ nativeEvent }: PointerEvent) => {
+        startRef.current = nativeEvent
+      },
+      onPointerUp: (event: PointerEvent) => {
+        const start = startRef.current
+        startRef.current = null
+        if (start && isTap(start, event))
+          composerPanels?.close()
+      },
+    }
+  , [composerPanels])
 }
 
 interface TapToCloseKeyboardOptions {
