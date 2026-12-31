@@ -3,7 +3,7 @@ import { I18nManager, StyleSheet } from 'react-native'
 import { renderHook } from '@testing-library/react-native'
 
 import { Chat } from '../Chat'
-import { useIsMirrored } from '../hooks/useIsMirrored'
+import { NativeRTLContext, useIsMirrored } from '../hooks/useIsMirrored'
 import { useIsRTL } from '../hooks/useIsRTL'
 import { resolveIsRTL } from '../rtl'
 import { render } from './renderWithGestureRoot'
@@ -29,6 +29,19 @@ describe('the direction of a chat', () => {
     expect(await outside()).toEqual([false, false])
     setNativeRTL(true)
     expect(await outside()).toEqual([true, false])
+  })
+
+  // React Native Web has no `I18nManager.isRTL`. Compared with `false`, `undefined` mirrored the chat.
+  it('is left-to-right where the platform does not say', async () => {
+    setNativeRTL(undefined as unknown as boolean)
+    expect(resolveIsRTL('en')).toBe(false)
+    expect((await renderHook(() => [useIsRTL(), useIsMirrored()])).result.current).toEqual([false, false])
+    const inMenu = ({ children }: { children: React.ReactNode }) => (
+      <NativeRTLContext.Provider value={false}>{children}</NativeRTLContext.Provider>
+    )
+    expect((await renderHook(() => useIsMirrored(), { wrapper: inMenu })).result.current).toBe(false)
+    expect(await sideOfOwnMessage('en', false)).toBe('flex-end')
+    expect(await sideOfOwnMessage('ar')).toBe('flex-start')
   })
 
   const sideOfOwnMessage = async (locale: string, forceRTL?: boolean) => {

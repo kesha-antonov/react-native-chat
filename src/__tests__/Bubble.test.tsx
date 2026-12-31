@@ -1,4 +1,5 @@
 import React from 'react'
+import { I18nManager } from 'react-native'
 import { render, within } from '@testing-library/react-native'
 
 import { Bubble } from '..'
@@ -52,6 +53,20 @@ it('should render <Bubble /> and compare with snapshot', async () => {
   )
 
   expect(toJSON()).toMatchSnapshot()
+})
+
+// React Native Web has no `I18nManager.isRTL`: the text read as of the other direction, and the time took
+// a line of its own under every message.
+it.each([undefined, false])('keeps the time on the last line of the text when `I18nManager.isRTL` is %s', async isRTL => {
+  jest.replaceProperty(I18nManager, 'isRTL', isRTL as boolean)
+  const { toJSON } = await render(
+    <Bubble user={{ _id: 1 }} currentMessage={DEFAULT_TEST_MESSAGE} position='left' />
+  )
+  jest.restoreAllMocks()
+
+  const drawn = JSON.stringify(toJSON())
+  expect(drawn).toContain('\u200b\u00a0')
+  expect(drawn).not.toContain('\\n')
 })
 
 describe('bubble gestures', () => {
