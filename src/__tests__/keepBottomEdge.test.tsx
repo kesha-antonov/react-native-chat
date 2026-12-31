@@ -19,18 +19,20 @@ const shared = <T,>(initial: T) => {
 
 const layout = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height } } }) as LayoutChangeEvent
 
-const setup = async (state: { scroll: number, contentLength: number, scrollLength: number }) => {
+const setup = async (state: { scroll: number, contentLength: number, scrollLength: number, isFollowingEnd?: boolean }, contentHeight = state.contentLength) => {
   const scrollToOffset = jest.fn()
-  const list = { getState: () => ({ isAtEnd: false, isFollowingEnd: false, ...state }), scrollToOffset }
+  const scrollToEnd = jest.fn()
+  const list = { getState: () => ({ isAtEnd: false, isFollowingEnd: false, ...state }), scrollToOffset, scrollToEnd }
   const listHeight = shared(0)
   const onLayoutList = jest.fn((event: LayoutChangeEvent) => listHeight.set(event.nativeEvent.layout.height))
   const { result } = await renderHook(() => useKeepBottomEdge({
     forwardRef: { current: list as unknown as AnimatedList },
     isScrollAdjusting: shared(false),
     listHeight,
+    contentHeight: shared(contentHeight),
     onLayoutList,
   }))
-  return { onLayout: result.current, onLayoutList, scrollToOffset }
+  return { onLayout: result.current, onLayoutList, scrollToOffset, scrollToEnd }
 }
 
 // #36: the list scrolls from the top, so a list that got shorter (the keyboard's padding) kept
@@ -64,5 +66,40 @@ describe('useKeepBottomEdge', () => {
     onLayout(layout(700))
     onLayout(layout(734))
     expect(scrollToOffset).not.toHaveBeenCalled()
+  })
+
+  // The composer goes back to one line as its message comes in. The browser has put the list at the
+  // end it had without it, and a scroll back from there left the message out of sight.
+  it('goes on to a message that comes in as the list grows at the end', async () => {
+    const { onLayout, scrollToOffset, scrollToEnd } = await setup({ scroll: 1266, contentLength: 2080, scrollLength: 734 }, 2000)
+    onLayout(layout(700))
+    onLayout(layout(734))
+    expect(scrollToEnd).toHaveBeenCalledWith({ animated: true })
+    expect(scrollToOffset).not.toHaveBeenCalled()
+  })
+
+  it('leaves the scroll to a message sent from further up alone', async () => {
+    const { onLayout, scrollToOffset, scrollToEnd } = await setup({ scroll: 500, contentLength: 2080, scrollLength: 734, isFollowingEnd: true }, 2000)
+    onLayout(layout(700))
+    onLayout(layout(734))
+    expect(scrollToEnd).not.toHaveBeenCalled()
+    expect(scrollToOffset).not.toHaveBeenCalled()
+  })
+
+  it('holds the rows of a reader further up when what comes in is not theirs', async () => {
+    const { onLayout, scrollToOffset, scrollToEnd } = await setup({ scroll: 500, contentLength: 2080, scrollLength: 734 }, 2000)
+    onLayout(layout(700))
+    onLayout(layout(734))
+    expect(scrollToEnd).not.toHaveBeenCalled()
+    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 466, animated: false })
+  })
+
+  // A screen that covers the chat hides it, and React Native Web then gives its content as 0 tall.
+  it('does not take the content of a chat that was hidden for a message that came in', async () => {
+    const { onLayout, scrollToOffset, scrollToEnd } = await setup({ scroll: 500, contentLength: 2000, scrollLength: 734 }, 0)
+    onLayout(layout(700))
+    onLayout(layout(734))
+    expect(scrollToEnd).not.toHaveBeenCalled()
+    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 466, animated: false })
   })
 })
