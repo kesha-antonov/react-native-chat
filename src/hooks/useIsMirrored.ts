@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
-import { I18nManager } from 'react-native'
 
+import { isAppRTL } from '../rtl'
 import { useIsRTL } from './useIsRTL'
 
 /** Which way React Native lays out the views below, where that is not the app's own direction. */
@@ -14,6 +14,6 @@ export const NativeRTLContext = createContext<boolean | null>(null)
  * by `useIsRTL`: React Native never mirrors that.
  */
 export function useIsMirrored (): boolean {
-  const isNativeRTL = useContext(NativeRTLContext) ?? I18nManager.isRTL
+  const isNativeRTL = useContext(NativeRTLContext) ?? isAppRTL()
   return useIsRTL() !== isNativeRTL
 }

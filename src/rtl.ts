@@ -21,9 +21,12 @@ export function isRTLLocale (locale: string | undefined): boolean {
   return !!base && RTL_LANGUAGES.has(base)
 }
 
+/** Whether the app itself is right-to-left. React Native Web has no `I18nManager.isRTL`: it is left-to-right. */
+export const isAppRTL = (): boolean => !!I18nManager.isRTL
+
 /** `forceRTL`, or else whether the locale or the app itself is right-to-left. */
 export function resolveIsRTL (locale: string | undefined, forceRTL?: boolean): boolean {
-  return forceRTL ?? (isRTLLocale(locale) || I18nManager.isRTL)
+  return forceRTL ?? (isRTLLocale(locale) || isAppRTL())
 }
 
 /**
