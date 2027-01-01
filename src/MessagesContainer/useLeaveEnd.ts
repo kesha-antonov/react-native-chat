@@ -46,13 +46,19 @@ export function useLeaveEnd (
     ? undefined
     : {
       onTouchStart: ({ nativeEvent }: GestureResponderEvent) => {
-        const { pageY } = nativeEvent.touches[0]
-        touchRef.current = { start: pageY, last: pageY }
+        const { touches: [{ pageY }, second] } = nativeEvent
+        touchRef.current = { start: pageY, last: second ? Infinity : pageY }
       },
       onTouchMove: (event: GestureResponderEvent) => {
         // The browser's own event: it has the position on its touches alone.
-        const { pageY } = event.nativeEvent.touches[0]
+        const { touches } = event.nativeEvent
         const touch = touchRef.current
+        // Two fingers zoom the page. The one that is left starts from where it is.
+        if (touches.length > 1) {
+          touch.last = Infinity
+          return
+        }
+        const { pageY } = touches[0]
         // Down the screen is up the chat. A finger that turns around starts from there.
         if (pageY < touch.last)
           touch.start = pageY

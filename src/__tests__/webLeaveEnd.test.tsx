@@ -73,6 +73,24 @@ describe('scrolling away from the newest message, on the web', () => {
     expect(cancelScroll).not.toHaveBeenCalled()
   })
 
+  it('leaves the list following with two fingers, and with the one that is left of them', async () => {
+    const { cancelScroll, handlers } = await setup()
+    handlers?.onTouchStart(touch(250) as never)
+    handlers?.onTouchMove({ ...on(true), nativeEvent: { touches: [{ pageY: 300 }, { pageY: 400 }] } } as never)
+    handlers?.onTouchMove(touch(400) as never)
+    handlers?.onTouchMove(touch(405) as never)
+    expect(cancelScroll).not.toHaveBeenCalled()
+    handlers?.onTouchMove(touch(420) as never)
+    expect(cancelScroll).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the list following with two fingers that stay still before one is gone', async () => {
+    const { cancelScroll, handlers } = await setup()
+    handlers?.onTouchStart({ ...on(true), nativeEvent: { touches: [{ pageY: 300 }, { pageY: 400 }] } } as never)
+    handlers?.onTouchMove(touch(401) as never)
+    expect(cancelScroll).not.toHaveBeenCalled()
+  })
+
   it('leaves alone a list that is not following, or that fits', async () => {
     const above = await setup({ isFollowingEnd: false })
     above.drag(250, 300)
