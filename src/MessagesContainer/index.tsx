@@ -43,7 +43,7 @@ import { usePageDownUnread } from './usePageDownUnread'
 import { useScrollActivity } from './useScrollActivity'
 import { useScrollInStep } from './useScrollInStep'
 import { useScrollToBottom } from './useScrollToBottom'
-import { useTapToCloseKeyboard, useTapToClosePanels } from './useTapToClosePanels'
+import { usePointerToClosePanels, useTapToCloseKeyboard, useTapToClosePanels } from './useTapToClosePanels'
 import { useViewabilityPairs } from './viewability'
 
 // An offset no keyboard comes up to: nothing of one is left for the list to make room for by itself.
@@ -308,6 +308,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     isEnabled: listProps?.keyboardShouldPersistTaps !== 'always',
     isFlung,
   })
+  const panelPointerHandlers = usePointerToClosePanels()
 
   // The list's own handlers run first, then the app's from `listProps` (they used to be dropped).
   const onTouchScroll = useChained(callOffTrip, onUserDrag)
@@ -399,6 +400,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
       style={[styles.contentContainerStyle, themedStyles.root, stylesCommon.fill]}
       onTouchStart={onListTouchStart}
       onTouchEnd={onListTouchEnd}
+      {...panelPointerHandlers}
     >
       <ListFrame
         geometry={frame}
