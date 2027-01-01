@@ -157,6 +157,7 @@ export const MessagesContainer = <TMessage extends IMessage>(props: MessagesCont
     forwardRef,
     isScrollAdjusting,
     listHeight,
+    contentHeight,
     onLayoutList,
   })
   const handleLayoutList = Platform.OS === 'web' ? keepBottomEdgeOnLayout : onLayoutList

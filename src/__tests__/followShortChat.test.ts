@@ -1,4 +1,4 @@
-import { LayoutChangeEvent } from 'react-native'
+import { LayoutChangeEvent, Platform } from 'react-native'
 import { act, renderHook } from '@testing-library/react-native'
 
 import { useListMetrics } from '../MessagesContainer/useListMetrics'
@@ -9,7 +9,10 @@ const layoutOf = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, wid
 // that keeps it at the bottom.
 describe('following the newest message', () => {
   beforeEach(() => jest.useFakeTimers())
-  afterEach(() => jest.useRealTimers())
+  afterEach(() => {
+    jest.restoreAllMocks()
+    jest.useRealTimers()
+  })
 
   const open = async (listHeight: number, contentHeight: number, listProps?: Parameters<typeof useListMetrics>[0]) => {
     const { result } = await renderHook(() => useListMetrics(listProps))
@@ -21,6 +24,7 @@ describe('following the newest message', () => {
     // The list takes a moment to settle, and follows without an animation meanwhile.
     await act(() => jest.advanceTimersByTime(1000))
     return {
+      contentHeight: () => metrics.current.contentHeight.value,
       isAnimated: () => metrics.current.maintainScrollAtEnd.animated,
       isTakenFurther: () => metrics.current.isFollowTakenFurther,
       layOut: (height: number) => act(() => metrics.current.onLayoutList(layoutOf(height))),
@@ -50,6 +54,17 @@ describe('following the newest message', () => {
     const chat = await open(666, 650)
     await chat.layOut(372)
     expect(chat.isAnimated()).toBe(true)
+  })
+
+  // A screen that covers the chat hides it, and React Native Web then gives its content as 0 tall.
+  it('remembers on the web how tall the content of a chat that goes out of sight was', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web' as typeof Platform.OS)
+    const chat = await open(666, 5000)
+    await chat.fill(0)
+    expect(chat.contentHeight()).toBe(5000)
+    // Once back it goes to its end at once: on its way there the rows are measured again, and an
+    // animated scroll stopped short in Firefox.
+    expect(chat.isAnimated()).toBe(false)
   })
 
   it('takes an animated scroll there the rest of the way, unless the app has set what to follow', async () => {

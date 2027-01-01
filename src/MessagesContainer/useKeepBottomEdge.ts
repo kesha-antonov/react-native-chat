@@ -10,6 +10,7 @@ interface Options {
   /** Raised before each scroll this makes, so the scroll-to-bottom button does not count it. */
   isScrollAdjusting: SharedValue<boolean>
   listHeight: SharedValue<number>
+  contentHeight: SharedValue<number>
   onLayoutList: (event: LayoutChangeEvent) => void
 }
 
@@ -21,7 +22,7 @@ interface Options {
  *
  * On iOS and Android `ListFrame` does this without a scroll from JS, which came a frame late.
  */
-export function useKeepBottomEdge ({ forwardRef, isScrollAdjusting, listHeight, onLayoutList }: Options) {
+export function useKeepBottomEdge ({ forwardRef, isScrollAdjusting, listHeight, contentHeight, onLayoutList }: Options) {
   const keepBottomEdge = useCallback((shrunkBy: number) => {
     const list = forwardRef?.current
     const state = list?.getState() as unknown as ListState | undefined
@@ -32,9 +33,23 @@ export function useKeepBottomEdge ({ forwardRef, isScrollAdjusting, listHeight, 
     const maxOffset = Math.max(0, state.contentLength - state.scrollLength)
     if (shrunkBy < 0 && Math.abs(state.scroll - maxOffset) < 1)
       return
+    // A message sent from a composer of several lines comes in as the composer goes back to one.
+    // `contentHeight` does not count it yet.
+    const previousLength = contentHeight.get()
+    if (shrunkBy < 0 && state.contentLength > previousLength + 1) {
+      // At the end the browser has pulled the offset back to where the end was, and the engine took
+      // that for the user scrolling away: nothing goes on to the message any more.
+      if (state.scroll > previousLength - state.scrollLength - 1) {
+        void list.scrollToEnd({ animated: true })
+        return
+      }
+      // From further up, the scroll to it is under way, and one of ours would end it.
+      if (state.isFollowingEnd)
+        return
+    }
     isScrollAdjusting.set(true)
     list.scrollToOffset({ offset: Math.min(maxOffset, Math.max(0, state.scroll + shrunkBy)), animated: false })
-  }, [forwardRef, isScrollAdjusting])
+  }, [forwardRef, isScrollAdjusting, contentHeight])
 
   return useCallback((event: LayoutChangeEvent) => {
     const previousHeight = listHeight.get()
