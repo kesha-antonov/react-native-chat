@@ -34,9 +34,9 @@ export function useKeepBottomEdge ({ forwardRef, isScrollAdjusting, listHeight, 
     if (shrunkBy < 0 && Math.abs(state.scroll - maxOffset) < 1)
       return
     // A message sent from a composer of several lines comes in as the composer goes back to one.
-    // `contentHeight` does not count it yet, and is 0 in a chat that was out of sight until now.
+    // `contentHeight` does not count it yet.
     const previousLength = contentHeight.get()
-    if (shrunkBy < 0 && previousLength > 0 && state.contentLength > previousLength + 1) {
+    if (shrunkBy < 0 && state.contentLength > previousLength + 1) {
       // At the end the browser has pulled the offset back to where the end was, and the engine took
       // that for the user scrolling away: nothing goes on to the message any more.
       if (state.scroll > previousLength - state.scrollLength - 1) {

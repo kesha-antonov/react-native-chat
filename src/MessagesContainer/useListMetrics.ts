@@ -110,7 +110,9 @@ export function useListMetrics<TMessage extends IMessage> (listProps: AnimatedLi
   }, [listHeight, listProps, compareHeights])
 
   const onContentSizeChange = useCallback((_width: number, height: number) => {
-    contentHeight.set(height)
+    // The web tells of a chat that went out of sight as one with no height. What it had still counts.
+    if (Platform.OS !== 'web' || height > 0)
+      contentHeight.set(height)
     heights.current.content = height
     compareHeights()
   }, [contentHeight, compareHeights])

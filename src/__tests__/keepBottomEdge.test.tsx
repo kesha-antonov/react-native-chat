@@ -94,12 +94,12 @@ describe('useKeepBottomEdge', () => {
     expect(scrollToOffset).toHaveBeenCalledWith({ offset: 466, animated: false })
   })
 
-  // A screen that covers the chat hides it, and React Native Web then gives its content as 0 tall.
-  it('does not take the content of a chat that was hidden for a message that came in', async () => {
-    const { onLayout, scrollToOffset, scrollToEnd } = await setup({ scroll: 500, contentLength: 2000, scrollLength: 734 }, 0)
-    onLayout(layout(700))
-    onLayout(layout(734))
-    expect(scrollToEnd).not.toHaveBeenCalled()
-    expect(scrollToOffset).toHaveBeenCalledWith({ offset: 466, animated: false })
+  // A phone turned to portrait while another screen covers the chat: the list is taller, and its rows too.
+  it('goes to the end of a chat that was hidden there and comes back taller', async () => {
+    const { onLayout, scrollToOffset, scrollToEnd } = await setup({ scroll: 2261, contentLength: 3162, scrollLength: 504 }, 2334)
+    onLayout(layout(73))
+    onLayout(layout(504))
+    expect(scrollToEnd).toHaveBeenCalledWith({ animated: true })
+    expect(scrollToOffset).not.toHaveBeenCalled()
   })
 })
