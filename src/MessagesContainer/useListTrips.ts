@@ -10,6 +10,7 @@ import { Trip } from './listTrip'
 import { createListTrips } from './listTrips'
 import { keepRoomQuiet } from './roomReports'
 import { AnimatedList, AnimatedListProps } from './types'
+import { fitWebScroll } from './webScroll'
 
 type TripProps<TMessage extends IMessage> =
   Pick<AnimatedListProps<TMessage>, 'alwaysRender' | 'maintainVisibleContentPosition'>
@@ -72,6 +73,8 @@ export function useListTrips<TMessage extends IMessage> ({
   const target = keyboardLift?.target
   const listRef = useCallback((list: AnimatedList | null) => {
     if (!list || Platform.OS === 'web') {
+      if (list)
+        fitWebScroll(list)
       setRef(forwardRef, list)
       return
     }
