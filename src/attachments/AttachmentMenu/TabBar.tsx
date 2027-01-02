@@ -5,20 +5,20 @@ import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated
 import { useIsMirrored } from '../../hooks/useIsMirrored'
 import { useLabels } from '../../hooks/useLabels'
 import { useTheme, useThemedStyles } from '../../hooks/useTheme'
-import { AttachmentTab } from '../types'
+import { AttachmentMenuAction, AttachmentTab } from '../types'
 import { TAB_DROP } from './constants'
 import { createStyles } from './styles'
 import { TabButton } from './TabButton'
 
 /** The floating pill of tabs; it drops away while picks show the caption row in its place. */
 export function TabBar ({ tabs, activeTab, tabWidth, bottomInset, hasSelection, captionShown, onTabPress }: {
-  tabs: AttachmentTab[]
+  tabs: (AttachmentTab | AttachmentMenuAction)[]
   activeTab: AttachmentTab
   tabWidth: number
   bottomInset: number
   hasSelection: boolean
   captionShown: SharedValue<number>
-  onTabPress: (tab: AttachmentTab) => void
+  onTabPress: (tab: AttachmentTab | AttachmentMenuAction) => void
 }) {
   const styles = useThemedStyles(createStyles)
   const theme = useTheme()
@@ -42,10 +42,10 @@ export function TabBar ({ tabs, activeTab, tabWidth, bottomInset, hasSelection, 
       <View style={[styles.tabPill, isMirrored && styles.rowReverse]}>
         {tabs.map((tab, index) => (
           <TabButton
-            key={tab}
+            key={typeof tab === 'string' ? tab : 'extra'}
             tab={tab}
             index={index}
-            label={tabLabel(tab)}
+            label={typeof tab === 'string' ? tabLabel(tab) : tab.label}
             width={tabWidth}
             isSelected={tab === activeTab}
             onPress={onTabPress}

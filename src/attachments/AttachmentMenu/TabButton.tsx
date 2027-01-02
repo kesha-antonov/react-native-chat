@@ -8,10 +8,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated'
 
+import { CustomRenderer } from '../../components/CustomRenderer'
 import { Icon } from '../../components/Icon'
 import { CameraIcon, PinIcon } from '../../components/MediaControls'
 import { ChatTheme } from '../../Theme'
-import { AttachmentTab } from '../types'
+import { AttachmentMenuAction, AttachmentTab } from '../types'
 import {
   DECELERATE,
   EASE_BOTH,
@@ -26,12 +27,12 @@ import {
 import { Styles } from './styles'
 
 export const TabButton = ({ tab, index, label, width, isSelected, onPress, styles, theme }: {
-  tab: AttachmentTab
+  tab: AttachmentTab | AttachmentMenuAction
   index: number
   label: string
   width: number
   isSelected: boolean
-  onPress: (tab: AttachmentTab) => void
+  onPress: (tab: AttachmentTab | AttachmentMenuAction) => void
   styles: Styles
   theme: ChatTheme
 }) => {
@@ -63,18 +64,20 @@ export const TabButton = ({ tab, index, label, width, isSelected, onPress, style
     <Pressable
       onPress={() => onPress(tab)}
       style={[styles.tab, { width }]}
-      accessibilityRole='tab'
-      accessibilityState={{ selected: isSelected }}
+      accessibilityRole={typeof tab === 'string' ? 'tab' : 'button'}
+      accessibilityState={typeof tab === 'string' ? { selected: isSelected } : undefined}
       accessibilityLabel={label}
     >
       <Animated.View style={[styles.tabInner, appearStyle]}>
         <Animated.View style={[styles.tabCapsule, capsuleStyle]} />
-        <Icon
-          name={TAB_ICONS[tab]}
-          color={color}
-          size={TAB_ICON}
-          fallback={tab === 'location' ? <PinIcon color={color} size={TAB_ICON} /> : <CameraIcon color={color} size={TAB_ICON} />}
-        />
+        {typeof tab === 'string'
+          ? <Icon
+            name={TAB_ICONS[tab]}
+            color={color}
+            size={TAB_ICON}
+            fallback={tab === 'location' ? <PinIcon color={color} size={TAB_ICON} /> : <CameraIcon color={color} size={TAB_ICON} />}
+          />
+          : <CustomRenderer render={tab.renderIcon} props={{ color, size: TAB_ICON }} />}
         <Text
           style={[styles.tabLabel, { color: isSelected ? theme.attachments.tabSelectedText : theme.attachments.tabText }, isSelected && styles.tabLabelSelected]}
           numberOfLines={1}

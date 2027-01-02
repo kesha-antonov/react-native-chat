@@ -10,6 +10,13 @@ import { IMessage } from '../Models'
  */
 export type AttachmentTab = 'gallery' | 'camera' | 'file' | 'location'
 
+/** An app action beside the built-in tabs. The sheet closes before onPress runs. */
+export interface AttachmentMenuAction {
+  label: string
+  renderIcon: (props: { color: string, size: number }) => React.ReactNode
+  onPress: () => void
+}
+
 /** Something the user picked in the attachment menu, before it becomes a message. */
 export type PickedAttachment =
   | { type: 'image', uri: string, width?: number, height?: number, mimeType?: string, fileName?: string }
@@ -77,6 +84,7 @@ export interface AttachmentsProps<TMessage extends IMessage = IMessage> {
   isGalleryGridEnabled?: boolean
   galleryQuality?: number
   renderBackground?: () => React.ReactNode
+  extraAction?: AttachmentMenuAction
   /**
    * Intercept picked attachments, e.g. to upload them first. Return the messages to send, `null`
    * to send nothing (you handle it), or nothing for the default: one message per image, video
