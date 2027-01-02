@@ -108,6 +108,7 @@ const config = {
           { type: 'docSidebar', sidebarId: 'docs', position: 'left', label: 'Docs' },
           { href: REPO, label: 'GitHub', position: 'right' },
           { href: NPM, label: 'npm', position: 'right' },
+          { href: 'https://github.com/sponsors/kesha-antonov', label: 'Sponsor', position: 'right' },
         ],
       },
       footer: {
