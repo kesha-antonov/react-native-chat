@@ -39,6 +39,7 @@
     "url": "git+https://github.com/kesha-antonov/react-native-chat.git"
   },
   "license": "MIT",
+  "funding": "https://github.com/sponsors/kesha-antonov",
   "author": "Kesha Antonov <keshagoodvibes@gmail.com> (https://kesha-antonov.com)",
   "type": "module",
   "main": "lib/index.js",
