@@ -1,9 +1,10 @@
-import React, { useCallback, useMemo, useState } from 'react'
-import { StyleProp, ViewStyle } from 'react-native'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Keyboard, Platform, StyleProp, ViewStyle } from 'react-native'
 import Animated, { AnimatedRef, measure, runOnJS, runOnUI, useAnimatedRef } from 'react-native-reanimated'
 
 import { ContextMenu } from '../components/ContextMenu'
 import { impactHaptic } from '../components/haptics'
+import { dismissKeyboardThen } from '../components/keyboardExit'
 import { LIST_ITEM_DURATION } from '../MessagesContainer/listTransitions'
 import { IMessage, MessageMenuItem } from '../Models'
 import { DEFAULT_REACTION_EMOJIS, ReactionPicker } from '../Reactions'
@@ -41,8 +42,20 @@ const followFrames = (frames: number, onFrame: () => void) => {
     requestAnimationFrame(() => followFrames(frames - 1, onFrame))
 }
 
+// Measured on the UI thread, from the native view: the list rides the keyboard on an
+// animated transform that never reaches the shadow tree on Android, so a JS `measure` kept
+// returning the row's place from before the keyboard went down, and the lifted copy and its
+// menu stayed there, over another message.
+const measureAnchor = (bubbleRef: AnimatedRef<Animated.View>, onMeasured: (anchor: PickerAnchor | null) => void) => {
+  runOnUI(() => {
+    'worklet'
+    const frame = measure(bubbleRef)
+    runOnJS(onMeasured)(frame && { pageX: frame.pageX, pageY: frame.pageY, bubbleWidth: frame.width, bubbleHeight: frame.height })
+  })()
+}
+
 // The pill's emoji box relative to the bubble, so the target follows the bubble when the list
-// moves it; measured on the UI thread for the reason `measureBubble` gives.
+// moves it; measured on the UI thread for the reason `measureAnchor` gives.
 const measureReactionTarget = (
   bubbleRef: AnimatedRef<Animated.View>,
   emojiRef: AnimatedRef<Animated.View>,
@@ -94,29 +107,47 @@ export function useBubbleMenu () {
   const [pillRefs] = useState<ReactionPillRefs>(() => new Map())
   const [reactionTarget, setReactionTarget] = useState<ReactionTarget | undefined>(undefined)
 
-  const open = useCallback((touchX?: number, touchY?: number) => {
-    // The system long-press tick, mapped to a medium impact.
-    impactHaptic('Medium')
+  const cancelWaitRef = useRef<(() => void) | null>(null)
+  useEffect(() => () => cancelWaitRef.current?.(), [])
+
+  const show = useCallback((touchX?: number, touchY?: number) => {
     setTouchPoint({ touchX, touchY })
     setReactionTarget(undefined)
     setIsPickerVisible(true)
   }, [])
 
+  const open = useCallback((touchX?: number, touchY?: number) => {
+    // The system long-press tick, mapped to a medium impact.
+    impactHaptic('Medium')
+    cancelWaitRef.current?.()
+    cancelWaitRef.current = null
+    if (Platform.OS !== 'android' || !Keyboard.isVisible()) {
+      show(touchX, touchY)
+      return
+    }
+    // As in `AttachmentButton`: on Android the overlay's window makes the keyboard close, open and
+    // close again, and the list came to rest a keyboard's height too low. With the keyboard down
+    // first, the message has moved away from the finger, and the menu goes by where it is now.
+    cancelWaitRef.current = dismissKeyboardThen(() => {
+      cancelWaitRef.current = null
+      measureAnchor(bubbleContainerRef, anchor => {
+        if (!anchor)
+          return
+        setPickerAnchor(anchor)
+        show(touchX)
+      })
+    }, { isDownFirst: true })
+  }, [bubbleContainerRef, show])
+
   const close = useCallback(() => {
     setIsPickerVisible(false)
   }, [])
 
-  // Measured on the UI thread, from the native view: the list rides the keyboard on an
-  // animated transform that never reaches the shadow tree on Android, so a JS `measure` kept
-  // returning the row's place from before the keyboard went down, and the lifted copy and its
-  // menu stayed there, over another message.
   const measureBubble = useCallback(() => {
-    runOnUI(() => {
-      'worklet'
-      const frame = measure(bubbleContainerRef)
-      if (frame)
-        runOnJS(setPickerAnchor)({ pageX: frame.pageX, pageY: frame.pageY, bubbleWidth: frame.width, bubbleHeight: frame.height })
-    })()
+    measureAnchor(bubbleContainerRef, anchor => {
+      if (anchor)
+        setPickerAnchor(anchor)
+    })
   }, [bubbleContainerRef])
 
   // Called right after a pick is applied; until the pill is found the flight aims at the first
