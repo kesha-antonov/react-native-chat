@@ -1,6 +1,6 @@
 {
   "name": "@kesha-antonov/react-native-chat",
-  "version": "7.8.0",
+  "version": "7.8.1",
   "description": "Chat UI for React Native, Expo and web: streaming AI messages, emoji reactions, replies, voice notes, chat list and full customization. The maintained successor to react-native-gifted-chat.",
   "keywords": [
     "react-native",

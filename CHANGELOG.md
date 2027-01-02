@@ -1,5 +1,16 @@
 # Changelog
 
+## [7.8.1] - 2027-01-02
+
+No changes to the library code. This release updates the README shown on npm.
+
+### Documentation
+- The migration command works on macOS, and the guide describes what behaves differently
+- AI replies are streamed with `expo/fetch` and an explicit end event
+- The README shows how to become a sponsor
+- The total downloads badge shows live numbers
+- `npm fund` links to the sponsors page
+
 ## [7.8.0] - 2026-12-26
 
 ### ✨ Features
