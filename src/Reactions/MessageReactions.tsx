@@ -29,6 +29,7 @@ const PILL_EMOJI_BOX = 20
 interface ReactionPillProps {
   emoji: string
   count: number
+  countLabel: string | number | null
   /** Shown instead of the count. */
   avatars?: User[]
   isChosen: boolean
@@ -41,7 +42,7 @@ interface ReactionPillProps {
   renderReactionIcon?: RenderReactionIcon
 }
 
-const ReactionPill = ({ emoji, count, avatars, isChosen, background, textColor, onPress, style, textStyle, countStyle, renderReactionIcon }: ReactionPillProps) => {
+const ReactionPill = ({ emoji, count, countLabel, avatars, isChosen, background, textColor, onPress, style, textStyle, countStyle, renderReactionIcon }: ReactionPillProps) => {
   const styles = useThemedStyles(createStyles)
   const scale = useSharedValue(1)
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }))
@@ -101,8 +102,8 @@ const ReactionPill = ({ emoji, count, avatars, isChosen, background, textColor, 
             </View>
           )
           : (
-            <Text style={[styles.count, { color: textColor }, countStyle]}>
-              {count}
+            countLabel != null && <Text style={[styles.count, { color: textColor }, countStyle]}>
+              {countLabel}
             </Text>
           )}
       </Animated.View>
@@ -128,6 +129,7 @@ export const MessageReactions = <TMessage extends IMessage = IMessage>(
     reactionActiveStyle,
     reactionTextStyle,
     reactionCountStyle,
+    formatReactionCount,
     trailing,
     hasContentAbove = false,
     getUser,
@@ -155,6 +157,7 @@ export const MessageReactions = <TMessage extends IMessage = IMessage>(
   const canShowAvatars = !!reactorsByEmoji && reactorsByEmoji.every(users => users.every(Boolean))
 
   const pills = reactions.map((reaction, index) => {
+    const count = reactionTotal(reaction)
     const isChosen = currentUserId != null && reaction.userIds.includes(currentUserId)
     const avatars = canShowAvatars ? (reactorsByEmoji![index] as User[]).slice(-MAX_AVATARS).reverse() : undefined
 
@@ -162,7 +165,8 @@ export const MessageReactions = <TMessage extends IMessage = IMessage>(
       <ReactionPill
         key={reaction.emoji}
         emoji={reaction.emoji}
-        count={reactionTotal(reaction)}
+        count={count}
+        countLabel={formatReactionCount && !avatars ? formatReactionCount(count) : count}
         avatars={avatars}
         isChosen={isChosen}
         background={isChosen ? accent : unchosenBackground}

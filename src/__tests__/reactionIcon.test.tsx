@@ -48,6 +48,28 @@ it('shows the full reaction count instead of avatars for a sample of users', asy
   expect(getByLabelText('👍 12').props.accessibilityState.selected).toBe(true)
 })
 
+it('formats or hides the visible count while keeping the full total for screen readers', async () => {
+  const { getByText, queryByText, getByLabelText } = await render(
+    <Bubble
+      user={ME}
+      position='left'
+      currentMessage={{
+        ...DEFAULT_TEST_MESSAGE,
+        reactions: [{ emoji: '👍', userIds: [1] }, { emoji: '🔥', userIds: [], count: 1200 }],
+      }}
+      reactions={{
+        isEnabled: true,
+        onReactionPress: jest.fn(),
+        formatReactionCount: count => count === 1 ? null : `${count / 1000}k`,
+      }}
+    />
+  )
+  expect(getByText('👍')).toBeTruthy()
+  expect(queryByText('1')).toBeNull()
+  expect(getByText('1.2k')).toBeTruthy()
+  expect(getByLabelText('🔥 1200')).toBeTruthy()
+})
+
 describe('reactions.renderReactionIcon', () => {
   it('draws the pills with it, filled for your own, and keeps the emoji where it returns nothing', async () => {
     const calls: ReactionIconProps[] = []

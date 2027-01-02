@@ -95,6 +95,7 @@ export const Bubble = <TMessage extends IMessage = IMessage>(props: BubbleProps<
       reactionActiveStyle: reactions?.reactionActiveStyle,
       reactionTextStyle: reactions?.reactionTextStyle,
       reactionCountStyle: reactions?.reactionCountStyle,
+      formatReactionCount: reactions?.formatReactionCount,
       getUser: reactions?.getUser,
       isGroupChat: reactions?.isGroupChat,
       renderReactionIcon: reactions?.renderReactionIcon,
