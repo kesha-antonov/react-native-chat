@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Platform, View } from 'react-native'
 import { act, fireEvent } from '@testing-library/react-native'
 
-import { Chat, EmojiGrid, IMessage } from '..'
+import { Chat, ChatHandle, EmojiGrid, IMessage } from '..'
 import {
   DEFAULT_RECENT_EMOJIS,
   emojiRecents,
@@ -114,6 +114,14 @@ describe('emoji data', () => {
 
 describe('emoji keyboard in Chat', () => {
   const messages: IMessage[] = [{ _id: 1, text: 'hi', createdAt: 0, user: { _id: 2, name: 'Bot' } }]
+
+  it('closes the emoji panel when the host dismisses interactions', async () => {
+    const chatRef = React.createRef<ChatHandle>()
+    const utils = await mountChat(<Chat chatRef={chatRef} messages={messages} onSend={() => {}} user={ME} />)
+    await openEmojiKeyboard(utils)
+    await act(() => chatRef.current?.dismissInteractions?.())
+    expect(utils.getByLabelText('Emoji')).toBeTruthy()
+  })
 
   it('shows the emoji button by default and inserts without the app controlling text', async () => {
     const utils = await mountChat(<Chat messages={messages} onSend={() => {}} user={ME} />)
